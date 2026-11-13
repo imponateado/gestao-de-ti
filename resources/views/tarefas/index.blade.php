@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @php
-  $classeStatus = ['Aberta' => '', 'Em andamento' => 'andamento', 'Concluída' => 'concluida'];
+  $classeStatus = ['Aberta' => '', 'Em andamento' => 'andamento', 'Pausada' => 'pausada', 'Concluída' => 'concluida'];
 @endphp
 
 @section('conteudo')

@@ -20,7 +20,7 @@ class SugestorDeTarefa
 
         Campos:
         - titulo: resumo curto e específico do que está sendo pedido, com até 120 caracteres, sem prefixos como "RE:" ou "ENC:".
-        - status: "Aberta", a não ser que o e-mail deixe claro que o trabalho já começou ("Em andamento") ou já foi resolvido ("Concluída").
+        - status: "Aberta", a não ser que o e-mail deixe claro que o trabalho já começou ("Em andamento"), foi interrompido ("Pausada") ou já foi resolvido ("Concluída").
         - responsavel_id: o id de uma das pessoas cadastradas somente quando o e-mail indicar claramente quem vai cuidar do assunto; caso contrário, null.
         - mensagens: a conversa em ordem cronológica, da mais antiga para a mais recente. Um e-mail com respostas citadas vira várias mensagens, uma para cada resposta, sem repetir o texto citado. Retire assinaturas, avisos legais e cabeçalhos de encaminhamento, mas mantenha o conteúdo com as palavras de quem escreveu: não resuma e não invente nada.
           - autor_id: id da pessoa cadastrada quando o remetente corresponder a ela pelo e-mail ou pelo nome; caso contrário, null.

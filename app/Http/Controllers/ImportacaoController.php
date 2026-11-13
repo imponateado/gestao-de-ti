@@ -46,7 +46,7 @@ class ImportacaoController extends Controller
             return response()->json(['message' => 'Esse e-mail é longo demais para importar automaticamente.'], 422);
         }
 
-        $pessoas = Pessoa::orderBy('nome')->get();
+        $pessoas = Pessoa::emOrdemAlfabetica();
 
         try {
             $sugestao = $sugestor->sugerir($email, $pessoas);

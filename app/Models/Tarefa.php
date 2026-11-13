@@ -10,7 +10,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['titulo', 'status', 'responsavel_id', 'abertura'])]
 class Tarefa extends Model
 {
-    public const STATUS = ['Aberta', 'Em andamento', 'Concluída'];
+    public const STATUS = ['Aberta', 'Em andamento', 'Pausada', 'Concluída'];
+
+    /** Ordem em que os status aparecem na lista: o que está sendo feito primeiro, o que acabou por último. */
+    public const ORDEM_NA_LISTA = ['Em andamento', 'Aberta', 'Pausada', 'Concluída'];
 
     protected $table = 'tarefas';
 

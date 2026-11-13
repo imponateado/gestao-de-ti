@@ -21,8 +21,11 @@ class TarefaController extends Controller
     public function index(): View
     {
         return view('tarefas.index', [
-            'tarefas' => Tarefa::with('responsavel')->orderBy('id')->get(),
-            'pessoas' => Pessoa::orderBy('nome')->get(),
+            // Agrupa por status na ordem de Tarefa::ORDEM_NA_LISTA; dentro do grupo, a mais antiga primeiro.
+            'tarefas' => Tarefa::with('responsavel')->orderBy('id')->get()
+                ->sortBy(fn (Tarefa $tarefa) => array_search($tarefa->status, Tarefa::ORDEM_NA_LISTA, true))
+                ->values(),
+            'pessoas' => Pessoa::emOrdemAlfabetica(),
         ]);
     }
 
@@ -71,7 +74,7 @@ class TarefaController extends Controller
             ['mensagens_importadas' => is_string($bruto) ? json_decode($bruto, true) : null],
             [
                 'mensagens_importadas' => ['required', 'array', 'list', 'max:'.self::MAXIMO_DE_IMPORTADAS],
-                'mensagens_importadas.*.autor_id' => ['nullable', 'integer', 'exists:pessoas,id'],
+                'mensagens_importadas.*.autor_id' => ['nullable', 'integer', Rule::exists('pessoas', 'id')->where('situacao', Pessoa::ATIVA)],
                 'mensagens_importadas.*.autor_nome' => ['nullable', 'string', 'max:120'],
                 'mensagens_importadas.*.quando' => ['nullable', 'date'],
                 'mensagens_importadas.*.texto' => ['required', 'string', 'max:'.self::MAXIMO_DE_TEXTO_IMPORTADO],
@@ -122,7 +125,7 @@ class TarefaController extends Controller
         return $request->validate([
             'titulo' => ['required', 'string', 'max:200'],
             'status' => ['required', Rule::in(Tarefa::STATUS)],
-            'responsavel_id' => ['nullable', 'integer', 'exists:pessoas,id'],
+            'responsavel_id' => ['nullable', 'integer', Rule::exists('pessoas', 'id')->where('situacao', Pessoa::ATIVA)],
         ]);
     }
 }
