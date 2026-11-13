@@ -28,6 +28,7 @@
     <a href="{{ route('pessoas.index') }}" @if (request()->routeIs('pessoas.*')) aria-current="page" @endif>Pessoas</a>
     <a href="{{ route('times.index') }}" @if (request()->routeIs('times.*')) aria-current="page" @endif>Times</a>
     <a href="{{ route('projetos.index') }}" @if (request()->routeIs('projetos.*')) aria-current="page" @endif>Projetos</a>
+    <a href="{{ route('papeis.index') }}" @if (request()->routeIs('papeis.*')) aria-current="page" @endif>Papéis</a>
     <a href="{{ route('configuracoes') }}" @if (request()->routeIs('configuracoes*')) aria-current="page" @endif>Configurações</a>
   </nav>
 @endauth
@@ -54,6 +55,7 @@
 </dialog>
 
 @stack('scripts')
+<script src="{{ asset('js/listas.js') }}?v={{ filemtime(public_path('js/listas.js')) }}"></script>
 <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}"></script>
 </body>
 </html>

@@ -8,13 +8,16 @@
     @endcan
   </div>
 
+  <x-filtros />
+
   <div class="rolagem">
     <table>
       <thead>
         <tr>
           <th>#</th>
-          <th>Nome</th>
+          <th data-sem-filtro>Nome</th>
           <th>Pessoas</th>
+          <th>Tarefas</th>
           @can('administrar')<th>Ações</th>@endcan
         </tr>
       </thead>
@@ -24,6 +27,7 @@
             <td class="fraco">{{ str_pad($projeto->id, 4, '0', STR_PAD_LEFT) }}</td>
             <td class="titulo">{{ $projeto->nome }}</td>
             <td>{{ $projeto->pessoas_count }}</td>
+            <td>{{ $projeto->tarefas_count }}</td>
             @can('administrar')
             <td>
               <button class="botao" type="button" data-editar="{{ json_encode(['id' => $projeto->id, 'nome' => $projeto->nome]) }}">Editar</button>
@@ -37,7 +41,7 @@
             @endcan
           </tr>
         @empty
-          <tr><td class="vazio" colspan="{{ auth()->user()->admin ? 4 : 3 }}">Nenhum projeto cadastrado</td></tr>
+          <tr><td class="vazio" colspan="{{ auth()->user()->admin ? 5 : 4 }}">Nenhum projeto cadastrado</td></tr>
         @endforelse
       </tbody>
     </table>

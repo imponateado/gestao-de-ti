@@ -17,12 +17,14 @@
 
   <p class="chat-erro" role="alert" data-passkey-erro hidden></p>
 
+  <x-filtros />
+
   <div class="rolagem">
     <table>
       <thead>
         <tr>
           <th>#</th>
-          <th>Nome</th>
+          <th data-sem-filtro>Nome</th>
           <th>Dispositivo</th>
           <th>Criada em</th>
           <th>Último uso</th>

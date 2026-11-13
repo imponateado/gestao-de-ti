@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Pessoa;
+use App\Models\Projeto;
 use App\Models\Tarefa;
 use App\Models\Time;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -29,8 +30,13 @@ class DatabaseSeeder extends Seeder
         $ciclano->times()->sync([$timeA->id]);
         $beltrano->times()->sync([$timeB->id]);
 
-        $um = Tarefa::create(['titulo' => 'Título da tarefa placeholder um', 'status' => 'Aberta', 'responsavel_id' => $fulano->id, 'abertura' => '2026-11-10', 'prazo' => '2026-11-11']);
-        $dois = Tarefa::create(['titulo' => 'Título da tarefa placeholder dois', 'status' => 'Em andamento', 'responsavel_id' => $ciclano->id, 'abertura' => '2026-11-11', 'prazo' => '2026-12-31']);
+        $portal = Projeto::create(['nome' => 'Portal do cliente']);
+        $migracao = Projeto::create(['nome' => 'Migração de dados']);
+        $fulano->projetos()->sync([$portal->id, $migracao->id]);
+        $ciclano->projetos()->sync([$portal->id]);
+
+        $um = Tarefa::create(['titulo' => 'Título da tarefa placeholder um', 'status' => 'Aberta', 'responsavel_id' => $fulano->id, 'abertura' => '2026-11-10', 'prazo' => '2026-11-11', 'projeto_id' => $portal->id]);
+        $dois = Tarefa::create(['titulo' => 'Título da tarefa placeholder dois', 'status' => 'Em andamento', 'responsavel_id' => $ciclano->id, 'abertura' => '2026-11-11', 'prazo' => '2026-12-31', 'projeto_id' => $migracao->id]);
         $tres = Tarefa::create(['titulo' => 'Título da tarefa placeholder três', 'status' => 'Concluída', 'responsavel_id' => $beltrano->id, 'abertura' => '2026-11-12']);
 
         foreach ([$um, $dois, $tres] as $tarefa) {

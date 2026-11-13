@@ -46,14 +46,14 @@ Route::middleware('auth')->group(function () {
     Route::get('pessoas', [PessoaController::class, 'index'])->name('pessoas.index');
     Route::post('pessoas', [PessoaController::class, 'store'])->name('pessoas.store');
 
-    // Ver times e projetos: todos. Adicionar, editar e excluir: só administradores (mais abaixo).
+    // Ver times, projetos e papéis: todos. Adicionar, editar e excluir: só administradores (mais abaixo).
     Route::get('times', [TimeController::class, 'index'])->name('times.index');
     Route::get('projetos', [ProjetoController::class, 'index'])->name('projetos.index');
+    Route::get('papeis', [PapelController::class, 'index'])->name('papeis.index');
 
-    // Configurações: Aparência é de cada pessoa; Papel é só de administradores.
-    Route::get('configuracoes', fn (Request $request) => redirect()->route(
-        $request->user()->admin ? 'configuracoes.papeis.index' : 'configuracoes.aparencia.edit'
-    ))->name('configuracoes');
+    // Configurações: cada pessoa cuida da própria aparência e das próprias passkeys.
+    Route::redirect('configuracoes', '/configuracoes/aparencia')->name('configuracoes');
+    Route::redirect('configuracoes/papeis', '/papeis'); // endereço antigo, de quando Papéis era sub-aba
     Route::get('configuracoes/aparencia', [AparenciaController::class, 'edit'])->name('configuracoes.aparencia.edit');
     Route::put('configuracoes/aparencia', [AparenciaController::class, 'update'])->name('configuracoes.aparencia.update');
 
@@ -77,9 +77,8 @@ Route::middleware('auth')->group(function () {
             ->only(['store', 'update', 'destroy'])
             ->parameters(['projetos' => 'projeto']);
 
-        Route::resource('configuracoes/papeis', PapelController::class)
-            ->only(['index', 'store', 'update', 'destroy'])
-            ->parameters(['papeis' => 'papel'])
-            ->names('configuracoes.papeis');
+        Route::resource('papeis', PapelController::class)
+            ->only(['store', 'update', 'destroy'])
+            ->parameters(['papeis' => 'papel']);
     });
 });

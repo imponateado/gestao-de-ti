@@ -27,13 +27,15 @@
     </div>
   </div>
 
+  <x-filtros padrao="Times" />
+
   <div class="rolagem">
     <table>
       <thead>
         <tr>
           <th>#</th>
-          <th>Nome</th>
-          <th>E-mail</th>
+          <th data-sem-filtro>Nome</th>
+          <th data-sem-filtro>E-mail</th>
           <th>Times</th>
           <th>Projetos</th>
           <th>Papel</th>
@@ -46,11 +48,11 @@
         @forelse ($pessoas as $pessoa)
           <tr>
             <td class="fraco">{{ str_pad($pessoa->id, 4, '0', STR_PAD_LEFT) }}</td>
-            <td><x-avatar :pessoa="$pessoa" /> {{ $pessoa->nome }}</td>
+            <td><x-avatar :pessoa="$pessoa" ampliar /> {{ $pessoa->nome }}</td>
             <td class="fraco">{{ $pessoa->email }}</td>
-            <td @class(['fraco' => $pessoa->times->isEmpty()])>{{ $pessoa->times->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
-            <td @class(['fraco' => $pessoa->projetos->isEmpty()])>{{ $pessoa->projetos->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
-            <td>
+            <td @class(['fraco' => $pessoa->times->isEmpty()]) data-valores="{{ $pessoa->times->pluck('nome')->join('|') ?: 'nenhum' }}">{{ $pessoa->times->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
+            <td @class(['fraco' => $pessoa->projetos->isEmpty()]) data-valores="{{ $pessoa->projetos->pluck('nome')->join('|') ?: 'nenhum' }}">{{ $pessoa->projetos->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
+            <td data-valores="{{ $pessoa->papel }}{{ $pessoa->admin ? '|Admin' : '' }}">
               <span class="status">{{ $pessoa->papel }}</span>
               @if ($pessoa->admin) <span class="status andamento">Admin</span> @endif
             </td>
@@ -97,13 +99,15 @@
     <h2>Solicitações de adição</h2>
   </div>
 
+  <x-filtros padrao="Times" />
+
   <div class="rolagem">
     <table>
       <thead>
         <tr>
           <th>#</th>
-          <th>Nome</th>
-          <th>E-mail</th>
+          <th data-sem-filtro>Nome</th>
+          <th data-sem-filtro>E-mail</th>
           <th>Times</th>
           <th>Projetos</th>
           <th>Papel</th>
@@ -116,10 +120,10 @@
         @forelse ($solicitacoes as $solicitacao)
           <tr>
             <td class="fraco">{{ str_pad($solicitacao->id, 4, '0', STR_PAD_LEFT) }}</td>
-            <td><x-avatar :pessoa="$solicitacao" /> {{ $solicitacao->nome }}</td>
+            <td><x-avatar :pessoa="$solicitacao" ampliar /> {{ $solicitacao->nome }}</td>
             <td class="fraco">{{ $solicitacao->email }}</td>
-            <td @class(['fraco' => $solicitacao->times->isEmpty()])>{{ $solicitacao->times->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
-            <td @class(['fraco' => $solicitacao->projetos->isEmpty()])>{{ $solicitacao->projetos->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
+            <td @class(['fraco' => $solicitacao->times->isEmpty()]) data-valores="{{ $solicitacao->times->pluck('nome')->join('|') ?: 'nenhum' }}">{{ $solicitacao->times->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
+            <td @class(['fraco' => $solicitacao->projetos->isEmpty()]) data-valores="{{ $solicitacao->projetos->pluck('nome')->join('|') ?: 'nenhum' }}">{{ $solicitacao->projetos->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
             <td><span class="status pausada">{{ $solicitacao->papel }}</span></td>
             <td class="fraco">{{ $solicitacao->created_at->format('d/m/Y H:i') }}</td>
             <td @class(['fraco' => ! $solicitacao->passkeys_count])>{{ $solicitacao->passkeys_count ?: 'nenhuma' }}</td>
@@ -200,7 +204,7 @@
         </fieldset>
         <label>Papel
           <select name="papel">
-            {{-- Cadastrados em Configurações → Papel --}}
+            {{-- Cadastrados na aba Papéis --}}
             @foreach ($papeis as $papel)
               <option>{{ $papel->nome }}</option>
             @endforeach

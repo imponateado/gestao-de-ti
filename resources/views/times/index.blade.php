@@ -8,12 +8,14 @@
     @endcan
   </div>
 
+  <x-filtros />
+
   <div class="rolagem">
     <table>
       <thead>
         <tr>
           <th>#</th>
-          <th>Nome</th>
+          <th data-sem-filtro>Nome</th>
           <th>Pessoas</th>
           @can('administrar')<th>Ações</th>@endcan
         </tr>

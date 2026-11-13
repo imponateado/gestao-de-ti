@@ -3,12 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\Mensagem;
+use App\Models\Anexo;
 use App\Models\Papel;
 use App\Models\Pessoa;
 use App\Models\Projeto;
 use App\Models\Tarefa;
 use App\Models\Time;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CrudTest extends TestCase
@@ -228,12 +231,13 @@ class CrudTest extends TestCase
 
     public function test_papeis_sao_cadastrados_em_configuracoes(): void
     {
-        $this->get('/configuracoes')->assertRedirect('/configuracoes/papeis');
-        $this->get('/configuracoes/papeis')->assertOk()->assertSeeInOrder(['Analista', 'Gestor']);
+        $this->get('/configuracoes')->assertRedirect('/configuracoes/aparencia');
+        $this->get('/configuracoes/papeis')->assertRedirect('/papeis');
+        $this->get('/papeis')->assertOk()->assertSeeInOrder(['Analista', 'Gestor']);
 
-        $this->post('/configuracoes/papeis', ['nome' => ' Estagiário '])->assertRedirect('/configuracoes/papeis');
+        $this->post('/papeis', ['nome' => ' Estagiário '])->assertRedirect('/papeis');
         $papel = Papel::where('nome', 'Estagiário')->sole();
-        $this->post('/configuracoes/papeis', ['nome' => 'Estagiário'])->assertSessionHasErrors('nome');
+        $this->post('/papeis', ['nome' => 'Estagiário'])->assertSessionHasErrors('nome');
 
         // O papel novo vale para pessoas; um papel que não existe, não.
         $this->get('/pessoas')->assertSee('Estagiário');
@@ -243,14 +247,14 @@ class CrudTest extends TestCase
         $ana = $this->porEmail('ana@exemplo.com');
 
         // Renomear acompanha quem usa; excluir em uso é barrado.
-        $this->put("/configuracoes/papeis/{$papel->id}", ['nome' => 'Trainee'])->assertSessionHasNoErrors();
+        $this->put("/papeis/{$papel->id}", ['nome' => 'Trainee'])->assertSessionHasNoErrors();
         $this->assertSame('Trainee', $ana->refresh()->papel);
 
-        $this->followingRedirects()->delete("/configuracoes/papeis/{$papel->id}")->assertSee('1 pessoa tem esse papel');
+        $this->followingRedirects()->delete("/papeis/{$papel->id}")->assertSee('1 pessoa tem esse papel');
         $this->assertNotNull($papel->fresh());
 
         $ana->delete();
-        $this->delete("/configuracoes/papeis/{$papel->id}")->assertRedirect('/configuracoes/papeis');
+        $this->delete("/papeis/{$papel->id}")->assertRedirect('/papeis');
         $this->assertNull($papel->fresh());
     }
 
@@ -332,6 +336,40 @@ class CrudTest extends TestCase
         $this->post('/projetos', ['nome' => 'Outro'])->assertForbidden();
         $this->put("/projetos/{$portal->id}", ['nome' => 'Outro'])->assertForbidden();
         $this->delete("/projetos/{$portal->id}")->assertForbidden();
+    }
+
+    public function test_tarefa_pode_ter_projeto_e_as_listas_trazem_a_barra_de_filtros(): void
+    {
+        $portal = Projeto::create(['nome' => 'Portal']);
+        $suporte = Time::create(['nome' => 'Suporte']);
+        $this->porEmail('admin@teste.com')->projetos()->sync([$portal->id]);
+        $this->porEmail('admin@teste.com')->times()->sync([$suporte->id]);
+
+        $this->post('/tarefas', ['titulo' => 'Com projeto', 'status' => 'Aberta', 'projeto_id' => 999])->assertSessionHasErrors('projeto_id');
+        $this->post('/tarefas', ['titulo' => 'Com projeto', 'status' => 'Aberta', 'projeto_id' => $portal->id])->assertSessionHasNoErrors();
+        $tarefa = Tarefa::sole();
+        $this->assertSame('Portal', $tarefa->projeto->nome);
+
+        // A barra de filtros vem em toda lista; a coluna que começa escolhida e os valores vêm da tabela.
+        $this->get('/tarefas')->assertOk()
+            ->assertSee('data-coluna-padrao="Status"', false)
+            ->assertSee('data-abas="Em andamento|Aberta|Pausada|Concluída"', false)
+            ->assertSee('data-valores="Aberta"', false);
+        $this->get('/pessoas')->assertOk()
+            ->assertSee('data-coluna-padrao="Times"', false)
+            ->assertSee('data-valores="Suporte"', false)
+            ->assertSee('data-valores="Portal"', false)
+            ->assertSee('data-valores="Gestor|Admin"', false);
+        foreach (['/times', '/projetos', '/papeis', '/configuracoes/passkeys'] as $tela) {
+            $this->get($tela)->assertOk()->assertSee('data-filtros', false);
+        }
+
+        // Tirar o projeto fica registrado na conversa; excluir o projeto não apaga a tarefa.
+        $this->put("/tarefas/{$tarefa->id}", ['titulo' => 'Com projeto', 'status' => 'Aberta', 'projeto_id' => ''])->assertSessionHasNoErrors();
+        $this->getJson("/tarefas/{$tarefa->id}/mensagens")->assertJsonFragment(['texto' => 'Projeto: Portal → nenhum']);
+        $tarefa->update(['projeto_id' => $portal->id]);
+        $this->delete("/projetos/{$portal->id}")->assertRedirect('/projetos');
+        $this->assertNull($tarefa->refresh()->projeto_id);
     }
 
     public function test_tarefa_com_prazo_vencido_aparece_como_atrasada(): void

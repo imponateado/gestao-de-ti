@@ -123,3 +123,44 @@ document.addEventListener('click', async (evento) => {
     botao.textContent = 'Selecione e copie'; // sem permissão de área de transferência: o texto já está selecionado
   }
 });
+
+// Fotos de perfil com a classe "ampliavel" (aba Pessoas): passar o mouse ou clicar mostra a foto maior.
+// A cópia grande fica solta na tela (position: fixed), para não ser cortada pela tabela.
+let fotoGrande = null;
+let fotoFixada = null; // foto aberta por clique: fica até clicar de novo ou fora
+
+function mostrarFotoGrande(avatar) {
+  if (!fotoGrande) {
+    fotoGrande = document.createElement('span');
+    fotoGrande.className = 'avatar avatar-grande';
+    fotoGrande.setAttribute('aria-hidden', 'true');
+    document.body.append(fotoGrande);
+  }
+  const lugar = avatar.getBoundingClientRect();
+  const tamanho = 160;
+  fotoGrande.style.setProperty('--avatar', avatar.style.getPropertyValue('--avatar'));
+  // Ao lado da foto pequena, sem sair da tela.
+  fotoGrande.style.left = `${Math.min(lugar.right + 8, window.innerWidth - tamanho - 8)}px`;
+  fotoGrande.style.top = `${Math.max(8, Math.min(lugar.top + lugar.height / 2 - tamanho / 2, window.innerHeight - tamanho - 8))}px`;
+  fotoGrande.hidden = false;
+}
+
+function esconderFotoGrande() {
+  if (fotoGrande) fotoGrande.hidden = true;
+}
+
+document.addEventListener('mouseover', (evento) => {
+  const avatar = evento.target.closest?.('.avatar.ampliavel');
+  if (avatar) mostrarFotoGrande(avatar);
+});
+document.addEventListener('mouseout', (evento) => {
+  if (evento.target.closest?.('.avatar.ampliavel')) {
+    if (fotoFixada) mostrarFotoGrande(fotoFixada); else esconderFotoGrande();
+  }
+});
+document.addEventListener('click', (evento) => {
+  const avatar = evento.target.closest('.avatar.ampliavel');
+  fotoFixada = avatar && avatar !== fotoFixada ? avatar : null;
+  if (fotoFixada) mostrarFotoGrande(fotoFixada); else if (!avatar) esconderFotoGrande();
+});
+window.addEventListener('scroll', () => { fotoFixada = null; esconderFotoGrande(); }, true);

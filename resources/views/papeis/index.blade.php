@@ -1,23 +1,23 @@
 @extends('layouts.app')
 
-@section('subabas')
-  @include('configuracoes._subabas')
-@endsection
-
 @section('conteudo')
   <div class="barra">
     <h2>Papéis</h2>
-    <button class="botao" type="button" data-novo>+ Adicionar papel</button>
+    @can('administrar')
+      <button class="botao" type="button" data-novo>+ Adicionar papel</button>
+    @endcan
   </div>
+
+  <x-filtros />
 
   <div class="rolagem">
     <table>
       <thead>
         <tr>
           <th>#</th>
-          <th>Nome</th>
+          <th data-sem-filtro>Nome</th>
           <th>Pessoas</th>
-          <th>Ações</th>
+          @can('administrar')<th>Ações</th>@endcan
         </tr>
       </thead>
       <tbody>
@@ -26,18 +26,20 @@
             <td class="fraco">{{ str_pad($papel->id, 4, '0', STR_PAD_LEFT) }}</td>
             <td class="titulo">{{ $papel->nome }}</td>
             <td>{{ $usos[$papel->nome] ?? 0 }}</td>
+            @can('administrar')
             <td>
               <button class="botao" type="button" data-editar="{{ json_encode(['id' => $papel->id, 'nome' => $papel->nome]) }}">Editar</button>
-              <form class="em-linha" method="post" action="{{ route('configuracoes.papeis.destroy', $papel) }}"
+              <form class="em-linha" method="post" action="{{ route('papeis.destroy', $papel) }}"
                     data-confirmar="Excluir o papel {{ $papel->nome }}?" data-confirmar-acao="Excluir">
                 @csrf
                 @method('DELETE')
                 <button class="botao" type="submit">Excluir</button>
               </form>
             </td>
+            @endcan
           </tr>
         @empty
-          <tr><td class="vazio" colspan="4">Nenhum papel cadastrado</td></tr>
+          <tr><td class="vazio" colspan="{{ auth()->user()->admin ? 4 : 3 }}">Nenhum papel cadastrado</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -47,9 +49,10 @@
     {{ $papeis->count() }} {{ $papeis->count() === 1 ? 'papel' : 'papéis' }}
   </p>
 
+  @can('administrar')
   {{-- Modal único: serve para adicionar e editar --}}
   <dialog id="modal"
-          data-url="{{ route('configuracoes.papeis.index') }}"
+          data-url="{{ route('papeis.index') }}"
           data-titulo-novo="Adicionar papel"
           data-titulo-editar="Editar papel"
           data-padrao="{{ json_encode(['nome' => '']) }}"
@@ -79,4 +82,5 @@
       </div>
     </form>
   </dialog>
+  @endcan
 @endsection

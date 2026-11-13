@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /**
- * Papel que uma pessoa pode ter (Analista, Gestor...). Cadastrado em Configurações → Papel.
+ * Papel que uma pessoa pode ter (Analista, Gestor...). Cadastrado na aba Papéis.
  * A pessoa guarda o nome do papel em `pessoas.papel`; renomear um papel atualiza quem o usa.
  */
 #[Fillable(['nome'])]

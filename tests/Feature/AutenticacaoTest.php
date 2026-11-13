@@ -45,7 +45,7 @@ class AutenticacaoTest extends TestCase
 
     public function test_sem_login_tudo_leva_para_a_tela_de_entrar(): void
     {
-        foreach (['/', '/tarefas', '/pessoas', '/configuracoes', '/configuracoes/papeis', '/configuracoes/aparencia', '/configuracoes/passkeys'] as $caminho) {
+        foreach (['/', '/tarefas', '/pessoas', '/configuracoes', '/papeis', '/configuracoes/aparencia', '/configuracoes/passkeys'] as $caminho) {
             $this->get($caminho)->assertRedirect('/entrar');
         }
         $this->post('/tarefas', ['titulo' => 'X', 'status' => 'Aberta'])->assertRedirect('/entrar');
@@ -169,14 +169,14 @@ class AutenticacaoTest extends TestCase
         $outra = $this->pessoa();
         $pendente = $this->pessoa(['nome' => 'Pendente', 'email' => 'pendente@exemplo.com', 'situacao' => Pessoa::PENDENTE]);
 
-        // Vê pessoas, mas sem os botões de administrador, e não vê a sub-aba Papel.
+        // Vê pessoas, mas sem os botões de administrador, e vê os papéis sem poder mexer neles.
         $this->get('/pessoas')->assertOk()->assertSee('Solicitar adição de pessoa')
             ->assertDontSee('+ Nova pessoa')->assertDontSee('Aprovar')->assertDontSee('Excluir')->assertDontSee('Link de acesso');
         $this->get('/configuracoes')->assertRedirect('/configuracoes/aparencia');
-        $this->get('/configuracoes/aparencia')->assertOk()->assertDontSee('Papel');
+        $this->get('/configuracoes/aparencia')->assertOk();
 
-        $this->get('/configuracoes/papeis')->assertForbidden();
-        $this->post('/configuracoes/papeis', ['nome' => 'Chefe'])->assertForbidden();
+        $this->get('/papeis')->assertOk()->assertSee('Analista')->assertDontSee('Adicionar papel');
+        $this->post('/papeis', ['nome' => 'Chefe'])->assertForbidden();
         $this->put("/pessoas/{$outra->id}", ['nome' => 'Hackeado', 'email' => $outra->email, 'papel' => 'Analista'])->assertForbidden();
         $this->delete("/pessoas/{$outra->id}")->assertForbidden();
         $this->post("/pessoas/{$pendente->id}/aprovar")->assertForbidden();

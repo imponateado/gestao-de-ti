@@ -556,3 +556,52 @@ main > .chat-erro { margin-bottom: 12px; }
   mask-repeat: no-repeat;
   mask-mode: luminance;
 }
+.avatar.ampliavel { cursor: zoom-in; }
+.avatar-grande {
+  position: fixed;
+  z-index: 10;
+  width: 160px;
+  height: 160px;
+  border-width: 2px;
+  background: var(--fundo);
+  color: var(--texto);
+  pointer-events: none;
+}
+.avatar-grande[hidden] { display: none; }
+
+/* Barra de filtros, logo abaixo da barra de título: projeto à esquerda, opções em abas à direita. */
+.barra.filtros { align-items: stretch; flex-wrap: wrap; }
+.barra.filtros[hidden] { display: none; }
+.barra.filtros select {
+  font: inherit;
+  width: 15vw;
+  min-width: 160px;
+  color: var(--texto);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 0;
+  padding: 5px 8px;
+}
+.filtro-abas { display: flex; flex-wrap: wrap; }
+.filtro-abas button {
+  font: inherit;
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--texto-fraco);
+  background: var(--fundo-alt);
+  border: 1px solid var(--borda);
+  border-left-width: 0;
+  padding: 5px 14px;
+  cursor: pointer;
+}
+.filtro-abas button:first-child { border-left-width: 1px; }
+.filtro-abas button:hover { color: var(--texto); }
+.filtro-abas button[aria-pressed="true"] { background: var(--texto); color: var(--fundo); font-weight: 700; }
+tr[hidden] { display: none; }
+
+/* Colunas que ordenam ao clicar no nome. */
+th[data-ordenavel] { cursor: pointer; user-select: none; }
+th[data-ordenavel]:hover { color: var(--texto); }
+th[data-ordenavel]::after { content: " ↕"; opacity: .35; }
+th[aria-sort="ascending"]::after { content: " ↑"; opacity: 1; }
+th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }

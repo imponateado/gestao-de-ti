@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Mensagem;
 use App\Models\Pessoa;
+use App\Models\Projeto;
 use App\Models\Tarefa;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,10 +23,11 @@ class TarefaController extends Controller
     {
         return view('tarefas.index', [
             // Agrupa por status na ordem de Tarefa::ORDEM_NA_LISTA; dentro do grupo, a mais antiga primeiro.
-            'tarefas' => Tarefa::with('responsavel')->orderBy('id')->get()
+            'tarefas' => Tarefa::with(['responsavel', 'projeto'])->orderBy('id')->get()
                 ->sortBy(fn (Tarefa $tarefa) => array_search($tarefa->status, Tarefa::ORDEM_NA_LISTA, true))
                 ->values(),
             'pessoas' => Pessoa::emOrdemAlfabetica(),
+            'projetos' => Projeto::emOrdemAlfabetica(),
         ]);
     }
 
@@ -96,6 +98,7 @@ class TarefaController extends Controller
         $antes = $tarefa->only(['titulo', 'status']);
         $prazoAntes = $tarefa->prazo?->format('d/m/Y');
         $responsavelAntes = $tarefa->responsavel?->nome;
+        $projetoAntes = $tarefa->projeto?->nome;
 
         $tarefa->update($this->validar($request));
 
@@ -108,6 +111,11 @@ class TarefaController extends Controller
         if ($tarefa->wasChanged('responsavel_id')) {
             $depois = $tarefa->responsavel()->first()?->nome;
             $tarefa->registrarEvento('Responsável: '.($responsavelAntes ?? 'ninguém').' → '.($depois ?? 'ninguém'));
+        }
+
+        if ($tarefa->wasChanged('projeto_id')) {
+            $depois = $tarefa->projeto()->first()?->nome;
+            $tarefa->registrarEvento('Projeto: '.($projetoAntes ?? 'nenhum').' → '.($depois ?? 'nenhum'));
         }
 
         if ($tarefa->wasChanged('prazo')) {
@@ -131,6 +139,7 @@ class TarefaController extends Controller
             'titulo' => ['required', 'string', 'max:200'],
             'status' => ['required', Rule::in(Tarefa::STATUS)],
             'responsavel_id' => ['nullable', 'integer', Rule::exists('pessoas', 'id')->where('situacao', Pessoa::ATIVA)],
+            'projeto_id' => ['nullable', 'integer', Rule::exists('projetos', 'id')],
             'prazo' => ['nullable', 'date_format:Y-m-d'],
         ]);
     }

@@ -10,13 +10,16 @@
     <button class="botao" type="button" data-novo>+ Nova tarefa</button>
   </div>
 
+  <x-filtros padrao="Status" />
+
   <div class="rolagem">
     <table>
       <thead>
         <tr>
           <th>#</th>
-          <th>Título</th>
-          <th>Status</th>
+          <th data-sem-filtro>Título</th>
+          <th data-abas="{{ implode('|', \App\Models\Tarefa::ORDEM_NA_LISTA) }}">Status</th>
+          <th>Projeto</th>
           <th>Responsável</th>
           <th>Abertura</th>
           <th>Prazo</th>
@@ -28,11 +31,12 @@
           <tr>
             <td class="fraco">{{ str_pad($tarefa->id, 4, '0', STR_PAD_LEFT) }}</td>
             <td class="titulo">{{ $tarefa->titulo }}</td>
-            <td>
+            <td data-ordem="{{ array_search($tarefa->status, \App\Models\Tarefa::ORDEM_NA_LISTA, true) }}" data-valores="{{ $tarefa->status }}{{ $tarefa->atrasada() ? '|Atrasada' : '' }}">
               <span class="status {{ $classeStatus[$tarefa->status] ?? '' }}">{{ $tarefa->status }}</span>
               @if ($tarefa->atrasada()) <span class="status atrasada">Atrasada</span> @endif
             </td>
-            <td @class(['fraco' => ! $tarefa->responsavel])><x-avatar :pessoa="$tarefa->responsavel" /> {{ $tarefa->responsavel?->nome ?? '—' }}</td>
+            <td @class(['fraco' => ! $tarefa->projeto])>{{ $tarefa->projeto?->nome ?? '—' }}</td>
+            <td @class(['fraco' => ! $tarefa->responsavel]) data-valores="{{ $tarefa->responsavel?->nome ?? '—' }}"><x-avatar :pessoa="$tarefa->responsavel" /> {{ $tarefa->responsavel?->nome ?? '—' }}</td>
             <td class="fraco">{{ $tarefa->abertura->format('d/m/Y') }}</td>
             <td @class(['fraco' => ! $tarefa->atrasada()])>{{ $tarefa->prazo?->format('d/m/Y') ?? '—' }}</td>
             <td>
@@ -41,6 +45,7 @@
                 'titulo' => $tarefa->titulo,
                 'status' => $tarefa->status,
                 'responsavel_id' => $tarefa->responsavel_id,
+                'projeto_id' => $tarefa->projeto_id,
                 'abertura' => $tarefa->abertura->format('d/m/Y'),
                 'prazo' => $tarefa->prazo?->format('Y-m-d'),
                 'atrasada' => $tarefa->atrasada(),
@@ -54,7 +59,7 @@
             </td>
           </tr>
         @empty
-          <tr><td class="vazio" colspan="7">Nenhuma tarefa</td></tr>
+          <tr><td class="vazio" colspan="8">Nenhuma tarefa</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -68,7 +73,7 @@
           data-titulo-novo="Nova tarefa"
           data-titulo-editar="Interagir com a tarefa"
           data-usuario="{{ auth()->id() }}"
-          data-padrao="{{ json_encode(['status' => 'Aberta', 'responsavel_id' => '', 'abertura' => today()->format('d/m/Y'), 'prazo' => '']) }}"
+          data-padrao="{{ json_encode(['status' => 'Aberta', 'responsavel_id' => '', 'projeto_id' => '', 'abertura' => today()->format('d/m/Y'), 'prazo' => '']) }}"
           @if ($errors->any()) data-reabrir="{{ json_encode(collect(old())->except(['_token', '_method'])) }}" @endif>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
     <h2></h2>
@@ -116,6 +121,14 @@
               <option value="">— sem responsável —</option>
               @foreach ($pessoas as $pessoa)
                 <option value="{{ $pessoa->id }}">{{ $pessoa->nome }}</option>
+              @endforeach
+            </select>
+          </label>
+          <label>Projeto
+            <select name="projeto_id">
+              <option value="">— sem projeto —</option>
+              @foreach ($projetos as $projeto)
+                <option value="{{ $projeto->id }}">{{ $projeto->nome }}</option>
               @endforeach
             </select>
           </label>
