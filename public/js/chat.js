@@ -5,7 +5,6 @@
   const chat = modal.querySelector('.chat');
   const lista = chat.querySelector('.mensagens');
   const envio = chat.querySelector('.chat-envio');
-  const autor = envio.elements.autor_id;
   const texto = envio.elements.texto;
   const erro = chat.querySelector('.chat-erro');
   const botaoEnviar = envio.querySelector('[type="submit"]');
@@ -13,22 +12,12 @@
   const abas = modal.querySelector('.modal-abas');
   const resumo = chat.querySelector('[data-resumo]');
   const form = modal.querySelector('.modal-dados');
-  const CHAVE_AUTOR = 'gsti.autor';
+  const usuarioId = modal.dataset.usuario; // quem está logado: as mensagens dele ficam à direita
 
   let tarefaId = null;
   let mensagens = [];
 
   const urlMensagens = (id) => `${modal.dataset.url}/${id}/mensagens`;
-
-  function autorLembrado() {
-    try { return localStorage.getItem(CHAVE_AUTOR); } catch { return null; }
-  }
-  function lembrarAutor(id) {
-    try { localStorage.setItem(CHAVE_AUTOR, id); } catch { /* sem armazenamento: segue sem lembrar */ }
-  }
-  function temOpcao(valor) {
-    return valor != null && [...autor.options].some((opcao) => opcao.value === String(valor));
-  }
 
   function mostrarErro(mensagem) {
     erro.textContent = mensagem || '';
@@ -50,10 +39,11 @@
       const li = document.createElement('li');
       if (mensagem.tipo === 'evento') {
         li.className = 'evento';
-        li.textContent = `${mensagem.texto} · ${mensagem.quando}`;
+        li.textContent = [mensagem.texto, mensagem.autor ? `por ${mensagem.autor}` : null, mensagem.quando]
+          .filter(Boolean).join(' · ');
       } else {
         li.className = 'mensagem';
-        if (String(mensagem.autor_id) === autor.value) li.classList.add('minha');
+        if (mensagem.autor_id != null && String(mensagem.autor_id) === usuarioId) li.classList.add('minha');
         const meta = document.createElement('span');
         meta.className = 'meta';
         meta.textContent = `${mensagem.autor ?? 'Pessoa removida'} · ${mensagem.quando}`;
@@ -82,8 +72,7 @@
     for (const botao of abas.querySelectorAll('[data-aba]')) {
       botao.setAttribute('aria-selected', botao.dataset.aba === nome);
     }
-    const foco = nome === 'conversa' ? texto : form.elements.titulo;
-    if (!foco.disabled) foco.focus();
+    (nome === 'conversa' ? texto : form.elements.titulo).focus();
   }
 
   abas.addEventListener('click', (evento) => {
@@ -114,26 +103,11 @@
     mensagens = [];
     texto.value = '';
     mostrarErro(null);
-
-    // Quem fala: a última escolha, senão o responsável da tarefa, senão a primeira pessoa.
-    const candidatos = [autorLembrado(), registro.responsavel_id];
-    const escolhido = candidatos.find(temOpcao);
-    if (escolhido != null) autor.value = String(escolhido);
-
-    const semPessoas = autor.options.length === 0;
-    texto.disabled = botaoEnviar.disabled = semPessoas;
-    if (semPessoas) mostrarErro('Cadastre uma pessoa na aba Pessoas para poder conversar.');
-
     desenhar('Carregando…');
     carregar(tarefaId);
 
     // Abre na conversa; se o servidor recusou os dados, abre onde estão os erros.
     trocarAba(comErros ? 'dados' : 'conversa');
-  });
-
-  autor.addEventListener('change', () => {
-    lembrarAutor(autor.value);
-    desenhar(); // "minha" depende de quem está falando
   });
 
   texto.addEventListener('keydown', (evento) => {
@@ -155,14 +129,13 @@
       const resposta = await fetch(urlMensagens(id), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token },
-        body: JSON.stringify({ texto: conteudo, autor_id: autor.value }),
+        body: JSON.stringify({ texto: conteudo }),
       });
       const dados = await resposta.json().catch(() => ({}));
       if (!resposta.ok) {
         const primeiro = dados.errors ? Object.values(dados.errors)[0][0] : null;
         throw new Error(primeiro || 'Não foi possível enviar a mensagem.');
       }
-      lembrarAutor(autor.value);
       if (id === tarefaId) {
         mensagens.push(dados);
         texto.value = '';

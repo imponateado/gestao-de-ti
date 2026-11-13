@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Mensagem;
+use App\Models\Papel;
 use App\Models\Pessoa;
 use App\Models\Tarefa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -11,9 +13,22 @@ class CrudTest extends TestCase
 {
     use RefreshDatabase;
 
+    private Pessoa $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->admin = $this->entrarComo();
+    }
+
     private function pessoa(array $dados = []): Pessoa
     {
-        return Pessoa::create($dados + ['nome' => 'Fulano', 'email' => 'fulano@exemplo.com', 'time' => 'Time A', 'papel' => 'Gestor']);
+        return Pessoa::create($dados + ['nome' => 'Fulano', 'email' => 'fulano@exemplo.com', 'senha' => 'senha1234', 'time' => 'Time A', 'papel' => 'Gestor']);
+    }
+
+    private function porEmail(string $email): Pessoa
+    {
+        return Pessoa::where('email', $email)->sole();
     }
 
     public function test_raiz_redireciona_para_tarefas(): void
@@ -49,11 +64,13 @@ class CrudTest extends TestCase
         $this->assertNull($tarefa->responsavel_id);
         $this->assertTrue($tarefa->abertura->isSameDay(today()));
 
-        // Criação e cada alteração viram linhas automáticas na conversa.
+        // Criação e cada alteração viram linhas automáticas na conversa, em nome de quem fez.
+        $eventos = $tarefa->mensagens()->orderBy('id')->get();
         $this->assertSame(
             ['Tarefa aberta.', 'Título: «Nova» → «Editada»', 'Status: Aberta → Concluída', 'Responsável: Fulano → ninguém'],
-            $tarefa->mensagens()->orderBy('id')->pluck('texto')->all(),
+            $eventos->pluck('texto')->all(),
         );
+        $this->assertSame([$this->admin->id], $eventos->pluck('autor_id')->unique()->all());
 
         $this->delete("/tarefas/{$tarefa->id}")->assertRedirect('/tarefas');
         $this->assertSame(0, Tarefa::count());
@@ -76,42 +93,6 @@ class CrudTest extends TestCase
             ->assertSee('O campo título é obrigatório.');
     }
 
-    public function test_cria_edita_e_exclui_pessoa(): void
-    {
-        $this->post('/pessoas', ['nome' => 'Ciclano', 'email' => 'ciclano@exemplo.com', 'time' => 'Time B', 'papel' => 'Analista'])
-            ->assertRedirect('/pessoas');
-        $pessoa = Pessoa::sole();
-
-        // Salvar sem trocar o e-mail não pode esbarrar na regra de e-mail único.
-        $this->put("/pessoas/{$pessoa->id}", ['nome' => 'Ciclano da Silva', 'email' => 'ciclano@exemplo.com', 'time' => 'Time B', 'papel' => 'Gestor'])
-            ->assertRedirect('/pessoas')
-            ->assertSessionHasNoErrors();
-        $this->assertSame('Ciclano da Silva', $pessoa->refresh()->nome);
-
-        $this->delete("/pessoas/{$pessoa->id}")->assertRedirect('/pessoas');
-        $this->assertSame(0, Pessoa::count());
-    }
-
-    public function test_email_de_pessoa_nao_pode_repetir(): void
-    {
-        $this->pessoa();
-
-        $this->post('/pessoas', ['nome' => 'Outro', 'email' => 'fulano@exemplo.com', 'time' => 'Time A', 'papel' => 'Analista'])
-            ->assertSessionHasErrors('email');
-        $this->assertSame(1, Pessoa::count());
-    }
-
-    public function test_excluir_pessoa_deixa_a_tarefa_sem_responsavel(): void
-    {
-        $pessoa = $this->pessoa();
-        $tarefa = Tarefa::create(['titulo' => 'Órfã', 'status' => 'Aberta', 'responsavel_id' => $pessoa->id, 'abertura' => '2026-11-12']);
-
-        $this->delete("/pessoas/{$pessoa->id}")->assertRedirect('/pessoas');
-
-        $this->assertNull($tarefa->refresh()->responsavel_id);
-        $this->get('/tarefas')->assertOk()->assertSee('Órfã');
-    }
-
     public function test_salvar_sem_mudar_nada_nao_gera_evento(): void
     {
         $pessoa = $this->pessoa();
@@ -121,31 +102,6 @@ class CrudTest extends TestCase
             ->assertRedirect('/tarefas');
 
         $this->assertSame(0, $tarefa->mensagens()->count());
-    }
-
-    public function test_conversa_da_tarefa(): void
-    {
-        $pessoa = $this->pessoa();
-        $tarefa = Tarefa::create(['titulo' => 'Com chat', 'status' => 'Aberta', 'responsavel_id' => $pessoa->id, 'abertura' => '2026-11-12']);
-
-        $this->getJson("/tarefas/{$tarefa->id}/mensagens")->assertOk()->assertExactJson([]);
-
-        $this->postJson("/tarefas/{$tarefa->id}/mensagens", ['texto' => 'Olá', 'autor_id' => $pessoa->id])
-            ->assertCreated()
-            ->assertJson(['tipo' => 'mensagem', 'texto' => 'Olá', 'autor' => 'Fulano', 'autor_id' => $pessoa->id]);
-
-        $this->postJson("/tarefas/{$tarefa->id}/mensagens", ['texto' => '', 'autor_id' => 999])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['texto', 'autor_id']);
-
-        $this->getJson("/tarefas/{$tarefa->id}/mensagens")->assertOk()->assertJsonCount(1);
-
-        // Excluir o autor mantém a mensagem; excluir a tarefa leva a conversa junto.
-        $this->delete("/pessoas/{$pessoa->id}");
-        $this->getJson("/tarefas/{$tarefa->id}/mensagens")->assertJsonPath('0.autor', null)->assertJsonPath('0.texto', 'Olá');
-
-        $this->delete("/tarefas/{$tarefa->id}");
-        $this->assertSame(0, \App\Models\Mensagem::count());
     }
 
     public function test_lista_de_tarefas_agrupa_por_status(): void
@@ -159,33 +115,102 @@ class CrudTest extends TestCase
             ->assertSeeInOrder(['Tarefa 4', 'Tarefa 3', 'Tarefa 5', 'Tarefa 2', 'Tarefa 1']);
     }
 
+    public function test_conversa_da_tarefa_e_assinada_por_quem_esta_logado(): void
+    {
+        $autor = $this->pessoa();
+        $tarefa = Tarefa::create(['titulo' => 'Com chat', 'status' => 'Aberta', 'abertura' => '2026-11-12']);
+
+        $this->getJson("/tarefas/{$tarefa->id}/mensagens")->assertOk()->assertExactJson([]);
+
+        // O autor vem do login: um autor_id enviado pelo formulário é ignorado.
+        $this->actingAs($autor)
+            ->postJson("/tarefas/{$tarefa->id}/mensagens", ['texto' => 'Olá', 'autor_id' => $this->admin->id])
+            ->assertCreated()
+            ->assertJson(['tipo' => 'mensagem', 'texto' => 'Olá', 'autor' => 'Fulano', 'autor_id' => $autor->id]);
+
+        $this->postJson("/tarefas/{$tarefa->id}/mensagens", ['texto' => ''])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['texto']);
+
+        // Excluir o autor mantém a mensagem; excluir a tarefa leva a conversa junto.
+        $this->actingAs($this->admin)->delete("/pessoas/{$autor->id}")->assertRedirect('/pessoas');
+        $this->getJson("/tarefas/{$tarefa->id}/mensagens")
+            ->assertJsonCount(1)->assertJsonPath('0.autor', null)->assertJsonPath('0.texto', 'Olá');
+
+        $this->delete("/tarefas/{$tarefa->id}");
+        $this->assertSame(0, Mensagem::count());
+    }
+
+    public function test_cria_edita_e_exclui_pessoa(): void
+    {
+        $this->post('/pessoas', ['nome' => 'Ciclano', 'email' => 'ciclano@exemplo.com', 'senha' => 'senha1234', 'time' => 'Time B', 'papel' => 'Analista', 'admin' => '0'])
+            ->assertRedirect('/pessoas')->assertSessionHasNoErrors();
+        $pessoa = $this->porEmail('ciclano@exemplo.com');
+        $this->assertSame(Pessoa::ATIVA, $pessoa->situacao);
+        $this->assertFalse($pessoa->admin);
+        $senhaOriginal = $pessoa->senha;
+
+        // Salvar sem trocar o e-mail não esbarra no e-mail único; senha em branco mantém a atual.
+        $this->put("/pessoas/{$pessoa->id}", ['nome' => 'Ciclano da Silva', 'email' => 'ciclano@exemplo.com', 'senha' => '', 'time' => 'Time B', 'papel' => 'Gestor', 'admin' => '1'])
+            ->assertRedirect('/pessoas')->assertSessionHasNoErrors();
+        $pessoa->refresh();
+        $this->assertSame('Ciclano da Silva', $pessoa->nome);
+        $this->assertTrue($pessoa->admin);
+        $this->assertSame($senhaOriginal, $pessoa->senha);
+
+        $this->delete("/pessoas/{$pessoa->id}")->assertRedirect('/pessoas');
+        $this->assertNull($pessoa->fresh());
+    }
+
+    public function test_pessoa_precisa_de_senha_e_de_email_unico(): void
+    {
+        $this->pessoa();
+        $dados = ['nome' => 'Outro', 'time' => 'Time A', 'papel' => 'Analista'];
+
+        $this->post('/pessoas', $dados + ['email' => 'fulano@exemplo.com', 'senha' => 'senha1234'])->assertSessionHasErrors('email');
+        $this->post('/pessoas', $dados + ['email' => 'outro@exemplo.com', 'senha' => 'curta'])->assertSessionHasErrors('senha');
+        $this->post('/pessoas', $dados + ['email' => 'outro@exemplo.com'])->assertSessionHasErrors('senha');
+
+        $this->assertSame(2, Pessoa::count()); // só o admin do teste e o Fulano
+    }
+
+    public function test_excluir_pessoa_deixa_a_tarefa_sem_responsavel(): void
+    {
+        $pessoa = $this->pessoa();
+        $tarefa = Tarefa::create(['titulo' => 'Órfã', 'status' => 'Aberta', 'responsavel_id' => $pessoa->id, 'abertura' => '2026-11-12']);
+
+        $this->delete("/pessoas/{$pessoa->id}")->assertRedirect('/pessoas');
+
+        $this->assertNull($tarefa->refresh()->responsavel_id);
+        $this->get('/tarefas')->assertOk()->assertSee('Órfã');
+    }
+
     public function test_pessoas_em_ordem_alfabetica_sem_ligar_para_acento_ou_maiuscula(): void
     {
         foreach (['Zeca', 'bruno', 'Álvaro', 'Carla'] as $i => $nome) {
-            Pessoa::create(['nome' => $nome, 'email' => "p{$i}@exemplo.com", 'time' => 'Time A', 'papel' => 'Analista']);
+            $this->pessoa(['nome' => $nome, 'email' => "p{$i}@exemplo.com"]);
         }
 
         $this->get('/pessoas')->assertOk()->assertSeeInOrder(['Álvaro', 'bruno', 'Carla', 'Zeca']);
-        // A mesma ordem vale para as listas de responsável e de "Falando como" nas tarefas.
+        // A mesma ordem vale para a lista de responsável nas tarefas.
         $this->get('/tarefas')->assertOk()->assertSeeInOrder(['Álvaro', 'bruno', 'Carla', 'Zeca']);
     }
 
     public function test_solicitacao_de_adicao_fica_pendente_ate_ser_aprovada(): void
     {
-        $dados = ['nome' => 'Nova Pessoa', 'email' => 'nova@exemplo.com', 'time' => 'Time C', 'papel' => 'Analista'];
+        $dados = ['nome' => 'Nova Pessoa', 'email' => 'nova@exemplo.com', 'senha' => 'senha1234', 'time' => 'Time C', 'papel' => 'Analista'];
 
-        $this->post('/pessoas', $dados + ['solicitacao' => '1'])->assertRedirect('/pessoas');
-        $pessoa = Pessoa::sole();
+        // Mesmo pedindo admin, quem entra por solicitação nunca vira administrador.
+        $this->post('/pessoas', $dados + ['solicitacao' => '1', 'admin' => '1'])->assertRedirect('/pessoas');
+        $pessoa = $this->porEmail('nova@exemplo.com');
         $this->assertSame(Pessoa::PENDENTE, $pessoa->situacao);
+        $this->assertFalse($pessoa->admin);
 
-        // Pendente aparece na tela de pessoas, mas não pode ser responsável nem autora de mensagem.
+        // Pendente aparece na tela de pessoas, mas não pode ser responsável por tarefa.
         $this->get('/pessoas')->assertOk()->assertSee('Nova Pessoa')->assertSee('1 solicitação pendente');
         $this->get('/tarefas')->assertOk()->assertDontSee('Nova Pessoa');
         $this->post('/tarefas', ['titulo' => 'X', 'status' => 'Aberta', 'responsavel_id' => $pessoa->id])
             ->assertSessionHasErrors('responsavel_id');
-        $tarefa = Tarefa::create(['titulo' => 'Y', 'status' => 'Aberta', 'abertura' => '2026-11-12']);
-        $this->postJson("/tarefas/{$tarefa->id}/mensagens", ['texto' => 'Oi', 'autor_id' => $pessoa->id])
-            ->assertJsonValidationErrors('autor_id');
 
         $this->post("/pessoas/{$pessoa->id}/aprovar")->assertRedirect('/pessoas');
         $this->assertSame(Pessoa::ATIVA, $pessoa->refresh()->situacao);
@@ -197,10 +222,11 @@ class CrudTest extends TestCase
 
     public function test_recusar_solicitacao_apaga_o_registro(): void
     {
-        $this->post('/pessoas', ['nome' => 'Recusada', 'email' => 'r@exemplo.com', 'time' => 'T', 'papel' => 'Analista', 'solicitacao' => '1']);
+        $this->post('/pessoas', ['nome' => 'Recusada', 'email' => 'r@exemplo.com', 'senha' => 'senha1234', 'time' => 'T', 'papel' => 'Analista', 'solicitacao' => '1']);
+        $pessoa = $this->porEmail('r@exemplo.com');
 
-        $this->followingRedirects()->delete('/pessoas/'.Pessoa::sole()->id)->assertSee('Solicitação recusada.');
-        $this->assertSame(0, Pessoa::count());
+        $this->followingRedirects()->delete("/pessoas/{$pessoa->id}")->assertSee('Solicitação recusada.');
+        $this->assertNull($pessoa->fresh());
     }
 
     public function test_papeis_sao_cadastrados_em_configuracoes(): void
@@ -209,23 +235,24 @@ class CrudTest extends TestCase
         $this->get('/configuracoes/papeis')->assertOk()->assertSeeInOrder(['Analista', 'Gestor']);
 
         $this->post('/configuracoes/papeis', ['nome' => ' Estagiário '])->assertRedirect('/configuracoes/papeis');
-        $papel = \App\Models\Papel::where('nome', 'Estagiário')->sole();
+        $papel = Papel::where('nome', 'Estagiário')->sole();
         $this->post('/configuracoes/papeis', ['nome' => 'Estagiário'])->assertSessionHasErrors('nome');
 
         // O papel novo vale para pessoas; um papel que não existe, não.
         $this->get('/pessoas')->assertSee('Estagiário');
-        $dados = ['nome' => 'Ana', 'email' => 'ana@exemplo.com', 'time' => 'Time A'];
+        $dados = ['nome' => 'Ana', 'email' => 'ana@exemplo.com', 'senha' => 'senha1234', 'time' => 'Time A'];
         $this->post('/pessoas', $dados + ['papel' => 'Inventado'])->assertSessionHasErrors('papel');
         $this->post('/pessoas', $dados + ['papel' => 'Estagiário'])->assertSessionHasNoErrors();
+        $ana = $this->porEmail('ana@exemplo.com');
 
         // Renomear acompanha quem usa; excluir em uso é barrado.
         $this->put("/configuracoes/papeis/{$papel->id}", ['nome' => 'Trainee'])->assertSessionHasNoErrors();
-        $this->assertSame('Trainee', Pessoa::sole()->papel);
+        $this->assertSame('Trainee', $ana->refresh()->papel);
 
         $this->followingRedirects()->delete("/configuracoes/papeis/{$papel->id}")->assertSee('1 pessoa tem esse papel');
-        $this->assertTrue($papel->fresh()->exists);
+        $this->assertNotNull($papel->fresh());
 
-        Pessoa::sole()->delete();
+        $ana->delete();
         $this->delete("/configuracoes/papeis/{$papel->id}")->assertRedirect('/configuracoes/papeis');
         $this->assertNull($papel->fresh());
     }

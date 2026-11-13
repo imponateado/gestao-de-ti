@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="pt-BR">
+{{-- data-paleta: escolha de Configurações → Aparência; sem ele, as cores seguem o tema do sistema --}}
+<html lang="pt-BR" @if (auth()->user()?->paleta) data-paleta="{{ auth()->user()->paleta }}" @endif>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,13 +12,22 @@
 
 <header>
   <h1>{{ config('app.name') }}</h1>
+  @auth
+    <form class="usuario" method="post" action="{{ route('sair') }}">
+      @csrf
+      <span>{{ auth()->user()->nome }}@if (auth()->user()->admin) · admin @endif</span>
+      <button class="botao" type="submit">Sair</button>
+    </form>
+  @endauth
 </header>
 
-<nav>
-  <a href="{{ route('tarefas.index') }}" @if (request()->routeIs('tarefas.*')) aria-current="page" @endif>Tarefas</a>
-  <a href="{{ route('pessoas.index') }}" @if (request()->routeIs('pessoas.*')) aria-current="page" @endif>Pessoas</a>
-  <a href="{{ route('configuracoes') }}" @if (request()->routeIs('configuracoes.*')) aria-current="page" @endif>Configurações</a>
-</nav>
+@auth
+  <nav>
+    <a href="{{ route('tarefas.index') }}" @if (request()->routeIs('tarefas.*')) aria-current="page" @endif>Tarefas</a>
+    <a href="{{ route('pessoas.index') }}" @if (request()->routeIs('pessoas.*')) aria-current="page" @endif>Pessoas</a>
+    <a href="{{ route('configuracoes') }}" @if (request()->routeIs('configuracoes*')) aria-current="page" @endif>Configurações</a>
+  </nav>
+@endauth
 
 @yield('subabas')
 
@@ -28,6 +38,17 @@
 
   @yield('conteudo')
 </main>
+
+{{-- Confirmação de ações destrutivas: usada por todo formulário com data-confirmar --}}
+<dialog id="confirmacao" class="confirmacao">
+  <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+  <h2>Confirmar</h2>
+  <p data-confirmacao-texto></p>
+  <div class="modal-acoes">
+    <button class="botao" type="button" data-cancelar>Cancelar</button>
+    <button class="botao cheio" type="button" data-confirmacao-sim>Confirmar</button>
+  </div>
+</dialog>
 
 @stack('scripts')
 <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}"></script>

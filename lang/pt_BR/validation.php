@@ -10,6 +10,11 @@ return [
     'in' => 'O valor escolhido para :attribute é inválido.',
     'exists' => 'O valor escolhido para :attribute não existe mais.',
     'unique' => 'Já existe um registro com esse :attribute.',
+    'min' => [
+        'string' => 'O campo :attribute deve ter pelo menos :min caracteres.',
+    ],
+    'confirmed' => 'A confirmação do campo :attribute não confere.',
+    'boolean' => 'O campo :attribute deve ser sim ou não.',
     'max' => [
         'string' => 'O campo :attribute não pode ter mais de :max caracteres.',
         'file' => 'O arquivo não pode ter mais de :max KB.',
@@ -34,5 +39,8 @@ return [
         'texto' => 'mensagem',
         'autor_id' => 'autor',
         'arquivo' => 'arquivo',
+        'senha' => 'senha',
+        'admin' => 'administrador',
+        'paleta' => 'paleta',
     ],
 ];

@@ -39,7 +39,7 @@
                 'abertura' => $tarefa->abertura->format('d/m/Y'),
               ]) }}">Interagir</button>
               <form class="em-linha" method="post" action="{{ route('tarefas.destroy', $tarefa) }}"
-                    data-confirmar="Excluir a tarefa {{ str_pad($tarefa->id, 4, '0', STR_PAD_LEFT) }}? A conversa dela também é apagada.">
+                    data-confirmar="Excluir a tarefa {{ str_pad($tarefa->id, 4, '0', STR_PAD_LEFT) }}? A conversa dela também é apagada." data-confirmar-acao="Excluir">
                 @csrf
                 @method('DELETE')
                 <button class="botao" type="submit">Excluir</button>
@@ -60,6 +60,7 @@
           data-url="{{ route('tarefas.index') }}"
           data-titulo-novo="Nova tarefa"
           data-titulo-editar="Interagir com a tarefa"
+          data-usuario="{{ auth()->id() }}"
           data-padrao="{{ json_encode(['status' => 'Aberta', 'responsavel_id' => '', 'abertura' => today()->format('d/m/Y')]) }}"
           @if ($errors->any()) data-reabrir="{{ json_encode(collect(old())->except(['_token', '_method'])) }}" @endif>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
@@ -133,13 +134,6 @@
         <h3 data-resumo></h3>
         <ol class="mensagens" aria-live="polite"></ol>
         <form class="chat-envio">
-          <label>Falando como
-            <select name="autor_id" required>
-              @foreach ($pessoas as $pessoa)
-                <option value="{{ $pessoa->id }}">{{ $pessoa->nome }}</option>
-              @endforeach
-            </select>
-          </label>
           <textarea name="texto" rows="2" maxlength="2000" required
                     placeholder="Escreva uma mensagem. Enter envia, Shift+Enter quebra a linha."></textarea>
           <p class="chat-erro" role="alert" hidden></p>

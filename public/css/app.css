@@ -386,3 +386,116 @@ dialog h2 { padding-right: 48px; overflow-wrap: anywhere; }
 /* Sub-abas: segunda linha de abas, dentro de uma aba principal */
 nav.sub { background: var(--fundo); }
 nav.sub a { padding: 5px 16px; font-size: 12px; text-transform: uppercase; }
+
+/* Usuário logado e botão Sair, no canto do cabeçalho */
+header { position: relative; }
+.usuario {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+.usuario .botao { padding: 3px 10px; font-size: 12px; }
+@media (max-width: 860px) {
+  .usuario { position: static; transform: none; justify-content: center; margin-top: 8px; }
+}
+
+/* Cartão das telas sem login (entrar, pedir acesso) */
+.cartao {
+  width: min(440px, 100%);
+  margin: 32px auto;
+  border: 1px solid var(--borda);
+}
+.cartao > h2 {
+  margin: 0;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  background: var(--texto);
+  color: var(--fundo);
+}
+.cartao-nota { margin: 0; padding: 0 16px 16px; font-size: 12px; color: var(--texto-fraco); }
+.cartao .modal-acoes { justify-content: space-between; }
+a.botao { text-decoration: none; display: inline-block; }
+.campos label.em-linha-campo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: none;
+  font-size: 13px;
+}
+.campos label.em-linha-campo input { width: auto; }
+.campos label[hidden] { display: none; }
+
+/* Modal de confirmação (excluir, recusar) */
+dialog.confirmacao { width: min(420px, calc(100vw - 32px)); }
+dialog.confirmacao p { margin: 0; padding: 20px 16px; overflow-wrap: anywhere; }
+
+/* ---------- Paletas de Configurações → Aparência ----------
+   Valem na página inteira (data-paleta no <html>) e também dentro de cada cartão de amostra. */
+[data-paleta] { color-scheme: dark; }
+[data-paleta="branco-preto"] {
+  --fundo: #000000; --fundo-alt: #141414;
+  --texto: #ffffff; --texto-fraco: #a6a6a6;
+  --borda: #ffffff; --borda-fraca: #404040;
+}
+[data-paleta="verde-preto"] {
+  --fundo: #000000; --fundo-alt: #06140a;
+  --texto: #33ff66; --texto-fraco: #22a847;
+  --borda: #33ff66; --borda-fraca: #145c28;
+}
+[data-paleta="amarelo-preto"] {
+  --fundo: #000000; --fundo-alt: #141000;
+  --texto: #ffcc00; --texto-fraco: #b38f00;
+  --borda: #ffcc00; --borda-fraca: #5c4a00;
+}
+[data-paleta="vermelho-preto"] {
+  --fundo: #000000; --fundo-alt: #160606;
+  --texto: #ff4d4d; --texto-fraco: #d14a4a;
+  --borda: #ff4d4d; --borda-fraca: #661f1f;
+}
+
+.paletas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.paleta {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: var(--fundo);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  cursor: pointer;
+}
+.paleta:has(input:checked) { outline: 3px solid var(--texto); outline-offset: 2px; }
+.paleta input { justify-self: start; accent-color: var(--texto); }
+.paleta strong { text-transform: uppercase; font-size: 13px; }
+.paleta-fraco { font-size: 12px; color: var(--texto-fraco); }
+form > .barra-acoes { margin-top: 12px; }
+
+/* Passkeys: campo solto ao lado do botão e a entrada alternativa na tela de login */
+.campo-solto {
+  font: inherit;
+  color: var(--texto);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  padding: 6px 8px;
+  min-width: 220px;
+  color-scheme: light dark;
+}
+.campo-solto:focus { outline: 2px solid var(--texto); outline-offset: 1px; }
+.cartao-alternativa {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--borda-fraca);
+}
+main > .chat-erro { margin-bottom: 12px; }

@@ -1,9 +1,7 @@
 @extends('layouts.app')
 
 @section('subabas')
-  <nav class="sub" aria-label="Configurações">
-    <a href="{{ route('configuracoes.papeis.index') }}" aria-current="page">Papel</a>
-  </nav>
+  @include('configuracoes._subabas')
 @endsection
 
 @section('conteudo')
@@ -31,7 +29,7 @@
             <td>
               <button class="botao" type="button" data-editar="{{ json_encode(['id' => $papel->id, 'nome' => $papel->nome]) }}">Editar</button>
               <form class="em-linha" method="post" action="{{ route('configuracoes.papeis.destroy', $papel) }}"
-                    data-confirmar="Excluir o papel {{ $papel->nome }}?">
+                    data-confirmar="Excluir o papel {{ $papel->nome }}?" data-confirmar-acao="Excluir">
                 @csrf
                 @method('DELETE')
                 <button class="botao" type="submit">Excluir</button>
@@ -46,8 +44,7 @@
   </div>
 
   <p class="rodape">
-    {{ $papeis->count() }} {{ $papeis->count() === 1 ? 'papel' : 'papéis' }}.
-    Por enquanto qualquer pessoa pode alterar os papéis; no futuro, só administradores.
+    {{ $papeis->count() }} {{ $papeis->count() === 1 ? 'papel' : 'papéis' }}
   </p>
 
   {{-- Modal único: serve para adicionar e editar --}}

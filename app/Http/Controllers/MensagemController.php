@@ -3,11 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Mensagem;
-use App\Models\Pessoa;
 use App\Models\Tarefa;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /**
  * Chat interno de uma tarefa. Responde em JSON: é consumido pelo public/js/chat.js.
@@ -25,10 +23,13 @@ class MensagemController extends Controller
     {
         $dados = $request->validate([
             'texto' => ['required', 'string', 'max:2000'],
-            'autor_id' => ['required', 'integer', Rule::exists('pessoas', 'id')->where('situacao', Pessoa::ATIVA)],
         ]);
 
-        $mensagem = $tarefa->mensagens()->create($dados + ['tipo' => Mensagem::MENSAGEM]);
+        // O autor é sempre quem está logado, nunca um valor vindo do formulário.
+        $mensagem = $tarefa->mensagens()->create($dados + [
+            'tipo' => Mensagem::MENSAGEM,
+            'autor_id' => $request->user()->id,
+        ]);
 
         return response()->json($this->formatar($mensagem->load('autor')), 201);
     }

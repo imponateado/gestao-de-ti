@@ -11,8 +11,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Configurações → Papel.
- * TODO: quando existir login, restringir estas ações a administradores.
+ * Configurações → Papel. Só administradores chegam aqui (ver routes/web.php).
  */
 class PapelController extends Controller
 {

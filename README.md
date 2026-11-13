@@ -5,12 +5,12 @@ Visual propositalmente quadrado e monocromático, sem framework de CSS e sem bui
 
 ## O que tem
 
-- **Tarefas**: título, status, responsável e data de abertura (definida na criação e nunca editável).
-- **Interagir**: cada tarefa tem uma conversa. Alterações de título, status e responsável entram nela como registros automáticos.
-- **Pessoas**: quem pode ser responsável por tarefas e escrever nas conversas.
+- **Login**: cada pessoa entra com e-mail e senha, ou com uma passkey (digital, rosto ou PIN do aparelho). Quem não tem conta pede acesso na tela de login e entra depois que um administrador aprova.
+- **Tarefas**: título, status (Aberta, Em andamento, Pausada, Concluída), responsável e data de abertura (definida na criação e nunca editável).
+- **Interagir**: cada tarefa tem uma conversa, assinada por quem está logado. Alterações de título, status e responsável entram nela como registros automáticos.
+- **Pessoas**: os usuários do sistema. Qualquer um pode solicitar a adição de alguém; só administradores criam direto, editam, excluem, aprovam e recusam.
+- **Configurações**: papéis (só administradores), aparência (paleta de cores de cada pessoa) e passkeys de cada pessoa.
 - **Importar de e-mail**: em "Nova tarefa", um arquivo `.eml` é lido e enviado a uma LLM (Claude), que sugere o preenchimento da tarefa e da conversa. Nada é gravado antes de você revisar e salvar.
-
-Ainda não há login: na conversa, quem escreve é escolhido no campo "Falando como".
 
 ## Como rodar
 
@@ -25,7 +25,15 @@ php artisan migrate --seed
 php artisan serve
 ```
 
-Depois abra http://localhost:8000.
+Depois abra http://localhost:8000 (use `localhost`, não `127.0.0.1`: as passkeys ficam presas ao endereço).
+
+O `--seed` cria três pessoas de exemplo com a senha `senha1234`; o administrador é `fulano@exemplo.com`. Serve só para desenvolvimento.
+
+Sem o seed, ou para promover alguém, crie o primeiro administrador pelo terminal:
+
+```sh
+php artisan gsti:admin
+```
 
 ### Importação por IA
 
@@ -46,7 +54,8 @@ php artisan test
 
 ## Onde está cada coisa
 
-- `app/Http/Controllers` e `app/Models`: tarefas, pessoas, mensagens e importação.
+- `app/Http/Controllers` e `app/Models`: login, tarefas, pessoas, mensagens, papéis, aparência e importação.
+- `routes/web.php`: o que exige login e o que é só de administradores.
 - `app/Services`: leitura do `.eml` (`LeitorDeEml`) e chamada à LLM (`SugestorDeTarefa`).
 - `resources/views`: telas em Blade.
 - `public/css/app.css` e `public/js`: estilo e comportamento dos modais, da conversa e da importação.

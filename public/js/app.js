@@ -32,6 +32,13 @@ if (modal) {
     modal.querySelector('h2').textContent = titulo || (id ? modal.dataset.tituloEditar : modal.dataset.tituloNovo);
     if (erros) erros.hidden = !manterErros;
 
+    // Campos obrigatórios só na criação (a senha, que na edição pode ficar em branco).
+    for (const campo of form.querySelectorAll('[data-obrigatorio-ao-criar]')) campo.required = !id;
+    // Blocos que somem quando outro campo está preenchido (ex.: "Administrador" numa solicitação).
+    for (const bloco of form.querySelectorAll('[data-so-sem]')) {
+      bloco.hidden = !!form.elements[bloco.dataset.soSem]?.value;
+    }
+
     modal.showModal();
     form.querySelector('.campos input:not(:disabled), .campos select').focus();
 
@@ -51,7 +58,6 @@ if (modal) {
       const registro = JSON.parse(editar.dataset.editar);
       abrirModal(registro, registro.id);
     }
-    if (evento.target.closest('[data-cancelar]')) modal.close();
   });
 
   // O servidor recusou o envio: reabre o modal com o que a pessoa tinha digitado,
@@ -64,8 +70,35 @@ if (modal) {
   }
 }
 
-// Formulários de exclusão pedem confirmação antes de enviar.
-document.addEventListener('submit', (evento) => {
-  const pergunta = evento.target.dataset.confirmar;
-  if (pergunta && !confirm(pergunta)) evento.preventDefault();
+// Qualquer botão com data-cancelar (o X e os "Cancelar"/"Fechar") fecha o modal em que está.
+document.addEventListener('click', (evento) => {
+  const cancelar = evento.target.closest('[data-cancelar]');
+  if (cancelar) cancelar.closest('dialog')?.close();
 });
+
+// Formulários com data-confirmar (excluir, recusar) abrem o modal de confirmação antes de enviar.
+const confirmacao = document.getElementById('confirmacao');
+if (confirmacao) {
+  const sim = confirmacao.querySelector('[data-confirmacao-sim]');
+  let pendente = null;
+
+  document.addEventListener('submit', (evento) => {
+    const formulario = evento.target;
+    if (!formulario.dataset.confirmar) return;
+
+    evento.preventDefault();
+    pendente = formulario;
+    confirmacao.querySelector('[data-confirmacao-texto]').textContent = formulario.dataset.confirmar;
+    sim.textContent = formulario.dataset.confirmarAcao || 'Confirmar';
+    confirmacao.showModal();
+    confirmacao.querySelector('.modal-acoes [data-cancelar]').focus(); // Enter não confirma sem querer
+  });
+
+  sim.addEventListener('click', () => {
+    confirmacao.close();
+    // form.submit() envia direto, sem disparar de novo o evento "submit" acima.
+    if (pendente) pendente.submit();
+  });
+
+  confirmacao.addEventListener('close', () => { pendente = null; });
+}

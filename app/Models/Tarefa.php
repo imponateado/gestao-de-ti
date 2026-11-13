@@ -37,9 +37,9 @@ class Tarefa extends Model
         return $this->hasMany(Mensagem::class);
     }
 
-    /** Grava no chat da tarefa uma linha automática, sem autor. */
+    /** Grava no chat da tarefa uma linha automática, atribuída a quem está logado (se houver). */
     public function registrarEvento(string $texto): void
     {
-        $this->mensagens()->create(['tipo' => Mensagem::EVENTO, 'texto' => $texto]);
+        $this->mensagens()->create(['tipo' => Mensagem::EVENTO, 'texto' => $texto, 'autor_id' => auth()->id()]);
     }
 }

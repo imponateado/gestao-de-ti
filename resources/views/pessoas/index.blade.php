@@ -7,7 +7,9 @@
       <button class="botao" type="button" data-novo
               data-titulo="Solicitar adição de pessoa"
               data-extra="{{ json_encode(['solicitacao' => '1']) }}">Solicitar adição de pessoa</button>
-      <button class="botao" type="button" data-novo>+ Nova pessoa</button>
+      @can('administrar')
+        <button class="botao" type="button" data-novo>+ Nova pessoa</button>
+      @endcan
     </div>
   </div>
 
@@ -21,7 +23,7 @@
           <th>Time</th>
           <th>Papel</th>
           <th>Tarefas</th>
-          <th>Ações</th>
+          @can('administrar') <th>Ações</th> @endcan
         </tr>
       </thead>
       <tbody>
@@ -31,23 +33,32 @@
             <td>{{ $pessoa->nome }}</td>
             <td class="fraco">{{ $pessoa->email }}</td>
             <td>{{ $pessoa->time }}</td>
-            <td><span class="status">{{ $pessoa->papel }}</span></td>
-            <td>{{ $pessoa->tarefas_count }}</td>
             <td>
-              <button class="botao" type="button" data-editar="{{ json_encode([
-                'id' => $pessoa->id,
-                'nome' => $pessoa->nome,
-                'email' => $pessoa->email,
-                'time' => $pessoa->time,
-                'papel' => $pessoa->papel,
-              ]) }}">Editar</button>
-              <form class="em-linha" method="post" action="{{ route('pessoas.destroy', $pessoa) }}"
-                    data-confirmar="Excluir {{ $pessoa->nome }}?{{ $pessoa->tarefas_count ? ' As tarefas dessa pessoa ficam sem responsável.' : '' }}">
-                @csrf
-                @method('DELETE')
-                <button class="botao" type="submit">Excluir</button>
-              </form>
+              <span class="status">{{ $pessoa->papel }}</span>
+              @if ($pessoa->admin) <span class="status andamento">Admin</span> @endif
             </td>
+            <td>{{ $pessoa->tarefas_count }}</td>
+            @can('administrar')
+              <td>
+                <button class="botao" type="button" data-editar="{{ json_encode([
+                  'id' => $pessoa->id,
+                  'nome' => $pessoa->nome,
+                  'email' => $pessoa->email,
+                  'time' => $pessoa->time,
+                  'papel' => $pessoa->papel,
+                  'admin' => $pessoa->admin ? '1' : '0',
+                ]) }}">Editar</button>
+                @unless ($pessoa->is(auth()->user()))
+                  <form class="em-linha" method="post" action="{{ route('pessoas.destroy', $pessoa) }}"
+                        data-confirmar="Excluir {{ $pessoa->nome }}?{{ $pessoa->tarefas_count ? ' As tarefas dessa pessoa ficam sem responsável.' : '' }}"
+                        data-confirmar-acao="Excluir">
+                    @csrf
+                    @method('DELETE')
+                    <button class="botao" type="submit">Excluir</button>
+                  </form>
+                @endunless
+              </td>
+            @endcan
           </tr>
         @empty
           <tr><td class="vazio" colspan="7">Nenhuma pessoa</td></tr>
@@ -58,7 +69,7 @@
 
   <p class="rodape">{{ $pessoas->count() }} {{ $pessoas->count() === 1 ? 'pessoa' : 'pessoas' }}</p>
 
-  {{-- Solicitações de adição: viram pessoas do sistema quando aprovadas. --}}
+  {{-- Solicitações de adição: viram pessoas do sistema quando um administrador aprova. --}}
   <div class="barra secao">
     <h2>Solicitações de adição</h2>
   </div>
@@ -73,7 +84,7 @@
           <th>Time</th>
           <th>Papel</th>
           <th>Solicitada em</th>
-          <th>Ações</th>
+          @can('administrar') <th>Ações</th> @endcan
         </tr>
       </thead>
       <tbody>
@@ -85,18 +96,21 @@
             <td>{{ $solicitacao->time }}</td>
             <td><span class="status pausada">{{ $solicitacao->papel }}</span></td>
             <td class="fraco">{{ $solicitacao->created_at->format('d/m/Y H:i') }}</td>
-            <td>
-              <form class="em-linha" method="post" action="{{ route('pessoas.aprovar', $solicitacao) }}">
-                @csrf
-                <button class="botao" type="submit">Aprovar</button>
-              </form>
-              <form class="em-linha" method="post" action="{{ route('pessoas.destroy', $solicitacao) }}"
-                    data-confirmar="Recusar a solicitação de {{ $solicitacao->nome }}? Ela será apagada.">
-                @csrf
-                @method('DELETE')
-                <button class="botao" type="submit">Recusar</button>
-              </form>
-            </td>
+            @can('administrar')
+              <td>
+                <form class="em-linha" method="post" action="{{ route('pessoas.aprovar', $solicitacao) }}">
+                  @csrf
+                  <button class="botao" type="submit">Aprovar</button>
+                </form>
+                <form class="em-linha" method="post" action="{{ route('pessoas.destroy', $solicitacao) }}"
+                      data-confirmar="Recusar a solicitação de {{ $solicitacao->nome }}? Ela será apagada."
+                      data-confirmar-acao="Recusar">
+                  @csrf
+                  @method('DELETE')
+                  <button class="botao" type="submit">Recusar</button>
+                </form>
+              </td>
+            @endcan
           </tr>
         @empty
           <tr><td class="vazio" colspan="7">Nenhuma solicitação pendente</td></tr>
@@ -107,7 +121,7 @@
 
   <p class="rodape">
     {{ $solicitacoes->count() }} {{ $solicitacoes->count() === 1 ? 'solicitação pendente' : 'solicitações pendentes' }}.
-    Por enquanto qualquer pessoa pode aprovar ou recusar; no futuro, só administradores.
+    Só administradores aprovam ou recusam.
   </p>
 
   {{-- Modal único: serve para adicionar, solicitar adição e editar --}}
@@ -116,8 +130,8 @@
           data-titulo-novo="Nova pessoa"
           data-titulo-editar="Editar pessoa"
           data-titulo-solicitacao="Solicitar adição de pessoa"
-          data-padrao="{{ json_encode(['papel' => $papeis->first()?->nome ?? '']) }}"
-          @if ($errors->any()) data-reabrir="{{ json_encode(collect(old())->except(['_token', '_method'])) }}" @endif>
+          data-padrao="{{ json_encode(['papel' => $papeis->first()?->nome ?? '', 'admin' => '0']) }}"
+          @if ($errors->any()) data-reabrir="{{ json_encode(collect(old())->except(['_token', '_method', 'senha'])) }}" @endif>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
     <form method="post">
       @csrf
@@ -148,6 +162,18 @@
             @endforeach
           </select>
         </label>
+        <label>Senha (mínimo de 8 caracteres; ao editar, em branco mantém a atual)
+          <input name="senha" type="password" minlength="8" autocomplete="new-password" data-obrigatorio-ao-criar>
+        </label>
+        @can('administrar')
+          {{-- Não aparece em solicitações: quem é solicitado nunca entra como administrador. --}}
+          <label data-so-sem="solicitacao">Administrador
+            <select name="admin">
+              <option value="0">Não</option>
+              <option value="1">Sim</option>
+            </select>
+          </label>
+        @endcan
       </div>
       <div class="modal-acoes">
         <button class="botao" type="button" data-cancelar>Cancelar</button>
