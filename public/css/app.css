@@ -844,3 +844,40 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
   vertical-align: -4px;
 }
 .campos input[type="color"] { width: 100%; height: 40px; padding: 2px; cursor: pointer; }
+
+/* ============================ Cantos ============================
+   Tudo nasce reto (regra "*" lá no começo); aqui os blocos com borda ou fundo ganham um
+   arredondado leve. Para mudar o quanto, basta trocar --raio (0 volta ao quadrado).
+   As barras de abas continuam retas: são faixas de ponta a ponta, sem canto para arredondar. */
+:root { --raio: 5px; --raio-interno: calc(var(--raio) - 1px); }
+
+.botao,
+.campos input, .campos select, .campo-solto,
+.chat-envio textarea, .chat-envio select,
+.barra.filtros select, .barra.filtros input[type="search"], .ordenar-movel select,
+.rolagem, .aviso, .cartao, .paleta, .convite, .importar,
+.campos fieldset.opcoes, .mensagem, .anexo-imagem, .anexo-arquivo, .anexo-pendente,
+dialog, .avatar, .triagem-cor { border-radius: var(--raio); }
+
+.status, .anexo-pendente img, .paleta-cores input { border-radius: 3px; }
+
+/* Conteúdo que encosta na borda de um bloco arredondado acompanha a curva por dentro. */
+.anexo-imagem { overflow: hidden; }
+.avatar::before { border-radius: 2px; }
+dialog h2, .cartao > h2 { border-radius: var(--raio-interno) var(--raio-interno) 0 0; }
+.modal-x { border-radius: 0 var(--raio-interno) 0 0; }
+dialog .modal-acoes, .cartao .modal-acoes, dialog .chat-envio { border-radius: 0 0 var(--raio-interno) var(--raio-interno); }
+.rolagem thead th:first-child { border-top-left-radius: var(--raio-interno); }
+.rolagem thead th:last-child { border-top-right-radius: var(--raio-interno); }
+
+/* Abas do filtro: um grupo só, arredondado nas duas pontas. */
+.filtro-abas button:first-child { border-radius: var(--raio) 0 0 var(--raio); }
+.filtro-abas button:last-child { border-radius: 0 var(--raio) var(--raio) 0; }
+.filtro-abas button:only-child { border-radius: var(--raio); }
+
+@media (max-width: 720px) {
+  tbody tr { border-radius: var(--raio); }
+  /* Em tela cheia o modal não tem canto. */
+  dialog#modal, dialog#modal h2, dialog#modal .modal-x,
+  dialog#modal .modal-acoes, dialog#modal .chat-envio { border-radius: 0; }
+}
