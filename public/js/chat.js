@@ -64,15 +64,6 @@
     lista.scrollTop = lista.scrollHeight;
   }
 
-  function atualizarContagem() {
-    const total = mensagens.filter((mensagem) => mensagem.tipo === 'mensagem').length;
-    for (const botao of document.querySelectorAll('[data-editar]')) {
-      if (JSON.parse(botao.dataset.editar).id === tarefaId) {
-        botao.querySelector('[data-contagem]').textContent = total ? `(${total})` : '';
-      }
-    }
-  }
-
   async function carregar(id) {
     try {
       const resposta = await fetch(urlMensagens(id), { headers: { Accept: 'application/json' } });
@@ -176,7 +167,6 @@
         mensagens.push(dados);
         texto.value = '';
         desenhar();
-        atualizarContagem();
       }
     } catch (falha) {
       mostrarErro(falha.message);

@@ -358,3 +358,22 @@ dialog.com-importadas { width: min(720px, calc(100vw - 32px)); }
 }
 .importadas h3 .botao { padding: 2px 8px; font-size: 12px; }
 .importadas .mensagens { max-height: 260px; }
+
+/* X de fechar, no canto da barra de título de todo modal */
+dialog h2 { padding-right: 48px; overflow-wrap: anywhere; }
+.modal-x {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 40px;
+  height: 40px;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--fundo);
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--fundo);
+  cursor: pointer;
+}
+.modal-x:hover, .modal-x:focus-visible { background: var(--fundo); color: var(--texto); outline: none; }

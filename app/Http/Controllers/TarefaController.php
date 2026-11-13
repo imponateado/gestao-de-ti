@@ -21,10 +21,7 @@ class TarefaController extends Controller
     public function index(): View
     {
         return view('tarefas.index', [
-            'tarefas' => Tarefa::with('responsavel')
-                ->withCount(['mensagens' => fn ($consulta) => $consulta->where('tipo', Mensagem::MENSAGEM)])
-                ->orderBy('id')
-                ->get(),
+            'tarefas' => Tarefa::with('responsavel')->orderBy('id')->get(),
             'pessoas' => Pessoa::orderBy('nome')->get(),
         ]);
     }

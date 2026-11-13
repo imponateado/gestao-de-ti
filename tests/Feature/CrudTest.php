@@ -139,7 +139,6 @@ class CrudTest extends TestCase
             ->assertJsonValidationErrors(['texto', 'autor_id']);
 
         $this->getJson("/tarefas/{$tarefa->id}/mensagens")->assertOk()->assertJsonCount(1);
-        $this->get('/tarefas')->assertSee('(1)');
 
         // Excluir o autor mantém a mensagem; excluir a tarefa leva a conversa junto.
         $this->delete("/pessoas/{$pessoa->id}");

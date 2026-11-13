@@ -37,7 +37,7 @@
                 'status' => $tarefa->status,
                 'responsavel_id' => $tarefa->responsavel_id,
                 'abertura' => $tarefa->abertura->format('d/m/Y'),
-              ]) }}">Interagir <span data-contagem>{{ $tarefa->mensagens_count ? "({$tarefa->mensagens_count})" : '' }}</span></button>
+              ]) }}">Interagir</button>
               <form class="em-linha" method="post" action="{{ route('tarefas.destroy', $tarefa) }}"
                     data-confirmar="Excluir a tarefa {{ str_pad($tarefa->id, 4, '0', STR_PAD_LEFT) }}? A conversa dela também é apagada.">
                 @csrf
@@ -62,6 +62,7 @@
           data-titulo-editar="Interagir com a tarefa"
           data-padrao="{{ json_encode(['status' => 'Aberta', 'responsavel_id' => '', 'abertura' => today()->format('d/m/Y')]) }}"
           @if ($errors->any()) data-reabrir="{{ json_encode(collect(old())->except(['_token', '_method'])) }}" @endif>
+    <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
     <h2></h2>
 
     <div class="modal-abas" role="tablist" hidden>
@@ -152,6 +153,6 @@
 @endsection
 
 @push('scripts')
-  <script src="{{ asset('js/chat.js') }}"></script>
-  <script src="{{ asset('js/importar.js') }}"></script>
+  <script src="{{ asset('js/chat.js') }}?v={{ filemtime(public_path('js/chat.js')) }}"></script>
+  <script src="{{ asset('js/importar.js') }}?v={{ filemtime(public_path('js/importar.js')) }}"></script>
 @endpush
