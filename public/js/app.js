@@ -187,3 +187,31 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', medir);
   medir();
 }
+
+// ---------- Campos de data (dia/mês/ano) ----------
+// O campo é de texto, para a data aparecer sempre como dd/mm/aaaa; o calendário nativo do
+// navegador fica escondido ao lado e só é aberto pelo botão.
+document.addEventListener('input', (evento) => {
+  const campo = evento.target.closest?.('[data-data]');
+  if (!campo) return;
+  // Só os números contam: as barras entram sozinhas enquanto a pessoa digita.
+  const n = campo.value.replace(/\D/g, '').slice(0, 8);
+  campo.value = [n.slice(0, 2), n.slice(2, 4), n.slice(4)].filter(Boolean).join('/');
+});
+
+document.addEventListener('click', (evento) => {
+  const botao = evento.target.closest('[data-data-abrir]');
+  if (!botao) return;
+  const grupo = botao.closest('.campo-data');
+  const calendario = grupo.querySelector('[data-data-calendario]');
+  const partes = grupo.querySelector('[data-data]').value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  calendario.value = partes ? `${partes[3]}-${partes[2]}-${partes[1]}` : '';
+  try { calendario.showPicker(); } catch { calendario.focus(); }
+});
+
+document.addEventListener('change', (evento) => {
+  const calendario = evento.target.closest?.('[data-data-calendario]');
+  if (!calendario) return;
+  const campo = calendario.closest('.campo-data').querySelector('[data-data]');
+  campo.value = calendario.value ? calendario.value.split('-').reverse().join('/') : '';
+});

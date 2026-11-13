@@ -8,7 +8,7 @@ return [
     'regex' => 'O campo :attribute está em formato inválido.',
     'integer' => 'O campo :attribute deve ser um número inteiro.',
     'email' => 'O campo :attribute deve ser um e-mail válido.',
-    'date_format' => 'O campo :attribute deve ser uma data válida.',
+    'date_format' => 'O campo :attribute deve ser uma data válida, no formato dia/mês/ano.',
     'in' => 'O valor escolhido para :attribute é inválido.',
     'exists' => 'O valor escolhido para :attribute não existe mais.',
     'unique' => 'Já existe um registro com esse :attribute.',

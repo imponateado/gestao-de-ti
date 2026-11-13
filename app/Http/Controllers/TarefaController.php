@@ -146,6 +146,8 @@ class TarefaController extends Controller
     /** @return array<string, mixed> */
     private function validar(Request $request): array
     {
+        $this->datasParaOBanco($request, 'prazo');
+
         return $request->validate([
             'titulo' => ['required', 'string', 'max:200'],
             'status' => ['required', Rule::in(Tarefa::STATUS)],

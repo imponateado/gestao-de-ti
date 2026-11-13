@@ -51,7 +51,7 @@
                 'projeto_id' => $tarefa->projeto_id,
                 'triagem_id' => $tarefa->triagem_id,
                 'abertura' => $tarefa->abertura->format('d/m/Y'),
-                'prazo' => $tarefa->prazo?->format('Y-m-d'),
+                'prazo' => $tarefa->prazo?->format('d/m/Y'),
                 'atrasada' => $tarefa->atrasada(),
               ]) }}">Interagir</button>
               <form class="em-linha" method="post" action="{{ route('tarefas.destroy', $tarefa) }}"
@@ -147,7 +147,7 @@
           </label>
           {{-- Só leitura: a abertura é definida pelo servidor na criação e nunca muda. --}}
           <label>Abertura <input name="abertura" disabled></label>
-          <label>Prazo (opcional) <input name="prazo" type="date"></label>
+          <label>Prazo (opcional) <x-campo-data nome="prazo" /></label>
         </div>
         <section class="importadas" hidden>
           <h3>

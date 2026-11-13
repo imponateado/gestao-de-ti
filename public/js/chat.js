@@ -196,7 +196,7 @@
       `aberta em ${registro.abertura}`,
       form.elements.triagem_id.selectedOptions[0]?.value ? `triagem ${form.elements.triagem_id.selectedOptions[0].textContent}` : null,
       form.elements.projeto_id.selectedOptions[0]?.value ? `projeto ${form.elements.projeto_id.selectedOptions[0].textContent}` : null,
-      registro.prazo ? `prazo ${registro.prazo.split('-').reverse().join('/')}` : null,
+      registro.prazo ? `prazo ${registro.prazo}` : null,
       registro.atrasada ? 'ATRASADA' : null,
     ].filter(Boolean).join(' · ');
 

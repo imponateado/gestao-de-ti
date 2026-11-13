@@ -498,6 +498,12 @@ class CrudTest extends TestCase
         $this->post('/tarefas', ['titulo' => 'Vence hoje', 'status' => 'Aberta', 'prazo' => $hoje])->assertSessionHasNoErrors();
         $this->post('/tarefas', ['titulo' => 'Sem prazo', 'status' => 'Aberta', 'prazo' => ''])->assertSessionHasNoErrors();
         $this->post('/tarefas', ['titulo' => 'Prazo torto', 'status' => 'Aberta', 'prazo' => 'amanhã'])->assertSessionHasErrors('prazo');
+        // A tela manda dia/mês/ano (nunca mês/dia): 05/12 é 5 de dezembro, e 31/02 não existe.
+        $this->post('/tarefas', ['titulo' => 'Formato brasileiro', 'status' => 'Aberta', 'prazo' => '05/12/2026'])->assertSessionHasNoErrors();
+        $this->assertSame('2026-12-05', Tarefa::where('titulo', 'Formato brasileiro')->sole()->prazo->format('Y-m-d'));
+        $this->post('/tarefas', ['titulo' => 'Dia que não existe', 'status' => 'Aberta', 'prazo' => '31/02/2026'])->assertSessionHasErrors('prazo');
+        $this->get('/tarefas')->assertSee('placeholder="dd/mm/aaaa"', false)->assertSee('&quot;prazo&quot;:&quot;05\\/12\\/2026&quot;', false);
+        Tarefa::where('titulo', 'Formato brasileiro')->delete();
 
         $tarefa = Tarefa::where('titulo', 'Vence hoje')->sole();
         $this->assertFalse($tarefa->atrasada()); // o dia do prazo ainda conta como em dia

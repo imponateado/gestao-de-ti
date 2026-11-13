@@ -845,6 +845,24 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
 }
 .campos input[type="color"] { width: 100%; height: 40px; padding: 2px; cursor: pointer; }
 
+/* Campo de data em dia/mês/ano: texto + botão do calendário; o campo nativo fica invisível,
+   só servindo de âncora para o calendário do navegador abrir no lugar certo. */
+.campo-data { position: relative; display: flex; gap: 6px; }
+.campo-data [data-data] { flex: 1; min-width: 0; }
+.campo-data .botao { padding: 0 10px; text-transform: none; font-size: 14px; }
+.campos .campo-data input[type="date"] {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* ============================ Cantos ============================
    Tudo nasce reto (regra "*" lá no começo); aqui os blocos com borda ou fundo ganham um
    arredondado leve. Para mudar o quanto, basta trocar --raio (0 volta ao quadrado).
