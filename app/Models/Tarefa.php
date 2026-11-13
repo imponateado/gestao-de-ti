@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['titulo', 'status', 'responsavel_id', 'abertura'])]
+#[Fillable(['titulo', 'status', 'responsavel_id', 'abertura', 'prazo'])]
 class Tarefa extends Model
 {
     public const STATUS = ['Aberta', 'Em andamento', 'Pausada', 'Concluída'];
@@ -22,7 +22,19 @@ class Tarefa extends Model
     {
         return [
             'abertura' => 'date',
+            'prazo' => 'date',
         ];
+    }
+
+    /**
+     * Atrasada: o prazo já passou e a tarefa não foi concluída. O dia do prazo ainda conta como em dia.
+     * É calculado na hora, não guardado: a tarefa vira atrasada sozinha quando a data passa.
+     */
+    public function atrasada(): bool
+    {
+        return $this->prazo !== null
+            && $this->status !== 'Concluída'
+            && $this->prazo->lt(today());
     }
 
     /** @return BelongsTo<Pessoa, $this> */

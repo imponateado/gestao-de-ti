@@ -19,6 +19,7 @@
           <th>Status</th>
           <th>Responsável</th>
           <th>Abertura</th>
+          <th>Prazo</th>
           <th>Ações</th>
         </tr>
       </thead>
@@ -27,9 +28,13 @@
           <tr>
             <td class="fraco">{{ str_pad($tarefa->id, 4, '0', STR_PAD_LEFT) }}</td>
             <td class="titulo">{{ $tarefa->titulo }}</td>
-            <td><span class="status {{ $classeStatus[$tarefa->status] ?? '' }}">{{ $tarefa->status }}</span></td>
+            <td>
+              <span class="status {{ $classeStatus[$tarefa->status] ?? '' }}">{{ $tarefa->status }}</span>
+              @if ($tarefa->atrasada()) <span class="status atrasada">Atrasada</span> @endif
+            </td>
             <td @class(['fraco' => ! $tarefa->responsavel])>{{ $tarefa->responsavel?->nome ?? '—' }}</td>
             <td class="fraco">{{ $tarefa->abertura->format('d/m/Y') }}</td>
+            <td @class(['fraco' => ! $tarefa->atrasada()])>{{ $tarefa->prazo?->format('d/m/Y') ?? '—' }}</td>
             <td>
               <button class="botao" type="button" data-editar="{{ json_encode([
                 'id' => $tarefa->id,
@@ -37,6 +42,8 @@
                 'status' => $tarefa->status,
                 'responsavel_id' => $tarefa->responsavel_id,
                 'abertura' => $tarefa->abertura->format('d/m/Y'),
+                'prazo' => $tarefa->prazo?->format('Y-m-d'),
+                'atrasada' => $tarefa->atrasada(),
               ]) }}">Interagir</button>
               <form class="em-linha" method="post" action="{{ route('tarefas.destroy', $tarefa) }}"
                     data-confirmar="Excluir a tarefa {{ str_pad($tarefa->id, 4, '0', STR_PAD_LEFT) }}? A conversa dela também é apagada." data-confirmar-acao="Excluir">
@@ -47,7 +54,7 @@
             </td>
           </tr>
         @empty
-          <tr><td class="vazio" colspan="6">Nenhuma tarefa</td></tr>
+          <tr><td class="vazio" colspan="7">Nenhuma tarefa</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -61,7 +68,7 @@
           data-titulo-novo="Nova tarefa"
           data-titulo-editar="Interagir com a tarefa"
           data-usuario="{{ auth()->id() }}"
-          data-padrao="{{ json_encode(['status' => 'Aberta', 'responsavel_id' => '', 'abertura' => today()->format('d/m/Y')]) }}"
+          data-padrao="{{ json_encode(['status' => 'Aberta', 'responsavel_id' => '', 'abertura' => today()->format('d/m/Y'), 'prazo' => '']) }}"
           @if ($errors->any()) data-reabrir="{{ json_encode(collect(old())->except(['_token', '_method'])) }}" @endif>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
     <h2></h2>
@@ -114,6 +121,7 @@
           </label>
           {{-- Só leitura: a abertura é definida pelo servidor na criação e nunca muda. --}}
           <label>Abertura <input name="abertura" disabled></label>
+          <label>Prazo (opcional) <input name="prazo" type="date"></label>
         </div>
         <section class="importadas" hidden>
           <h3>

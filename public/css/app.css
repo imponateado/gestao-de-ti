@@ -119,6 +119,8 @@ td.vazio { text-align: center; color: var(--texto-fraco); padding: 24px 12px; }
 }
 .status.andamento { background: var(--texto); color: var(--fundo); }
 .status.pausada { border-style: dashed; }
+/* Atrasada: a única etiqueta de alerta, com borda dupla e texto em negrito */
+.status.atrasada { border-style: double; border-width: 3px; font-weight: 700; padding: 0 7px; }
 .status.concluida { border-color: var(--borda-fraca); color: var(--texto-fraco); }
 
 .rodape { margin-top: 8px; color: var(--texto-fraco); font-size: 12px; }

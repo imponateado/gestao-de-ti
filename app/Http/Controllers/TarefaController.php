@@ -94,6 +94,7 @@ class TarefaController extends Controller
     public function update(Request $request, Tarefa $tarefa): RedirectResponse
     {
         $antes = $tarefa->only(['titulo', 'status']);
+        $prazoAntes = $tarefa->prazo?->format('d/m/Y');
         $responsavelAntes = $tarefa->responsavel?->nome;
 
         $tarefa->update($this->validar($request));
@@ -107,6 +108,10 @@ class TarefaController extends Controller
         if ($tarefa->wasChanged('responsavel_id')) {
             $depois = $tarefa->responsavel()->first()?->nome;
             $tarefa->registrarEvento('Responsável: '.($responsavelAntes ?? 'ninguém').' → '.($depois ?? 'ninguém'));
+        }
+
+        if ($tarefa->wasChanged('prazo')) {
+            $tarefa->registrarEvento('Prazo: '.($prazoAntes ?? 'sem prazo').' → '.($tarefa->prazo?->format('d/m/Y') ?? 'sem prazo'));
         }
 
         return redirect()->route('tarefas.index')->with('aviso', 'Tarefa atualizada.');
@@ -126,6 +131,7 @@ class TarefaController extends Controller
             'titulo' => ['required', 'string', 'max:200'],
             'status' => ['required', Rule::in(Tarefa::STATUS)],
             'responsavel_id' => ['nullable', 'integer', Rule::exists('pessoas', 'id')->where('situacao', Pessoa::ATIVA)],
+            'prazo' => ['nullable', 'date_format:Y-m-d'],
         ]);
     }
 }

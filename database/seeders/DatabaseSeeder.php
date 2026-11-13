@@ -22,8 +22,8 @@ class DatabaseSeeder extends Seeder
         $ciclano = Pessoa::create(['nome' => 'Ciclano da Silva', 'email' => 'ciclano@exemplo.com', 'time' => 'Time A', 'papel' => 'Analista']);
         $beltrano = Pessoa::create(['nome' => 'Beltrano de Souza', 'email' => 'beltrano@exemplo.com', 'time' => 'Time B', 'papel' => 'Analista']);
 
-        $um = Tarefa::create(['titulo' => 'Título da tarefa placeholder um', 'status' => 'Aberta', 'responsavel_id' => $fulano->id, 'abertura' => '2026-11-10']);
-        $dois = Tarefa::create(['titulo' => 'Título da tarefa placeholder dois', 'status' => 'Em andamento', 'responsavel_id' => $ciclano->id, 'abertura' => '2026-11-11']);
+        $um = Tarefa::create(['titulo' => 'Título da tarefa placeholder um', 'status' => 'Aberta', 'responsavel_id' => $fulano->id, 'abertura' => '2026-11-10', 'prazo' => '2026-11-11']);
+        $dois = Tarefa::create(['titulo' => 'Título da tarefa placeholder dois', 'status' => 'Em andamento', 'responsavel_id' => $ciclano->id, 'abertura' => '2026-11-11', 'prazo' => '2026-12-31']);
         $tres = Tarefa::create(['titulo' => 'Título da tarefa placeholder três', 'status' => 'Concluída', 'responsavel_id' => $beltrano->id, 'abertura' => '2026-11-12']);
 
         foreach ([$um, $dois, $tres] as $tarefa) {

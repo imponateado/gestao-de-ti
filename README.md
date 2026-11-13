@@ -5,8 +5,9 @@ Visual propositalmente quadrado e monocromático, sem framework de CSS e sem bui
 
 ## O que tem
 
-- **Login**: cada pessoa entra com e-mail e senha, ou com uma passkey (digital, rosto ou PIN do aparelho). Quem não tem conta pede acesso na tela de login e entra depois que um administrador aprova.
-- **Tarefas**: título, status (Aberta, Em andamento, Pausada, Concluída), responsável e data de abertura (definida na criação e nunca editável).
+- **Login só por passkey**: a digital, o rosto ou o PIN do aparelho. Não existe senha. Quem não tem conta pede acesso na tela de login e entra depois que um administrador aprova.
+- **Link de acesso**: de uso único e com validade de 48 horas, é como alguém cadastra a primeira passkey (ou uma nova, se perdeu o aparelho). Administradores geram na aba Pessoas.
+- **Tarefas**: título, status (Aberta, Em andamento, Pausada, Concluída), responsável, data de abertura (definida na criação e nunca editável) e prazo opcional. Passado o prazo sem concluir, a tarefa ganha a etiqueta "Atrasada".
 - **Interagir**: cada tarefa tem uma conversa, assinada por quem está logado. Alterações de título, status e responsável entram nela como registros automáticos.
 - **Pessoas**: os usuários do sistema. Qualquer um pode solicitar a adição de alguém; só administradores criam direto, editam, excluem, aprovam e recusam.
 - **Configurações**: papéis (só administradores), aparência (paleta de cores de cada pessoa) e passkeys de cada pessoa.
@@ -33,9 +34,9 @@ O `--seed` cria três pessoas de exemplo, sem passkey. Para entrar, crie ou prom
 php artisan gsti:admin fulano@exemplo.com
 ```
 
-### Importação por IA
 O comando mostra um link de acesso. Abra-o no navegador e cadastre a passkey. É também a saída de emergência se o único administrador perder o aparelho.
 
+### Importação por IA
 
 Opcional. Defina no `.env`:
 

@@ -31,6 +31,7 @@ return [
         'status' => 'status',
         'responsavel_id' => 'responsável',
         'abertura' => 'abertura',
+        'prazo' => 'prazo',
         'nome' => 'nome',
         'email' => 'e-mail',
         'time' => 'time',

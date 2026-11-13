@@ -251,4 +251,41 @@ class CrudTest extends TestCase
         $this->delete("/configuracoes/papeis/{$papel->id}")->assertRedirect('/configuracoes/papeis');
         $this->assertNull($papel->fresh());
     }
+
+    public function test_tarefa_com_prazo_vencido_aparece_como_atrasada(): void
+    {
+        $hoje = today()->format('Y-m-d');
+        $ontem = today()->subDay()->format('Y-m-d');
+
+        $this->post('/tarefas', ['titulo' => 'Vence hoje', 'status' => 'Aberta', 'prazo' => $hoje])->assertSessionHasNoErrors();
+        $this->post('/tarefas', ['titulo' => 'Sem prazo', 'status' => 'Aberta', 'prazo' => ''])->assertSessionHasNoErrors();
+        $this->post('/tarefas', ['titulo' => 'Prazo torto', 'status' => 'Aberta', 'prazo' => 'amanhã'])->assertSessionHasErrors('prazo');
+
+        $tarefa = Tarefa::where('titulo', 'Vence hoje')->sole();
+        $this->assertFalse($tarefa->atrasada()); // o dia do prazo ainda conta como em dia
+        $this->assertNull(Tarefa::where('titulo', 'Sem prazo')->sole()->prazo);
+        $this->get('/tarefas')->assertOk()->assertSee(today()->format('d/m/Y'))->assertDontSee('status atrasada', false);
+
+        // Mudar o prazo para ontem deixa atrasada e fica registrado na conversa.
+        $this->put("/tarefas/{$tarefa->id}", ['titulo' => 'Vence hoje', 'status' => 'Aberta', 'prazo' => $ontem])->assertSessionHasNoErrors();
+        $this->assertTrue($tarefa->refresh()->atrasada());
+        $this->get('/tarefas')->assertSee('status atrasada', false);
+        $this->assertSame(
+            'Prazo: '.today()->format('d/m/Y').' → '.today()->subDay()->format('d/m/Y'),
+            $tarefa->mensagens()->latest('id')->first()->texto,
+        );
+
+        // A data passa sozinha: quem vencia hoje fica atrasada amanhã.
+        $this->put("/tarefas/{$tarefa->id}", ['titulo' => 'Vence hoje', 'status' => 'Aberta', 'prazo' => $hoje]);
+        $this->assertFalse($tarefa->refresh()->atrasada());
+        $this->travel(1)->days();
+        $this->assertTrue($tarefa->refresh()->atrasada());
+
+        // Concluída nunca é atrasada, e tirar o prazo também tira a etiqueta.
+        $this->put("/tarefas/{$tarefa->id}", ['titulo' => 'Vence hoje', 'status' => 'Concluída', 'prazo' => $hoje]);
+        $this->assertFalse($tarefa->refresh()->atrasada());
+        $this->put("/tarefas/{$tarefa->id}", ['titulo' => 'Vence hoje', 'status' => 'Aberta', 'prazo' => '']);
+        $this->assertNull($tarefa->refresh()->prazo);
+        $this->get('/tarefas')->assertDontSee('status atrasada', false);
+    }
 }
