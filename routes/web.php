@@ -2,9 +2,9 @@
 
 use App\Http\Controllers\AnexoController;
 use App\Http\Controllers\AparenciaController;
+use App\Http\Controllers\AparenciaDosUsuariosController;
 use App\Http\Controllers\AutenticacaoController;
 use App\Http\Controllers\ConexaoController;
-use App\Models\Conexao;
 use App\Http\Controllers\ConviteController;
 use App\Http\Controllers\ImportacaoController;
 use App\Http\Controllers\MensagemController;
@@ -16,6 +16,7 @@ use App\Http\Controllers\SprintController;
 use App\Http\Controllers\TarefaController;
 use App\Http\Controllers\TimeController;
 use App\Http\Controllers\TriagemController;
+use App\Models\Conexao;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -64,6 +65,10 @@ Route::middleware('auth')->group(function () {
     Route::redirect('configuracoes/papeis', '/papeis'); // endereço antigo, de quando Papéis era sub-aba
     Route::get('configuracoes/aparencia', [AparenciaController::class, 'edit'])->name('configuracoes.aparencia.edit');
     Route::put('configuracoes/aparencia', [AparenciaController::class, 'update'])->name('configuracoes.aparencia.update');
+    // Aparências dos usuários: todos adicionam; editar e excluir, só o autor ou um administrador (o controller confere).
+    Route::post('configuracoes/aparencias', [AparenciaDosUsuariosController::class, 'store'])->name('configuracoes.aparencia.usuarios.store');
+    Route::put('configuracoes/aparencias/{aparencia}', [AparenciaDosUsuariosController::class, 'update'])->name('configuracoes.aparencia.usuarios.update');
+    Route::delete('configuracoes/aparencias/{aparencia}', [AparenciaDosUsuariosController::class, 'destroy'])->name('configuracoes.aparencia.usuarios.destroy');
 
     // Passkeys de quem está logado. Cadastrar, entrar e excluir são rotas do pacote laravel/passkeys.
     Route::get('configuracoes/passkeys', fn (Request $request) => view('configuracoes.passkeys', [

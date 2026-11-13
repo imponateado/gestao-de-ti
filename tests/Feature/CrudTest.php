@@ -2,8 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\Mensagem;
 use App\Models\Anexo;
+use App\Models\Aparencia;
+use App\Models\Mensagem;
 use App\Models\Papel;
 use App\Models\Pessoa;
 use App\Models\Projeto;
@@ -432,27 +433,54 @@ class CrudTest extends TestCase
         $this->assertSame('lista', $this->porEmail('admin@teste.com')->modo_chat);
     }
 
-    public function test_paleta_personalizada_guarda_as_duas_cores_e_exige_contraste(): void
+    public function test_aparencias_dos_usuarios_sao_um_crud_que_todos_podem_usar(): void
     {
-        $this->get('/configuracoes/aparencia')->assertOk()->assertSee('Personalizada');
+        $admin = $this->porEmail('admin@teste.com');
+        $this->get('/configuracoes/aparencia')->assertOk()
+            ->assertSeeInOrder(['Aparências fixas', 'Aparências dos usuários', 'Nenhuma ainda'])
+            ->assertDontSee('Personalizada');
 
-        $this->put('/configuracoes/aparencia', ['paleta' => 'personalizada'])->assertSessionHasErrors(['cor_fundo', 'cor_texto']);
-        $this->put('/configuracoes/aparencia', ['paleta' => 'personalizada', 'cor_fundo' => 'azul', 'cor_texto' => '#ffffff'])->assertSessionHasErrors('cor_fundo');
-        $this->put('/configuracoes/aparencia', ['paleta' => 'personalizada', 'cor_fundo' => '#102030', 'cor_texto' => '#112233'])->assertSessionHasErrors('cor_texto');
+        // Duas cores válidas e diferentes entre si; contraste moderado é escolha da pessoa.
+        $this->post('/configuracoes/aparencias', ['nome' => '', 'cor_fundo' => '#000000', 'cor_texto' => '#ffffff'])->assertSessionHasErrors('nome');
+        $this->post('/configuracoes/aparencias', ['nome' => 'Torta', 'cor_fundo' => 'azul', 'cor_texto' => '#ffffff'])->assertSessionHasErrors('cor_fundo');
+        $this->post('/configuracoes/aparencias', ['nome' => 'Sumida', 'cor_fundo' => '#102030', 'cor_texto' => '#112233'])->assertSessionHasErrors('cor_texto');
+        $this->post('/configuracoes/aparencias', ['nome' => ' Terra ', 'cor_fundo' => '#846A59', 'cor_texto' => '#FDA85F'])->assertRedirect('/configuracoes/aparencia');
+        $terra = Aparencia::sole();
+        $this->assertSame(['Terra', '#846a59', '#fda85f', $admin->id], [$terra->nome, $terra->cor_fundo, $terra->cor_texto, $terra->pessoa_id]);
 
-        $this->put('/configuracoes/aparencia', ['paleta' => 'personalizada', 'cor_fundo' => '#001B2E', 'cor_texto' => '#7FDBFF'])->assertSessionHasNoErrors();
-        $this->get('/tarefas')->assertSee('data-paleta="personalizada"', false)
-            ->assertSee('--cor-fundo: #001b2e; --cor-texto: #7fdbff; color-scheme: dark;', false);
+        // Quem cria já passa a usar; a página sai com as duas cores.
+        $this->assertSame($terra->id, $admin->fresh()->aparencia_id);
+        $this->get('/tarefas')->assertSee('data-paleta="usuario"', false)
+            ->assertSee('--cor-fundo: #846a59; --cor-texto: #fda85f; color-scheme: dark;', false);
 
-        // Contraste moderado é escolha da pessoa: só cores quase iguais são barradas.
-        $this->put('/configuracoes/aparencia', ['paleta' => 'personalizada', 'cor_fundo' => '#846A59', 'cor_texto' => '#FDA85F'])->assertSessionHasNoErrors();
-
-        // Fundo claro troca o esquema; voltar a outra paleta tira o estilo, mas as cores ficam guardadas.
-        $this->put('/configuracoes/aparencia', ['paleta' => 'personalizada', 'cor_fundo' => '#fff8e7', 'cor_texto' => '#3b2f2f']);
-        $this->get('/tarefas')->assertSee('color-scheme: light;', false);
-        $this->put('/configuracoes/aparencia', ['paleta' => 'verde-preto']);
+        // Escolher uma fixa larga a de usuário, e vice-versa.
+        $this->put('/configuracoes/aparencia', ['paleta' => 'verde-preto'])->assertSessionHasNoErrors();
+        $this->assertSame(['verde-preto', null], [$admin->fresh()->paleta, $admin->fresh()->aparencia_id]);
         $this->get('/tarefas')->assertSee('data-paleta="verde-preto"', false)->assertDontSee('--cor-fundo', false);
-        $this->assertSame('#fff8e7', $this->porEmail('admin@teste.com')->cor_fundo);
+        $this->put('/configuracoes/aparencia', ['paleta' => 'usuario-999'])->assertSessionHasErrors('paleta');
+        $this->put('/configuracoes/aparencia', ['paleta' => 'personalizada'])->assertSessionHasErrors('paleta');
+
+        // Outra pessoa, sem ser administradora: usa a aparência alheia, mas não a altera; cuida só da dela.
+        $comum = $this->entrarComo(['nome' => 'Comum', 'email' => 'comum@teste.com', 'admin' => false]);
+        $this->get('/configuracoes/aparencia')->assertSee('Terra')->assertSee('Criada por Admin de Teste')->assertDontSee('data-editar=', false);
+        $this->put('/configuracoes/aparencia', ['paleta' => "usuario-{$terra->id}"])->assertSessionHasNoErrors();
+        $this->assertSame([null, $terra->id], [$comum->fresh()->paleta, $comum->fresh()->aparencia_id]);
+        $this->put("/configuracoes/aparencias/{$terra->id}", ['nome' => 'Minha', 'cor_fundo' => '#000000', 'cor_texto' => '#ffffff'])->assertForbidden();
+        $this->delete("/configuracoes/aparencias/{$terra->id}")->assertForbidden();
+
+        $this->post('/configuracoes/aparencias', ['nome' => 'Papel', 'cor_fundo' => '#fff8e7', 'cor_texto' => '#3b2f2f'])->assertSessionHasNoErrors();
+        $papel = Aparencia::where('nome', 'Papel')->sole();
+        $this->get('/tarefas')->assertSee('color-scheme: light;', false); // fundo claro troca o esquema
+        $this->get('/configuracoes/aparencia')->assertSee('data-editar=', false);
+        $this->put("/configuracoes/aparencias/{$papel->id}", ['nome' => 'Papel velho', 'cor_fundo' => '#fff8e7', 'cor_texto' => '#3b2f2f'])->assertSessionHasNoErrors();
+        $this->assertSame('Papel velho', $papel->fresh()->nome);
+
+        // Administrador altera a de qualquer um; excluir devolve quem a usava para a automática.
+        $this->actingAs($admin);
+        $this->put("/configuracoes/aparencias/{$papel->id}", ['nome' => 'Papel', 'cor_fundo' => '#fff8e7', 'cor_texto' => '#000000'])->assertSessionHasNoErrors();
+        $this->delete("/configuracoes/aparencias/{$papel->id}")->assertRedirect('/configuracoes/aparencia');
+        $this->assertSame([null, null], [$comum->fresh()->paleta, $comum->fresh()->aparencia_id]);
+        $this->assertSame(['Terra'], Aparencia::pluck('nome')->all());
     }
 
     public function test_triagem_e_um_crud_e_a_tarefa_mostra_so_a_cor(): void

@@ -19,7 +19,8 @@ Visual propositalmente quadrado e monocromático, sem framework de CSS e sem bui
 - **Triagem**: cadastro de classificações com título e cor (só administradores alteram). Cada tarefa pode ter uma; na lista de tarefas aparece só a cor.
 - **Papéis**: cadastro dos papéis que uma pessoa pode ter (Analista, Gestor...). Todos veem a lista, só administradores alteram.
 - **Telefone**: abaixo de 720px de largura as abas rolam para o lado, as tabelas viram cartões (tocar no cartão abre o registro), os modais ocupam a tela toda e a ordenação vai para uma seleção "Ordenar por".
-- **Configurações**: aparência, passkeys e conexões, todas de cada pessoa. Em aparência escolhe-se a paleta (quatro prontas, a automática ou uma personalizada com duas cores à escolha) e o modo do chat (balões ou lista).
+- **Configurações**: aparência, passkeys e conexões, todas de cada pessoa. Em aparência escolhe-se uma das aparências fixas (quatro prontas e a automática) ou uma das aparências dos usuários, e o modo do chat (balões ou lista).
+- **Aparências dos usuários**: qualquer pessoa adiciona uma aparência com nome e duas cores (fundo e texto), e todos podem usá-la. Só quem criou ou um administrador edita e exclui; ao excluir, quem a usava volta para a automática.
 - **Importar de e-mail**: em "Nova tarefa", um arquivo `.eml` é lido e enviado a uma LLM (Claude), que sugere o preenchimento da tarefa e da conversa. Nada é gravado antes de você revisar e salvar.
 
 ## Como rodar

@@ -1,6 +1,8 @@
 <!doctype html>
-{{-- data-paleta: escolha de Configurações → Aparência; sem ele, as cores seguem o tema do sistema --}}
-<html lang="pt-BR" @if (auth()->user()?->paleta) data-paleta="{{ auth()->user()->paleta }}" @endif @if (auth()->user()?->estiloDaPaleta()) style="{{ auth()->user()->estiloDaPaleta() }}" @endif>
+{{-- Aparência de Configurações → Aparência: uma fixa (data-paleta com a chave dela), uma criada por
+     usuário (data-paleta="usuario" + as duas cores no style) ou nenhuma: aí as cores seguem o tema do sistema --}}
+@php($aparencia = auth()->user()?->aparencia)
+<html lang="pt-BR" @if ($aparencia) data-paleta="usuario" style="{{ $aparencia->estilo() }}" @elseif (auth()->user()?->paleta) data-paleta="{{ auth()->user()->paleta }}" @endif>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

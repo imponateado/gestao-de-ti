@@ -462,15 +462,17 @@ dialog.confirmacao p { margin: 0; padding: 20px 16px; overflow-wrap: anywhere; }
   --texto: #ff4d4d; --texto-fraco: #d14a4a;
   --borda: #ff4d4d; --borda-fraca: #661f1f;
 }
-/* Personalizada: a pessoa escolhe fundo e texto (--cor-fundo e --cor-texto); o resto é mistura das duas. */
-[data-paleta="personalizada"] {
+/* Aparência criada por um usuário: só fundo e texto (--cor-fundo e --cor-texto); o resto é mistura das duas. */
+[data-paleta="usuario"] {
   --fundo: var(--cor-fundo); --fundo-alt: color-mix(in srgb, var(--cor-texto) 8%, var(--cor-fundo));
   --texto: var(--cor-texto); --texto-fraco: color-mix(in srgb, var(--cor-texto) 65%, var(--cor-fundo));
   --borda: var(--cor-texto); --borda-fraca: color-mix(in srgb, var(--cor-texto) 30%, var(--cor-fundo));
 }
-.paleta-cores { display: flex; gap: 12px; font-size: 12px; }
-.paleta-cores span { display: flex; align-items: center; gap: 6px; }
-.paleta-cores input { width: 34px; height: 24px; padding: 0; border: 1px solid var(--borda); background: none; cursor: pointer; }
+.paleta-acoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.paleta-acoes .botao { padding: 4px 8px; font-size: 12px; }
+.paletas-vazio { margin: 0; color: var(--texto-fraco); }
+/* Amostra dentro do modal de adicionar/editar: muda enquanto a pessoa escolhe as cores. */
+.campos .paleta { grid-column: 1 / -1; cursor: default; }
 
 .paletas {
   display: grid;
@@ -880,7 +882,7 @@ td.objetivo { white-space: normal; min-width: 200px; max-width: 420px; }
 .campos fieldset.opcoes, .mensagem, .anexo-imagem, .anexo-arquivo, .anexo-pendente,
 dialog, .avatar, .triagem-cor { border-radius: var(--raio); }
 
-.status, .anexo-pendente img, .paleta-cores input { border-radius: 3px; }
+.status, .anexo-pendente img { border-radius: 3px; }
 
 /* Conteúdo que encosta na borda de um bloco arredondado acompanha a curva por dentro. */
 .anexo-imagem { overflow: hidden; }

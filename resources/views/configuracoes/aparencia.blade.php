@@ -6,16 +6,29 @@
 
 @section('conteudo')
   <div class="barra">
-    <h2>Aparência</h2>
+    <h2>Aparências fixas</h2>
   </div>
 
-  @if ($errors->any())
+  {{-- Os erros do modal de aparência aparecem dentro dele; aqui ficam só os do formulário principal. --}}
+  @if ($errors->any() && old('nome') === null)
     <ul class="erros">
       @foreach ($errors->all() as $erro)
         <li>{{ $erro }}</li>
       @endforeach
     </ul>
   @endif
+
+  {{-- Os botões Excluir dos cartões ficam dentro do formulário principal, então cada um aponta
+       (atributo form) para um destes formulários, que ficam fora dele. --}}
+  @foreach ($aparencias as $aparencia)
+    @if ($aparencia->podeSerAlteradaPor(auth()->user()))
+      <form id="excluir-aparencia-{{ $aparencia->id }}" method="post" action="{{ route('configuracoes.aparencia.usuarios.destroy', $aparencia) }}" hidden
+            data-confirmar="Excluir a aparência {{ $aparencia->nome }}?{{ $aparencia->pessoas_count ? ' '.$aparencia->pessoas_count.($aparencia->pessoas_count === 1 ? ' pessoa a usa e volta' : ' pessoas a usam e voltam').' para a automática.' : '' }}" data-confirmar-acao="Excluir">
+        @csrf
+        @method('DELETE')
+      </form>
+    @endif
+  @endforeach
 
   <form method="post" action="{{ route('configuracoes.aparencia.update') }}">
     @csrf
@@ -38,20 +51,33 @@
         <span class="paleta-amostra"><span class="status">Aberta</span> <span class="status andamento">Em andamento</span></span>
         <span class="paleta-fraco">Segue o tema claro ou escuro do seu sistema</span>
       </label>
-
-      {{-- Personalizada: a pessoa escolhe as duas cores e o cartão já mostra como fica. --}}
-      <label class="paleta" data-paleta="personalizada" data-paleta-personalizada
-             style="--cor-fundo: {{ old('cor_fundo', $corFundo) }}; --cor-texto: {{ old('cor_texto', $corTexto) }};">
-        <input type="radio" name="paleta" value="personalizada" @checked($atual === 'personalizada')>
-        <strong>Personalizada</strong>
-        <span class="paleta-amostra"><span class="status">Aberta</span> <span class="status andamento">Em andamento</span></span>
-        <span class="paleta-cores">
-          <span>Fundo <input type="color" name="cor_fundo" value="{{ old('cor_fundo', $corFundo) }}" aria-label="Cor do fundo"></span>
-          <span>Texto <input type="color" name="cor_texto" value="{{ old('cor_texto', $corTexto) }}" aria-label="Cor do texto"></span>
-        </span>
-        <span class="paleta-fraco">Você escolhe as duas cores</span>
-      </label>
     </div>
+
+    <div class="barra secao">
+      <h2>Aparências dos usuários</h2>
+      <button class="botao" type="button" data-novo>+ Adicionar aparência</button>
+    </div>
+
+    @if ($aparencias->isEmpty())
+      <p class="paletas-vazio">Nenhuma ainda. Qualquer pessoa pode adicionar uma, com duas cores à escolha, e todos podem usar.</p>
+    @else
+      <div class="paletas">
+        @foreach ($aparencias as $aparencia)
+          <label class="paleta" data-paleta="usuario" style="{{ $aparencia->estilo() }}">
+            <input type="radio" name="paleta" value="{{ $prefixo.$aparencia->id }}" @checked($atual === $prefixo.$aparencia->id)>
+            <strong>{{ $aparencia->nome }}</strong>
+            <span class="paleta-amostra"><span class="status">Aberta</span> <span class="status andamento">Em andamento</span></span>
+            <span class="paleta-fraco">{{ $aparencia->autor ? 'Criada por '.$aparencia->autor->nome : 'Sem autor' }}</span>
+            @if ($aparencia->podeSerAlteradaPor(auth()->user()))
+              <span class="paleta-acoes">
+                <button class="botao" type="button" data-editar="{{ json_encode(['id' => $aparencia->id, 'nome' => $aparencia->nome, 'cor_fundo' => $aparencia->cor_fundo, 'cor_texto' => $aparencia->cor_texto]) }}">Editar</button>
+                <button class="botao" type="submit" form="excluir-aparencia-{{ $aparencia->id }}">Excluir</button>
+              </span>
+            @endif
+          </label>
+        @endforeach
+      </div>
+    @endif
 
     <div class="barra secao">
       <h2>Modo do chat</h2>
@@ -78,19 +104,61 @@
       <button class="botao cheio" type="submit">Salvar</button>
     </div>
   </form>
+  {{-- Modal único: serve para adicionar e editar uma aparência dos usuários --}}
+  <dialog id="modal"
+          data-url="{{ url('configuracoes/aparencias') }}"
+          data-titulo-novo="Adicionar aparência"
+          data-titulo-editar="Editar aparência"
+          data-padrao="{{ json_encode(['nome' => '', 'cor_fundo' => '#001b2e', 'cor_texto' => '#7fdbff']) }}"
+          @if ($errors->any() && old('nome') !== null) data-reabrir="{{ json_encode(collect(old())->except(['_token', '_method'])) }}" @endif>
+    <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+    <form method="post">
+      @csrf
+      <input type="hidden" name="_method" value="POST">
+      <input type="hidden" name="_id">
+      <h2></h2>
+
+      @if ($errors->any())
+        <ul class="erros">
+          @foreach ($errors->all() as $erro)
+            <li>{{ $erro }}</li>
+          @endforeach
+        </ul>
+      @endif
+
+      <div class="campos">
+        <label hidden># <input name="numero" disabled></label>
+        <label>Nome <input name="nome" required maxlength="40" autocomplete="off"></label>
+        <label>Cor do fundo <input name="cor_fundo" type="color" required></label>
+        <label>Cor do texto <input name="cor_texto" type="color" required></label>
+        {{-- Amostra: mostra na hora como as duas cores ficam juntas. --}}
+        <div class="paleta" data-paleta="usuario" data-amostra aria-hidden="true">
+          <strong>Amostra</strong>
+          <span class="paleta-amostra"><span class="status">Aberta</span> <span class="status andamento">Em andamento</span></span>
+          <span class="paleta-fraco">Texto secundário</span>
+        </div>
+      </div>
+      <div class="modal-acoes">
+        <button class="botao" type="button" data-cancelar>Cancelar</button>
+        <button class="botao cheio" type="submit">Salvar</button>
+      </div>
+    </form>
+  </dialog>
 @endsection
 
 @push('scripts')
 <script>
-  // Paleta personalizada: mexer numa cor atualiza o cartão na hora e já marca essa opção.
+  // Modal de aparência: a amostra acompanha as duas cores, ao abrir e enquanto a pessoa mexe nelas.
   (() => {
-    const cartao = document.querySelector('[data-paleta-personalizada]');
-    for (const campo of cartao.querySelectorAll('input[type="color"]')) {
-      campo.addEventListener('input', () => {
-        cartao.style.setProperty(campo.name === 'cor_fundo' ? '--cor-fundo' : '--cor-texto', campo.value);
-        cartao.querySelector('input[type="radio"]').checked = true;
-      });
-    }
+    const modal = document.getElementById('modal');
+    const form = modal.querySelector('form');
+    const amostra = modal.querySelector('[data-amostra]');
+    const pintar = () => {
+      amostra.style.setProperty('--cor-fundo', form.elements.cor_fundo.value);
+      amostra.style.setProperty('--cor-texto', form.elements.cor_texto.value);
+    };
+    modal.addEventListener('modal:aberto', pintar);
+    form.addEventListener('input', pintar);
   })();
 </script>
 @endpush

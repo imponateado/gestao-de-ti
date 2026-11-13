@@ -2,57 +2,57 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Aparencia;
 use App\Models\Pessoa;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Configurações → Aparência: cada pessoa escolhe a própria paleta de cores e o modo do chat.
+ * Configurações → Aparência: cada pessoa escolhe a própria aparência (uma das fixas, a
+ * automática ou uma das criadas pelos usuários) e o modo do chat.
  */
 class AparenciaController extends Controller
 {
+    /** Como o formulário identifica uma aparência de usuário entre as opções: "usuario-12". */
+    private const PREFIXO = 'usuario-';
+
     public function edit(Request $request): View
     {
+        $pessoa = $request->user();
+
         return view('configuracoes.aparencia', [
             'paletas' => Pessoa::PALETAS,
-            'atual' => $request->user()->paleta,
-            'corFundo' => $request->user()->cor_fundo ?? '#001b2e',
-            'corTexto' => $request->user()->cor_texto ?? '#7fdbff',
+            'aparencias' => Aparencia::emOrdemAlfabetica(),
+            'atual' => $pessoa->aparencia_id ? self::PREFIXO.$pessoa->aparencia_id : $pessoa->paleta,
+            'prefixo' => self::PREFIXO,
             'modosDeChat' => Pessoa::MODOS_DE_CHAT,
-            'modoDeChat' => $request->user()->modoDeChat(),
+            'modoDeChat' => $pessoa->modoDeChat(),
         ]);
     }
 
     public function update(Request $request): RedirectResponse
     {
-        $personalizada = $request->input('paleta') === Pessoa::PALETA_PERSONALIZADA;
-        $cor = [Rule::requiredIf($personalizada), 'nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'];
-
         $dados = $request->validate([
-            'paleta' => ['nullable', 'string', Rule::in([...array_keys(Pessoa::PALETAS), Pessoa::PALETA_PERSONALIZADA])],
-            'cor_fundo' => $cor,
-            'cor_texto' => $cor,
+            'paleta' => ['nullable', 'string', Rule::in([
+                ...array_keys(Pessoa::PALETAS),
+                ...Aparencia::pluck('id')->map(fn (int $id) => self::PREFIXO.$id),
+            ])],
             'modo_chat' => ['nullable', 'string', Rule::in(array_keys(Pessoa::MODOS_DE_CHAT))],
         ]);
 
-        if ($personalizada && Pessoa::contraste($dados['cor_fundo'], $dados['cor_texto']) < Pessoa::CONTRASTE_MINIMO) {
-            throw ValidationException::withMessages([
-                'cor_texto' => 'As duas cores são quase iguais: o texto sumiria no fundo. Escolha cores mais diferentes entre si.',
-            ]);
-        }
+        $escolha = $dados['paleta'] ?? null;
+        $deUsuario = $escolha !== null && str_starts_with($escolha, self::PREFIXO);
 
         $pessoa = $request->user();
         $pessoa->update([
-            'paleta' => $dados['paleta'] ?? null,
-            // As cores escolhidas ficam guardadas mesmo quando a pessoa volta para outra paleta.
-            'cor_fundo' => $personalizada ? strtolower($dados['cor_fundo']) : $pessoa->cor_fundo,
-            'cor_texto' => $personalizada ? strtolower($dados['cor_texto']) : $pessoa->cor_texto,
+            'paleta' => $deUsuario ? null : $escolha,
+            'aparencia_id' => $deUsuario ? (int) substr($escolha, strlen(self::PREFIXO)) : null,
             // Formulário antigo ou incompleto não apaga a escolha do modo de chat.
             'modo_chat' => $dados['modo_chat'] ?? $pessoa->modo_chat,
         ]);
+        $pessoa->unsetRelation('aparencia');
 
         return redirect()->route('configuracoes.aparencia.edit')->with('aviso', 'Aparência atualizada.');
     }

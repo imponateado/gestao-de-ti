@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -18,7 +19,7 @@ use Laravel\Passkeys\Passkeys;
  * Pessoa é o usuário do sistema: entra com passkey (não existe senha), pode ser responsável
  * por tarefas e escrever nas conversas. Administradores têm `admin` ligado.
  */
-#[Fillable(['nome', 'email', 'papel', 'situacao', 'admin', 'paleta', 'modo_chat', 'cor_fundo', 'cor_texto'])]
+#[Fillable(['nome', 'email', 'papel', 'situacao', 'admin', 'paleta', 'modo_chat', 'aparencia_id'])]
 #[Hidden(['remember_token', 'convite_hash'])]
 class Pessoa extends Authenticatable implements PasskeyUser
 {
@@ -30,22 +31,13 @@ class Pessoa extends Authenticatable implements PasskeyUser
     /** Solicitação de adição: ainda não entra no sistema, aguarda aprovação de um administrador. */
     public const PENDENTE = 'pendente';
 
-    /** Paletas de Configurações → Aparência (as cores ficam em public/css/app.css). */
+    /** Aparências fixas de Configurações → Aparência (as cores ficam em public/css/app.css). */
     public const PALETAS = [
         'branco-preto' => 'Branco no preto',
         'verde-preto' => 'Verde no preto',
         'amarelo-preto' => 'Amarelo no preto',
         'vermelho-preto' => 'Vermelho no preto',
     ];
-
-    /** Paleta em que a própria pessoa escolhe as duas cores (guardadas em cor_fundo e cor_texto). */
-    public const PALETA_PERSONALIZADA = 'personalizada';
-
-    /**
-     * Contraste mínimo entre as duas cores escolhidas. É só uma trava contra cores quase iguais,
-     * que deixariam a tela em branco para a pessoa; gosto e conforto de leitura ficam com ela.
-     */
-    public const CONTRASTE_MINIMO = 1.5;
 
     /** Como a conversa das tarefas é desenhada (Configurações → Aparência). O primeiro é o padrão. */
     public const MODOS_DE_CHAT = [
@@ -98,39 +90,14 @@ class Pessoa extends Authenticatable implements PasskeyUser
     }
 
     /**
-     * Para a paleta personalizada: as duas cores, como variáveis de CSS para o <html>.
-     * O resto da paleta (bordas fracas, texto secundário) é misturado a partir delas no app.css.
+     * Aparência criada por um usuário que a pessoa está usando; nula quando ela usa uma das
+     * fixas (coluna `paleta`) ou a automática.
+     *
+     * @return BelongsTo<Aparencia, $this>
      */
-    public function estiloDaPaleta(): ?string
+    public function aparencia(): BelongsTo
     {
-        if ($this->paleta !== self::PALETA_PERSONALIZADA || ! $this->cor_fundo || ! $this->cor_texto) {
-            return null;
-        }
-
-        // Fundo claro pede campos e barras de rolagem claros; fundo escuro, escuros.
-        $esquema = self::luminancia($this->cor_fundo) > 0.4 ? 'light' : 'dark';
-
-        return "--cor-fundo: {$this->cor_fundo}; --cor-texto: {$this->cor_texto}; color-scheme: {$esquema};";
-    }
-
-    /** Contraste entre duas cores #rrggbb, de 1 (iguais) a 21 (preto e branco), pela fórmula da WCAG. */
-    public static function contraste(string $corA, string $corB): float
-    {
-        $a = self::luminancia($corA);
-        $b = self::luminancia($corB);
-
-        return (max($a, $b) + 0.05) / (min($a, $b) + 0.05);
-    }
-
-    private static function luminancia(string $cor): float
-    {
-        [$r, $g, $b] = array_map(function (string $par): float {
-            $canal = hexdec($par) / 255;
-
-            return $canal <= 0.03928 ? $canal / 12.92 : (($canal + 0.055) / 1.055) ** 2.4;
-        }, str_split(ltrim($cor, '#'), 2));
-
-        return 0.2126 * $r + 0.7152 * $g + 0.0722 * $b;
+        return $this->belongsTo(Aparencia::class);
     }
 
     public function modoDeChat(): string
