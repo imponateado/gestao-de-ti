@@ -14,6 +14,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Quem já entrou e abre a tela de login vai direto para as tarefas.
         $middleware->redirectUsersTo('/tarefas');
+
+        // Atrás de um túnel ou proxy na própria máquina (cloudflared, nginx), é ele quem
+        // sabe o endereço e o https de verdade: sem isso os links sairiam como http.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+        $middleware->web(append: [\App\Http\Middleware\EnderecoDasPasskeys::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

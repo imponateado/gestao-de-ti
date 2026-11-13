@@ -40,6 +40,13 @@ return [
     |
     */
 
+    // Outros endereços por onde o sistema também atende (ver App\Http\Middleware\EnderecoDasPasskeys).
+    // Separados por vírgula no .env, com http(s):// e sem barra no final; "*" vale por qualquer trecho.
+    'enderecos_extras' => array_values(array_filter(array_map(
+        fn (string $endereco) => rtrim(trim($endereco), '/'),
+        explode(',', (string) env('PASSKEYS_ENDERECOS_EXTRAS', '')),
+    ))),
+
     'user_handle_secret' => env('PASSKEYS_USER_HANDLE_SECRET', config('app.key')),
 
     /*

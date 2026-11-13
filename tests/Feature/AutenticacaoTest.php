@@ -14,6 +14,22 @@ use Tests\TestCase;
  */
 class AutenticacaoTest extends TestCase
 {
+    public function test_endereco_das_passkeys_segue_o_endereco_extra_permitido(): void
+    {
+        config(['passkeys.enderecos_extras' => ['https://*.tunel.test']]);
+        $padrao = config('passkeys.relying_party_id');
+
+        $this->get('https://abc.tunel.test/entrar')->assertOk();
+        $this->assertSame('abc.tunel.test', config('passkeys.relying_party_id'));
+        $this->assertSame(['https://abc.tunel.test'], config('passkeys.allowed_origins'));
+
+        // Endereço fora da lista (ou http no lugar de https) não muda nada.
+        config(['passkeys.relying_party_id' => $padrao]);
+        $this->get('https://outro.test/entrar')->assertOk();
+        $this->get('http://abc.tunel.test/entrar')->assertOk();
+        $this->assertSame($padrao, config('passkeys.relying_party_id'));
+    }
+
     use RefreshDatabase;
 
     private function pessoa(array $dados = []): Pessoa

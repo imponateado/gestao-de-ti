@@ -39,6 +39,16 @@ O comando mostra um link de acesso. Abra-o no navegador e cadastre a passkey. É
 ### Importação por IA
 
 Opcional. Defina no `.env`:
+### Acesso por túnel ou outro endereço
+
+A passkey pertence ao endereço em que foi cadastrada. Para o sistema atender também por outro endereço além do `APP_URL` (um túnel da Cloudflare, por exemplo), liste-o no `.env`:
+
+```
+PASSKEYS_ENDERECOS_EXTRAS=https://*.trycloudflare.com
+```
+
+Cada endereço tem as suas passkeys: a cadastrada em `localhost` não vale no túnel, e vice-versa. O túnel precisa rodar na mesma máquina do servidor.
+
 
 ```
 ANTHROPIC_API_KEY=sua-chave
