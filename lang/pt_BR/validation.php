@@ -39,6 +39,8 @@ return [
         'times' => 'times',
         'times.*' => 'time',
         'projeto_id' => 'projeto',
+        'triagem_id' => 'triagem',
+        'cor' => 'cor',
         'texto' => 'mensagem',
         'anexos' => 'anexos',
         'anexos.*' => 'anexo',

@@ -9,6 +9,7 @@ use App\Models\Pessoa;
 use App\Models\Projeto;
 use App\Models\Tarefa;
 use App\Models\Time;
+use App\Models\Triagem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -448,6 +449,42 @@ class CrudTest extends TestCase
         $this->put('/configuracoes/aparencia', ['paleta' => 'verde-preto']);
         $this->get('/tarefas')->assertSee('data-paleta="verde-preto"', false)->assertDontSee('--cor-fundo', false);
         $this->assertSame('#fff8e7', $this->porEmail('admin@teste.com')->cor_fundo);
+    }
+
+    public function test_triagem_e_um_crud_e_a_tarefa_mostra_so_a_cor(): void
+    {
+        $this->get('/triagens')->assertOk()->assertSee('Nenhuma triagem cadastrada');
+
+        $this->post('/triagens', ['titulo' => ' Urgente ', 'cor' => '#D32F2F'])->assertRedirect('/triagens');
+        $this->post('/triagens', ['titulo' => 'Urgente', 'cor' => '#000000'])->assertSessionHasErrors('titulo');
+        $this->post('/triagens', ['titulo' => 'Sem cor'])->assertSessionHasErrors('cor');
+        $this->post('/triagens', ['titulo' => 'Cor torta', 'cor' => 'vermelho'])->assertSessionHasErrors('cor');
+        $urgente = Triagem::sole();
+        $this->assertSame(['Urgente', '#d32f2f'], [$urgente->titulo, $urgente->cor]);
+
+        $this->put("/triagens/{$urgente->id}", ['titulo' => 'Crítica', 'cor' => '#b71c1c'])->assertRedirect('/triagens');
+        $this->get('/triagens')->assertSee('Crítica')->assertSee('#b71c1c');
+
+        // Na tarefa: escolhe-se no modal, e a lista mostra só a cor (o título vai como dica).
+        $this->post('/tarefas', ['titulo' => 'Triada', 'status' => 'Aberta', 'triagem_id' => 999])->assertSessionHasErrors('triagem_id');
+        $this->post('/tarefas', ['titulo' => 'Triada', 'status' => 'Aberta', 'triagem_id' => $urgente->id])->assertSessionHasNoErrors();
+        $tarefa = Tarefa::sole();
+        $this->get('/tarefas')->assertOk()
+            ->assertSee('class="triagem-cor" style="background: #b71c1c" title="Crítica"', false)
+            ->assertSee('<option value="'.$urgente->id.'">Crítica</option>', false);
+
+        $this->put("/tarefas/{$tarefa->id}", ['titulo' => 'Triada', 'status' => 'Aberta', 'triagem_id' => ''])->assertSessionHasNoErrors();
+        $this->getJson("/tarefas/{$tarefa->id}/mensagens")->assertJsonFragment(['texto' => 'Triagem: Crítica → nenhuma']);
+
+        // Excluir a triagem não apaga a tarefa.
+        $tarefa->update(['triagem_id' => $urgente->id]);
+        $this->delete("/triagens/{$urgente->id}")->assertRedirect('/triagens');
+        $this->assertNull($tarefa->refresh()->triagem_id);
+
+        // Quem não é administrador vê a lista, mas não mexe nela.
+        $this->entrarComo(['nome' => 'Comum', 'email' => 'comum@teste.com', 'admin' => false]);
+        $this->get('/triagens')->assertOk()->assertDontSee('Adicionar triagem');
+        $this->post('/triagens', ['titulo' => 'Outra', 'cor' => '#000000'])->assertForbidden();
     }
 
     public function test_tarefa_com_prazo_vencido_aparece_como_atrasada(): void

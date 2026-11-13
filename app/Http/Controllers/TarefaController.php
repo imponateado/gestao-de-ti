@@ -7,6 +7,7 @@ use App\Models\Anexo;
 use App\Models\Pessoa;
 use App\Models\Projeto;
 use App\Models\Tarefa;
+use App\Models\Triagem;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -25,11 +26,12 @@ class TarefaController extends Controller
     {
         return view('tarefas.index', [
             // Agrupa por status na ordem de Tarefa::ORDEM_NA_LISTA; dentro do grupo, a mais antiga primeiro.
-            'tarefas' => Tarefa::with(['responsavel', 'projeto'])->orderBy('id')->get()
+            'tarefas' => Tarefa::with(['responsavel', 'projeto', 'triagem'])->orderBy('id')->get()
                 ->sortBy(fn (Tarefa $tarefa) => array_search($tarefa->status, Tarefa::ORDEM_NA_LISTA, true))
                 ->values(),
             'pessoas' => Pessoa::emOrdemAlfabetica(),
             'projetos' => Projeto::emOrdemAlfabetica(),
+            'triagens' => Triagem::emOrdemAlfabetica(),
         ]);
     }
 
@@ -101,6 +103,7 @@ class TarefaController extends Controller
         $prazoAntes = $tarefa->prazo?->format('d/m/Y');
         $responsavelAntes = $tarefa->responsavel?->nome;
         $projetoAntes = $tarefa->projeto?->nome;
+        $triagemAntes = $tarefa->triagem?->titulo;
 
         $tarefa->update($this->validar($request));
 
@@ -115,6 +118,10 @@ class TarefaController extends Controller
             $tarefa->registrarEvento('Responsável: '.($responsavelAntes ?? 'ninguém').' → '.($depois ?? 'ninguém'));
         }
 
+        if ($tarefa->wasChanged('triagem_id')) {
+            $depois = $tarefa->triagem()->first()?->titulo;
+            $tarefa->registrarEvento('Triagem: '.($triagemAntes ?? 'nenhuma').' → '.($depois ?? 'nenhuma'));
+        }
         if ($tarefa->wasChanged('projeto_id')) {
             $depois = $tarefa->projeto()->first()?->nome;
             $tarefa->registrarEvento('Projeto: '.($projetoAntes ?? 'nenhum').' → '.($depois ?? 'nenhum'));
@@ -144,6 +151,7 @@ class TarefaController extends Controller
             'status' => ['required', Rule::in(Tarefa::STATUS)],
             'responsavel_id' => ['nullable', 'integer', Rule::exists('pessoas', 'id')->where('situacao', Pessoa::ATIVA)],
             'projeto_id' => ['nullable', 'integer', Rule::exists('projetos', 'id')],
+            'triagem_id' => ['nullable', 'integer', Rule::exists('triagens', 'id')],
             'prazo' => ['nullable', 'date_format:Y-m-d'],
         ]);
     }

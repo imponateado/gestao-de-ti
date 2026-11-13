@@ -7,7 +7,7 @@ Visual propositalmente quadrado e monocromático, sem framework de CSS e sem bui
 
 - **Login só por passkey**: a digital, o rosto ou o PIN do aparelho. Não existe senha. Quem não tem conta pede acesso na tela de login e entra depois que um administrador aprova.
 - **Link de acesso**: de uso único e com validade de 48 horas, é como alguém cadastra a primeira passkey (ou uma nova, se perdeu o aparelho). Administradores geram na aba Pessoas.
-- **Tarefas**: título, status (Aberta, Em andamento, Pausada, Concluída), responsável, projeto (opcional), data de abertura (definida na criação e nunca editável) e prazo opcional. Passado o prazo sem concluir, a tarefa ganha a etiqueta "Atrasada".
+- **Tarefas**: título, status (Aberta, Em andamento, Pausada, Concluída), responsável, projeto e triagem (opcionais), data de abertura (definida na criação e nunca editável) e prazo opcional. Passado o prazo sem concluir, a tarefa ganha a etiqueta "Atrasada".
 - **Interagir**: cada tarefa tem uma conversa, assinada por quem está logado. Alterações de título, status e responsável entram nela como registros automáticos.
 - **Anexos**: cada mensagem da conversa pode levar até 5 arquivos (também dá para colar um print). Imagens aparecem em miniatura; os outros viram link para baixar. Ficam em `storage/app/private` e só quem está logado os abre.
 - **Pessoas**: os usuários do sistema. Qualquer um pode solicitar a adição de alguém; só administradores criam direto, editam, excluem, aprovam e recusam.
@@ -15,6 +15,7 @@ Visual propositalmente quadrado e monocromático, sem framework de CSS e sem bui
 - **Times**: cadastro simples de times. Uma pessoa pode estar em nenhum, um ou vários; todos veem a lista, só administradores alteram.
 - **Projetos**: igual aos times, mas separado: um cadastro de projetos, e cada pessoa pode estar em nenhum, um ou vários.
 - **Filtros e ordenação**: toda lista tem uma barra de filtro: à esquerda escolhe-se a coluna e à direita aparecem, em abas, os valores dela (começando por "Todos"). Clicar no nome de uma coluna ordena por ela.
+- **Triagem**: cadastro de classificações com título e cor (só administradores alteram). Cada tarefa pode ter uma; na lista de tarefas aparece só a cor.
 - **Papéis**: cadastro dos papéis que uma pessoa pode ter (Analista, Gestor...). Todos veem a lista, só administradores alteram.
 - **Telefone**: abaixo de 720px de largura as abas rolam para o lado, as tabelas viram cartões (tocar no cartão abre o registro), os modais ocupam a tela toda e a ordenação vai para uma seleção "Ordenar por".
 - **Configurações**: aparência e passkeys, as duas de cada pessoa. Em aparência escolhe-se a paleta (quatro prontas, a automática ou uma personalizada com duas cores à escolha) e o modo do chat (balões ou lista).

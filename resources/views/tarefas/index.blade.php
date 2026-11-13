@@ -17,6 +17,7 @@
       <thead>
         <tr>
           <th>#</th>
+          <th>Triagem</th>
           <th data-sem-filtro>Título</th>
           <th data-abas="{{ implode('|', \App\Models\Tarefa::ORDEM_NA_LISTA) }}">Status</th>
           <th>Projeto</th>
@@ -30,6 +31,8 @@
         @forelse ($tarefas as $tarefa)
           <tr>
             <td class="fraco">{{ str_pad($tarefa->id, 4, '0', STR_PAD_LEFT) }}</td>
+            {{-- Só a cor: o título da triagem aparece ao passar o mouse, no filtro e no modal --}}
+            <td @class(['fraco' => ! $tarefa->triagem]) data-ordem="{{ $tarefa->triagem?->titulo ?? '—' }}" data-valores="{{ $tarefa->triagem?->titulo ?? '—' }}">@if ($tarefa->triagem)<x-triagem :triagem="$tarefa->triagem" />@else—@endif</td>
             <td class="titulo">{{ $tarefa->titulo }}</td>
             <td data-ordem="{{ array_search($tarefa->status, \App\Models\Tarefa::ORDEM_NA_LISTA, true) }}" data-valores="{{ $tarefa->status }}{{ $tarefa->atrasada() ? '|Atrasada' : '' }}">
               <span class="status {{ $classeStatus[$tarefa->status] ?? '' }}">{{ $tarefa->status }}</span>
@@ -46,6 +49,7 @@
                 'status' => $tarefa->status,
                 'responsavel_id' => $tarefa->responsavel_id,
                 'projeto_id' => $tarefa->projeto_id,
+                'triagem_id' => $tarefa->triagem_id,
                 'abertura' => $tarefa->abertura->format('d/m/Y'),
                 'prazo' => $tarefa->prazo?->format('Y-m-d'),
                 'atrasada' => $tarefa->atrasada(),
@@ -59,7 +63,7 @@
             </td>
           </tr>
         @empty
-          <tr><td class="vazio" colspan="8">Nenhuma tarefa</td></tr>
+          <tr><td class="vazio" colspan="9">Nenhuma tarefa</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -74,7 +78,7 @@
           data-titulo-editar="Interagir com a tarefa"
           data-usuario="{{ auth()->id() }}"
           data-chat="{{ auth()->user()->modoDeChat() }}"
-          data-padrao="{{ json_encode(['status' => 'Aberta', 'responsavel_id' => '', 'projeto_id' => '', 'abertura' => today()->format('d/m/Y'), 'prazo' => '']) }}"
+          data-padrao="{{ json_encode(['status' => 'Aberta', 'responsavel_id' => '', 'projeto_id' => '', 'triagem_id' => '', 'abertura' => today()->format('d/m/Y'), 'prazo' => '']) }}"
           @if ($errors->any()) data-reabrir="{{ json_encode(collect(old())->except(['_token', '_method'])) }}" @endif>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
     <h2></h2>
@@ -122,6 +126,14 @@
               <option value="">— sem responsável —</option>
               @foreach ($pessoas as $pessoa)
                 <option value="{{ $pessoa->id }}">{{ $pessoa->nome }}</option>
+              @endforeach
+            </select>
+          </label>
+          <label>Triagem
+            <select name="triagem_id">
+              <option value="">— sem triagem —</option>
+              @foreach ($triagens as $triagem)
+                <option value="{{ $triagem->id }}">{{ $triagem->titulo }}</option>
               @endforeach
             </select>
           </label>

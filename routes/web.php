@@ -12,6 +12,7 @@ use App\Http\Controllers\PessoaController;
 use App\Http\Controllers\ProjetoController;
 use App\Http\Controllers\TarefaController;
 use App\Http\Controllers\TimeController;
+use App\Http\Controllers\TriagemController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -52,6 +53,7 @@ Route::middleware('auth')->group(function () {
     Route::get('times', [TimeController::class, 'index'])->name('times.index');
     Route::get('projetos', [ProjetoController::class, 'index'])->name('projetos.index');
     Route::get('papeis', [PapelController::class, 'index'])->name('papeis.index');
+    Route::get('triagens', [TriagemController::class, 'index'])->name('triagens.index');
 
     // Configurações: cada pessoa cuida da própria aparência e das próprias passkeys.
     Route::redirect('configuracoes', '/configuracoes/aparencia')->name('configuracoes');
@@ -78,6 +80,10 @@ Route::middleware('auth')->group(function () {
         Route::resource('projetos', ProjetoController::class)
             ->only(['store', 'update', 'destroy'])
             ->parameters(['projetos' => 'projeto']);
+
+        Route::resource('triagens', TriagemController::class)
+            ->only(['store', 'update', 'destroy'])
+            ->parameters(['triagens' => 'triagem']);
 
         Route::resource('papeis', PapelController::class)
             ->only(['store', 'update', 'destroy'])
