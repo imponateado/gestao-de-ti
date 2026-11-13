@@ -18,7 +18,7 @@ Visual propositalmente quadrado e monocromático, sem framework de CSS e sem bui
 - **Triagem**: cadastro de classificações com título e cor (só administradores alteram). Cada tarefa pode ter uma; na lista de tarefas aparece só a cor.
 - **Papéis**: cadastro dos papéis que uma pessoa pode ter (Analista, Gestor...). Todos veem a lista, só administradores alteram.
 - **Telefone**: abaixo de 720px de largura as abas rolam para o lado, as tabelas viram cartões (tocar no cartão abre o registro), os modais ocupam a tela toda e a ordenação vai para uma seleção "Ordenar por".
-- **Configurações**: aparência e passkeys, as duas de cada pessoa. Em aparência escolhe-se a paleta (quatro prontas, a automática ou uma personalizada com duas cores à escolha) e o modo do chat (balões ou lista).
+- **Configurações**: aparência, passkeys e conexões, todas de cada pessoa. Em aparência escolhe-se a paleta (quatro prontas, a automática ou uma personalizada com duas cores à escolha) e o modo do chat (balões ou lista).
 - **Importar de e-mail**: em "Nova tarefa", um arquivo `.eml` é lido e enviado a uma LLM (Claude), que sugere o preenchimento da tarefa e da conversa. Nada é gravado antes de você revisar e salvar.
 
 ## Como rodar
@@ -62,6 +62,20 @@ O sistema aceita até 10 MB por arquivo, mas o PHP costuma vir limitado a 2 MB p
 upload_max_filesize = 10M
 post_max_size = 55M
 ```
+
+### Conexões (OAuth2)
+
+Em Configurações → Conexões cada pessoa pode entrar com a conta Google ou Microsoft dela e autorizar o sistema a ler e enviar e-mails em seu nome. Isso não é login: quem entra no sistema continua sendo a passkey. Um provedor só aparece depois de configurado no `.env`:
+
+```
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+MICROSOFT_CLIENT_ID=
+MICROSOFT_CLIENT_SECRET=
+MICROSOFT_TENANT=common
+```
+
+As credenciais vêm de um aplicativo OAuth criado no Google Cloud Console e no portal do Azure (Microsoft Entra). O endereço de retorno a cadastrar lá aparece, para administradores, na própria tela de Conexões. As permissões pedidas são as de identificar a conta, ler e-mails e enviar e-mails. Os tokens recebidos ficam cifrados no banco com a chave do app (`APP_KEY`).
 
 ### Importação por IA
 

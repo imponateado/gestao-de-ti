@@ -3,6 +3,8 @@
 use App\Http\Controllers\AnexoController;
 use App\Http\Controllers\AparenciaController;
 use App\Http\Controllers\AutenticacaoController;
+use App\Http\Controllers\ConexaoController;
+use App\Models\Conexao;
 use App\Http\Controllers\ConviteController;
 use App\Http\Controllers\ImportacaoController;
 use App\Http\Controllers\MensagemController;
@@ -65,6 +67,16 @@ Route::middleware('auth')->group(function () {
     Route::get('configuracoes/passkeys', fn (Request $request) => view('configuracoes.passkeys', [
         'passkeys' => $request->user()->passkeys()->orderBy('id')->get(),
     ]))->name('configuracoes.passkeys');
+
+    // Contas externas (OAuth2) de quem está logado.
+    Route::prefix('configuracoes/conexoes')->name('configuracoes.conexoes.')->group(function () {
+        Route::get('/', [ConexaoController::class, 'index'])->name('index');
+        Route::whereIn('provedor', array_keys(Conexao::PROVEDORES))->group(function () {
+            Route::get('{provedor}/conectar', [ConexaoController::class, 'conectar'])->name('conectar');
+            Route::get('{provedor}/retorno', [ConexaoController::class, 'retorno'])->name('retorno');
+            Route::delete('{provedor}', [ConexaoController::class, 'destroy'])->name('destroy');
+        });
+    });
 
     // --- Só administradores
     Route::middleware('can:administrar')->group(function () {

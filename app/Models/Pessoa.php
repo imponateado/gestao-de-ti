@@ -202,6 +202,12 @@ class Pessoa extends Authenticatable implements PasskeyUser
         return $this->belongsToMany(Projeto::class, 'pessoa_projeto')->orderBy('nome');
     }
 
+    /** Contas externas conectadas em Configurações → Conexões. */
+    public function conexoes(): HasMany
+    {
+        return $this->hasMany(Conexao::class);
+    }
+
     /** @return HasMany<Tarefa, $this> */
     public function tarefas(): HasMany
     {

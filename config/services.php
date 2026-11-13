@@ -35,6 +35,22 @@ return [
         ],
     ],
 
+    // Configurações → Conexões: aplicativos OAuth2 dos provedores de e-mail. O endereço de retorno é
+    // definido pelo próprio sistema (a tela de Conexões mostra qual cadastrar no provedor).
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => '/configuracoes/conexoes/google/retorno',
+    ],
+
+    'microsoft' => [
+        'client_id' => env('MICROSOFT_CLIENT_ID'),
+        'client_secret' => env('MICROSOFT_CLIENT_SECRET'),
+        'redirect' => '/configuracoes/conexoes/microsoft/retorno',
+        // "common" aceita contas pessoais e de trabalho; troque pelo ID do diretório para restringir.
+        'tenant' => env('MICROSOFT_TENANT', 'common'),
+    ],
+
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
         'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-5'),

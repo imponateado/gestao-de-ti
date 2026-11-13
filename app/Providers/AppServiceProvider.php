@@ -4,12 +4,15 @@ namespace App\Providers;
 
 use App\Models\Pessoa;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\ValidationException;
 use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\Passkey;
 use Laravel\Passkeys\Passkeys;
+use SocialiteProviders\Manager\SocialiteWasCalled;
+use SocialiteProviders\Microsoft\MicrosoftExtendSocialite;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -40,6 +43,9 @@ class AppServiceProvider extends ServiceProvider
 
             return $pessoa instanceof Pessoa && $pessoa->situacao === Pessoa::ATIVA;
         });
+
+        // A Microsoft não vem de fábrica no Socialite: é registrada pelo pacote da comunidade.
+        Event::listen(SocialiteWasCalled::class, [MicrosoftExtendSocialite::class, 'handle']);
 
         // Em desenvolvimento, o `php artisan serve` é um processo só e o opcache do PHP pode
         // segurar telas e classes antigas por minutos depois de uma edição. Aqui ele passa a
