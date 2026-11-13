@@ -6,6 +6,7 @@ use App\Models\Pessoa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\ValidationException;
 use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\Passkey;
 use Laravel\Passkeys\Passkeys;
@@ -29,10 +30,16 @@ class AppServiceProvider extends ServiceProvider
         // Única permissão do sistema por enquanto: o que só administradores podem fazer.
         Gate::define('administrar', fn (Pessoa $pessoa) => $pessoa->admin);
 
-        // Passkey válida não basta: como no login por senha, só pessoa ativa entra.
-        Passkeys::authorizeLoginUsing(
-            fn (Request $request, PasskeyUser $pessoa, Passkey $passkey) => $pessoa instanceof Pessoa && $pessoa->situacao === Pessoa::ATIVA
-        );
+        // Passkey válida não basta: só pessoa ativa entra. Quem ainda aguarda aprovação recebe o motivo.
+        Passkeys::authorizeLoginUsing(function (Request $request, PasskeyUser $pessoa, Passkey $passkey): bool {
+            if ($pessoa instanceof Pessoa && $pessoa->situacao === Pessoa::PENDENTE) {
+                throw ValidationException::withMessages([
+                    'credential' => 'Seu pedido de acesso ainda aguarda a aprovação de um administrador.',
+                ]);
+            }
+
+            return $pessoa instanceof Pessoa && $pessoa->situacao === Pessoa::ATIVA;
+        });
 
         // Em desenvolvimento, o `php artisan serve` é um processo só e o opcache do PHP pode
         // segurar telas e classes antigas por minutos depois de uma edição. Aqui ele passa a

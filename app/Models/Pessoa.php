@@ -14,11 +14,11 @@ use Laravel\Passkeys\PasskeyAuthenticatable;
 use Laravel\Passkeys\Passkeys;
 
 /**
- * Pessoa é o usuário do sistema: entra com e-mail e senha, pode ser responsável
+ * Pessoa é o usuário do sistema: entra com passkey (não existe senha), pode ser responsável
  * por tarefas e escrever nas conversas. Administradores têm `admin` ligado.
  */
-#[Fillable(['nome', 'email', 'senha', 'time', 'papel', 'situacao', 'admin', 'paleta'])]
-#[Hidden(['senha', 'remember_token'])]
+#[Fillable(['nome', 'email', 'time', 'papel', 'situacao', 'admin', 'paleta'])]
+#[Hidden(['remember_token', 'convite_hash'])]
 class Pessoa extends Authenticatable implements PasskeyUser
 {
     use PasskeyAuthenticatable;
@@ -39,8 +39,8 @@ class Pessoa extends Authenticatable implements PasskeyUser
 
     protected $table = 'pessoas';
 
-    /** O Laravel procura a senha na coluna "password"; aqui ela se chama "senha". */
-    protected $authPasswordName = 'senha';
+    /** Por quanto tempo um link de acesso vale depois de gerado. */
+    public const HORAS_DO_CONVITE = 48;
 
     /** @var array<string, mixed> */
     protected $attributes = ['situacao' => self::ATIVA, 'admin' => false];
@@ -49,8 +49,8 @@ class Pessoa extends Authenticatable implements PasskeyUser
     protected function casts(): array
     {
         return [
-            'senha' => 'hashed',
             'admin' => 'boolean',
+            'convite_expira_em' => 'datetime',
         ];
     }
 
@@ -67,6 +67,41 @@ class Pessoa extends Authenticatable implements PasskeyUser
         return ($consulta ?? static::query()->where('situacao', self::ATIVA))->get()
             ->sortBy(fn (self $pessoa) => Str::lower(Str::ascii($pessoa->nome)).' '.$pessoa->id, SORT_NATURAL)
             ->values();
+    }
+
+    /** Não há senha: o login é só por passkey. */
+    public function getAuthPassword(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Gera um link de acesso novo (o anterior deixa de valer) e devolve a URL.
+     * O código só existe na URL devolvida: no banco fica apenas o hash dele.
+     */
+    public function gerarConvite(): string
+    {
+        $codigo = Str::random(48);
+
+        $this->forceFill([
+            'convite_hash' => hash('sha256', $codigo),
+            'convite_expira_em' => now()->addHours(self::HORAS_DO_CONVITE),
+        ])->save();
+
+        return route('convite.formulario', ['pessoa' => $this->id, 'codigo' => $codigo]);
+    }
+
+    public function conviteValido(string $codigo): bool
+    {
+        return $this->convite_hash !== null
+            && $this->convite_expira_em?->isFuture()
+            && hash_equals($this->convite_hash, hash('sha256', $codigo));
+    }
+
+    /** O link é de uso único: depois de cadastrar a passkey, ele some. */
+    public function encerrarConvite(): void
+    {
+        $this->forceFill(['convite_hash' => null, 'convite_expira_em' => null])->save();
     }
 
     /** Passkeys cadastradas em Configurações → Passkeys (a tabela do pacote usa a coluna user_id). */

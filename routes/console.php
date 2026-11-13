@@ -5,18 +5,17 @@ use App\Models\Pessoa;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Validator;
 
-// Cria um administrador (ou promove uma pessoa existente e redefine a senha dela).
-// É assim que nasce o primeiro acesso, já que não há ninguém para aprová-lo.
-Artisan::command('gsti:admin {email? : E-mail de quem será administrador} {--nome=} {--senha=}', function () {
+// Cria um administrador (ou promove uma pessoa existente) e mostra um link de acesso
+// para ela cadastrar a passkey. É assim que nasce o primeiro acesso ao sistema, e também
+// a saída de emergência se o único administrador perder o aparelho.
+Artisan::command('gsti:admin {email? : E-mail de quem será administrador} {--nome=}', function () {
     $email = $this->argument('email') ?: $this->ask('E-mail');
     $pessoa = Pessoa::where('email', $email)->first();
-
     $nome = $this->option('nome') ?: ($pessoa?->nome ?? $this->ask('Nome'));
-    $senha = $this->option('senha') ?: $this->secret('Senha (mínimo 8 caracteres)');
 
     $validador = Validator::make(
-        ['email' => $email, 'nome' => $nome, 'senha' => $senha],
-        ['email' => ['required', 'email'], 'nome' => ['required', 'string', 'max:120'], 'senha' => ['required', 'string', 'min:8']],
+        ['email' => $email, 'nome' => $nome],
+        ['email' => ['required', 'email'], 'nome' => ['required', 'string', 'max:120']],
     );
     if ($validador->fails()) {
         foreach ($validador->errors()->all() as $erro) {
@@ -26,19 +25,23 @@ Artisan::command('gsti:admin {email? : E-mail de quem será administrador} {--no
         return 1;
     }
 
-    $dados = ['nome' => $nome, 'senha' => $senha, 'situacao' => Pessoa::ATIVA, 'admin' => true];
-
     if ($pessoa) {
-        $pessoa->update($dados);
-        $this->info("{$pessoa->nome} agora é administrador, com a senha informada.");
+        $pessoa->update(['nome' => $nome, 'situacao' => Pessoa::ATIVA, 'admin' => true]);
+        $this->info("{$pessoa->nome} agora é administrador.");
     } else {
-        Pessoa::create($dados + [
+        $pessoa = Pessoa::create([
+            'nome' => $nome,
             'email' => $email,
             'time' => 'Administração',
             'papel' => Papel::emOrdemAlfabetica()->first()?->nome ?? 'Administrador',
+            'situacao' => Pessoa::ATIVA,
+            'admin' => true,
         ]);
-        $this->info("Administrador {$nome} criado. Entre com {$email}.");
+        $this->info("Administrador {$nome} criado.");
     }
 
+    $this->line('Abra este link no navegador para cadastrar a passkey (uso único, vale '.Pessoa::HORAS_DO_CONVITE.' horas):');
+    $this->line($pessoa->gerarConvite());
+
     return 0;
-})->purpose('Cria um administrador ou promove uma pessoa existente');
+})->purpose('Cria ou promove um administrador e gera o link de acesso dele');

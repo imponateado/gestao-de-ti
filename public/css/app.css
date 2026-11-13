@@ -499,3 +499,15 @@ form > .barra-acoes { margin-top: 12px; }
   border-top: 1px solid var(--borda-fraca);
 }
 main > .chat-erro { margin-bottom: 12px; }
+
+/* Texto dentro dos cartões sem login e o aviso com o link de acesso */
+.cartao-texto { margin: 0; text-transform: none; font-size: 14px; color: var(--texto); }
+.convite {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid var(--borda);
+  background: var(--fundo-alt);
+}
+.convite p { margin: 0 0 8px; }
+.convite-linha { display: flex; gap: 8px; }
+.convite-linha .campo-solto { flex: 1; min-width: 0; }

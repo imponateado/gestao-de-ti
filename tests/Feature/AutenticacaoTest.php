@@ -5,66 +5,146 @@ namespace Tests\Feature;
 use App\Models\Pessoa;
 use App\Models\Tarefa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
+/**
+ * O login é só por passkey. A cerimônia do WebAuthn em si (navegador + aparelho) não cabe
+ * num teste de PHP; aqui ficam as regras em volta dela: quem pode o quê, links de acesso etc.
+ */
 class AutenticacaoTest extends TestCase
 {
     use RefreshDatabase;
 
     private function pessoa(array $dados = []): Pessoa
     {
-        return Pessoa::create($dados + ['nome' => 'Fulano', 'email' => 'fulano@exemplo.com', 'senha' => 'senha1234', 'time' => 'Time A', 'papel' => 'Analista']);
+        return Pessoa::create($dados + ['nome' => 'Fulano', 'email' => 'fulano@exemplo.com', 'time' => 'Time A', 'papel' => 'Analista']);
+    }
+
+    /** Separa /acesso/{pessoa}/{codigo} de uma URL de link de acesso. */
+    private function caminho(string $url): string
+    {
+        return parse_url($url, PHP_URL_PATH);
     }
 
     public function test_sem_login_tudo_leva_para_a_tela_de_entrar(): void
     {
-        foreach (['/', '/tarefas', '/pessoas', '/configuracoes', '/configuracoes/papeis', '/configuracoes/aparencia'] as $caminho) {
+        foreach (['/', '/tarefas', '/pessoas', '/configuracoes', '/configuracoes/papeis', '/configuracoes/aparencia', '/configuracoes/passkeys'] as $caminho) {
             $this->get($caminho)->assertRedirect('/entrar');
         }
         $this->post('/tarefas', ['titulo' => 'X', 'status' => 'Aberta'])->assertRedirect('/entrar');
         $this->getJson('/tarefas/1/mensagens')->assertUnauthorized();
         $this->assertSame(0, Tarefa::count());
-
-        $this->get('/entrar')->assertOk()->assertSee('Pedir acesso');
     }
 
-    public function test_entra_com_email_e_senha_e_sai(): void
+    public function test_nao_existe_login_por_senha(): void
     {
-        $pessoa = $this->pessoa();
+        $this->assertFalse(Schema::hasColumn('pessoas', 'senha'));
 
-        $this->from('/entrar')->post('/entrar', ['email' => 'fulano@exemplo.com', 'senha' => 'errada'])
-            ->assertRedirect('/entrar')->assertSessionHasErrors(['email' => 'E-mail ou senha incorretos.']);
+        $this->get('/entrar')->assertOk()
+            ->assertSee('Entrar com passkey')->assertSee('Pedir acesso')
+            ->assertDontSee('type="password"', false);
+        $this->post('/entrar', ['email' => 'fulano@exemplo.com', 'senha' => 'qualquer'])->assertStatus(405);
         $this->assertGuest();
 
-        $this->post('/entrar', ['email' => 'fulano@exemplo.com', 'senha' => 'senha1234'])->assertRedirect('/tarefas');
-        $this->assertAuthenticatedAs($pessoa);
-        $this->get('/tarefas')->assertOk()->assertSee('Fulano')->assertSee('Sair');
+        // O desafio para entrar com passkey está disponível sem login.
+        $this->getJson('/passkeys/login/options')->assertOk()->assertJsonStructure(['options' => ['challenge', 'rpId']]);
+    }
+
+    public function test_sair_encerra_a_sessao(): void
+    {
+        $this->entrarComo();
+        $this->get('/tarefas')->assertOk()->assertSee('Admin de Teste')->assertSee('Sair');
         $this->get('/entrar')->assertRedirect('/tarefas');
 
         $this->post('/sair')->assertRedirect('/entrar');
         $this->assertGuest();
     }
 
-    public function test_pedido_de_acesso_so_entra_depois_de_aprovado(): void
+    public function test_pedido_de_acesso_cria_pendente_e_leva_ao_cadastro_da_passkey(): void
     {
-        $pedido = ['nome' => 'Nova', 'email' => 'nova@exemplo.com', 'time' => 'Time B', 'papel' => 'Analista', 'senha' => 'senha1234', 'senha_confirmation' => 'senha1234'];
-
-        $this->post('/pedir-acesso', ['senha_confirmation' => 'outra-coisa'] + $pedido)->assertSessionHasErrors('senha');
-        $this->post('/pedir-acesso', $pedido + ['admin' => '1'])->assertRedirect('/entrar');
+        $resposta = $this->post('/pedir-acesso', ['nome' => 'Nova', 'email' => 'nova@exemplo.com', 'time' => 'Time B', 'papel' => 'Analista', 'admin' => '1']);
 
         $pessoa = Pessoa::sole();
         $this->assertSame(Pessoa::PENDENTE, $pessoa->situacao);
         $this->assertFalse($pessoa->admin);
-        $this->assertTrue(Hash::check('senha1234', $pessoa->senha));
 
-        $this->post('/entrar', ['email' => 'nova@exemplo.com', 'senha' => 'senha1234'])
-            ->assertSessionHasErrors(['email' => 'Seu pedido de acesso ainda aguarda a aprovação de um administrador.']);
+        // Vai direto para o link de acesso dela, onde cadastra a passkey.
+        $link = $this->caminho($resposta->headers->get('Location'));
+        $this->assertStringStartsWith("/acesso/{$pessoa->id}/", $link);
+        $this->get($link)->assertOk()->assertSee('Cadastrar passkey')->assertSee('Nova');
+        $this->getJson("{$link}/opcoes")->assertOk()
+            ->assertJsonPath('options.user.name', 'nova@exemplo.com')
+            ->assertJsonPath('options.user.displayName', 'Nova')
+            ->assertJsonPath('options.rp.id', 'localhost');
+
+        $this->post('/pedir-acesso', ['nome' => 'Outra', 'email' => 'nova@exemplo.com', 'time' => 'T', 'papel' => 'Analista'])
+            ->assertSessionHasErrors('email');
+    }
+
+    public function test_link_de_acesso_e_de_uso_unico_expira_e_e_substituido(): void
+    {
+        $pessoa = $this->pessoa();
+
+        // Sem link gerado, nada abre; o banco guarda só o hash do código.
+        $this->get("/acesso/{$pessoa->id}/qualquer-coisa")->assertStatus(410)->assertSee('Link de acesso inválido');
+
+        $primeiro = $this->caminho($pessoa->gerarConvite());
+        $codigo = basename($primeiro);
+        $this->assertNotSame($codigo, $pessoa->fresh()->convite_hash);
+        $this->get($primeiro)->assertOk();
+
+        // Código errado ou de outra pessoa não vale.
+        $outra = $this->pessoa(['email' => 'outra@exemplo.com']);
+        $this->get("/acesso/{$pessoa->id}/errado")->assertStatus(410);
+        $this->get("/acesso/{$outra->id}/{$codigo}")->assertStatus(410);
+
+        // Credencial inventada não cadastra passkey nem gasta o link.
+        $this->getJson("{$primeiro}/opcoes")->assertOk();
+        $this->postJson($primeiro, ['name' => 'Falsa', 'credential' => ['id' => 'x', 'rawId' => 'x', 'type' => 'public-key', 'response' => ['a' => 'b']]])
+            ->assertUnprocessable();
+        $this->assertSame(0, $pessoa->passkeys()->count());
         $this->assertGuest();
+        $this->get($primeiro)->assertOk();
 
-        $pessoa->update(['situacao' => Pessoa::ATIVA]);
-        $this->post('/entrar', ['email' => 'nova@exemplo.com', 'senha' => 'senha1234'])->assertRedirect('/tarefas');
-        $this->assertAuthenticatedAs($pessoa);
+        // Gerar outro invalida o anterior.
+        $segundo = $this->caminho($pessoa->gerarConvite());
+        $this->get($primeiro)->assertStatus(410);
+        $this->get($segundo)->assertOk();
+
+        // Depois de usado (ou vencido), acabou.
+        $this->travel(Pessoa::HORAS_DO_CONVITE + 1)->hours();
+        $this->get($segundo)->assertStatus(410);
+        $this->getJson("{$segundo}/opcoes")->assertStatus(410);
+
+        $this->travelBack();
+        $terceiro = $this->caminho($pessoa->gerarConvite());
+        $pessoa->encerrarConvite();
+        $this->get($terceiro)->assertStatus(410);
+    }
+
+    public function test_administrador_gera_link_ao_criar_aprovar_e_sob_demanda(): void
+    {
+        $this->entrarComo();
+
+        // Criar direto já mostra o link da pessoa nova.
+        $this->followingRedirects()
+            ->post('/pessoas', ['nome' => 'Ciclano', 'email' => 'ciclano@exemplo.com', 'time' => 'T', 'papel' => 'Analista'])
+            ->assertSee('Link de acesso de')->assertSee('/acesso/'.Pessoa::where('email', 'ciclano@exemplo.com')->sole()->id.'/');
+
+        // Aprovar quem não tem passkey também; quem já tem, não precisa.
+        $semPasskey = $this->pessoa(['situacao' => Pessoa::PENDENTE]);
+        $this->post("/pessoas/{$semPasskey->id}/aprovar")->assertSessionHas('convite');
+
+        $comPasskey = $this->pessoa(['email' => 'com@exemplo.com', 'situacao' => Pessoa::PENDENTE]);
+        $comPasskey->passkeys()->create(['name' => 'Celular', 'credential_id' => 'abc', 'credential' => []]);
+        $this->post("/pessoas/{$comPasskey->id}/aprovar")->assertSessionMissing('convite');
+
+        // Sob demanda (aparelho perdido): o link gerado funciona.
+        $resposta = $this->post("/pessoas/{$comPasskey->id}/convite")->assertRedirect('/pessoas');
+        $link = $this->caminho($resposta->getSession()->get('convite')['url']);
+        auth()->logout();
+        $this->get($link)->assertOk()->assertSee('Cadastrar passkey');
     }
 
     public function test_quem_nao_e_administrador_nao_administra(): void
@@ -75,7 +155,7 @@ class AutenticacaoTest extends TestCase
 
         // Vê pessoas, mas sem os botões de administrador, e não vê a sub-aba Papel.
         $this->get('/pessoas')->assertOk()->assertSee('Solicitar adição de pessoa')
-            ->assertDontSee('+ Nova pessoa')->assertDontSee('Aprovar')->assertDontSee('Excluir');
+            ->assertDontSee('+ Nova pessoa')->assertDontSee('Aprovar')->assertDontSee('Excluir')->assertDontSee('Link de acesso');
         $this->get('/configuracoes')->assertRedirect('/configuracoes/aparencia');
         $this->get('/configuracoes/aparencia')->assertOk()->assertDontSee('Papel');
 
@@ -84,11 +164,13 @@ class AutenticacaoTest extends TestCase
         $this->put("/pessoas/{$outra->id}", ['nome' => 'Hackeado', 'email' => $outra->email, 'time' => 'T', 'papel' => 'Analista'])->assertForbidden();
         $this->delete("/pessoas/{$outra->id}")->assertForbidden();
         $this->post("/pessoas/{$pendente->id}/aprovar")->assertForbidden();
+        $this->post("/pessoas/{$outra->id}/convite")->assertForbidden();
         $this->assertSame(Pessoa::PENDENTE, $pendente->fresh()->situacao);
+        $this->assertNull($outra->fresh()->convite_hash);
 
-        // Tentar criar direto vira solicitação, e sem poder de administrador.
-        $this->post('/pessoas', ['nome' => 'Amiga', 'email' => 'amiga@exemplo.com', 'senha' => 'senha1234', 'time' => 'T', 'papel' => 'Analista', 'admin' => '1'])
-            ->assertRedirect('/pessoas');
+        // Tentar criar direto vira solicitação, sem poder de administrador e sem link de acesso.
+        $this->post('/pessoas', ['nome' => 'Amiga', 'email' => 'amiga@exemplo.com', 'time' => 'T', 'papel' => 'Analista', 'admin' => '1'])
+            ->assertRedirect('/pessoas')->assertSessionMissing('convite');
         $amiga = Pessoa::where('email', 'amiga@exemplo.com')->sole();
         $this->assertSame(Pessoa::PENDENTE, $amiga->situacao);
         $this->assertFalse($amiga->admin);
@@ -129,53 +211,40 @@ class AutenticacaoTest extends TestCase
         $this->assertNull($eu->fresh()->paleta);
     }
 
-    public function test_comando_cria_e_promove_administrador(): void
+    public function test_passkeys_de_quem_esta_logado(): void
     {
-        $this->artisan('gsti:admin', ['email' => 'chefe@exemplo.com', '--nome' => 'Chefe', '--senha' => 'senha-forte'])->assertExitCode(0);
-        $chefe = Pessoa::sole();
-        $this->assertTrue($chefe->admin);
-        $this->assertSame(Pessoa::ATIVA, $chefe->situacao);
-        $this->post('/entrar', ['email' => 'chefe@exemplo.com', 'senha' => 'senha-forte'])->assertRedirect('/tarefas');
-
-        // Pessoa existente (até pendente) é promovida e ganha a senha nova.
-        $pendente = $this->pessoa(['situacao' => Pessoa::PENDENTE]);
-        $this->artisan('gsti:admin', ['email' => $pendente->email, '--senha' => 'outra-senha-1'])->assertExitCode(0);
-        $pendente->refresh();
-        $this->assertTrue($pendente->admin);
-        $this->assertSame(Pessoa::ATIVA, $pendente->situacao);
-        $this->assertTrue(Hash::check('outra-senha-1', $pendente->senha));
-
-        $this->artisan('gsti:admin', ['email' => 'x@exemplo.com', '--nome' => 'X', '--senha' => 'curta'])->assertExitCode(1);
-    }
-
-    public function test_passkeys_tela_e_rotas_do_pacote(): void
-    {
-        // Sem login: dá para pedir o desafio de entrada, mas não o de cadastro.
-        $this->get('/entrar')->assertSee('Entrar com passkey');
-        $this->getJson('/passkeys/login/options')->assertOk()->assertJsonStructure(['options' => ['challenge', 'rpId']]);
         $this->getJson('/user/passkeys/options')->assertUnauthorized();
-        $this->get('/configuracoes/passkeys')->assertRedirect('/entrar');
 
         $eu = $this->entrarComo();
         $this->get('/configuracoes/passkeys')->assertOk()->assertSee('Nenhuma passkey cadastrada');
-
-        // O desafio de cadastro sai em nome da pessoa logada, sem pedir a senha de novo.
-        $this->getJson('/user/passkeys/options')->assertOk()
-            ->assertJsonPath('options.user.name', $eu->email)
-            ->assertJsonPath('options.user.displayName', $eu->nome)
-            ->assertJsonPath('options.rp.id', 'localhost');
-
-        // Credencial inventada não cadastra nada.
-        $this->postJson('/user/passkeys', ['name' => 'Falsa', 'credential' => ['id' => 'x', 'rawId' => 'x', 'type' => 'public-key', 'response' => ['a' => 'b']]])
-            ->assertUnprocessable();
-        $this->assertSame(0, $eu->passkeys()->count());
+        $this->getJson('/user/passkeys/options')->assertOk()->assertJsonPath('options.user.displayName', $eu->nome);
 
         // Uma passkey só pode ser excluída pelo dono.
         $passkey = $eu->passkeys()->create(['name' => 'Notebook', 'credential_id' => 'abc', 'credential' => []]);
-        $this->get('/configuracoes/passkeys')->assertSee('Notebook');
+        $this->get('/configuracoes/passkeys')->assertSee('Notebook')->assertSee('É a sua única passkey');
         $outra = $this->pessoa();
         $this->actingAs($outra)->delete("/user/passkeys/{$passkey->id}")->assertForbidden();
         $this->actingAs($eu)->delete("/user/passkeys/{$passkey->id}")->assertRedirect();
         $this->assertSame(0, $eu->passkeys()->count());
+    }
+
+    public function test_comando_cria_ou_promove_administrador_e_mostra_o_link(): void
+    {
+        $this->artisan('gsti:admin', ['email' => 'chefe@exemplo.com', '--nome' => 'Chefe'])
+            ->expectsOutputToContain('/acesso/')
+            ->assertExitCode(0);
+        $chefe = Pessoa::sole();
+        $this->assertTrue($chefe->admin);
+        $this->assertSame(Pessoa::ATIVA, $chefe->situacao);
+        $this->assertNotNull($chefe->convite_hash);
+
+        // Pessoa existente (até pendente) é promovida.
+        $pendente = $this->pessoa(['situacao' => Pessoa::PENDENTE]);
+        $this->artisan('gsti:admin', ['email' => $pendente->email])->assertExitCode(0);
+        $pendente->refresh();
+        $this->assertTrue($pendente->admin);
+        $this->assertSame(Pessoa::ATIVA, $pendente->situacao);
+
+        $this->artisan('gsti:admin', ['email' => 'isso-nao-e-email', '--nome' => 'X'])->assertExitCode(1);
     }
 }

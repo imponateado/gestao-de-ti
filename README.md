@@ -27,15 +27,15 @@ php artisan serve
 
 Depois abra http://localhost:8000 (use `localhost`, não `127.0.0.1`: as passkeys ficam presas ao endereço).
 
-O `--seed` cria três pessoas de exemplo com a senha `senha1234`; o administrador é `fulano@exemplo.com`. Serve só para desenvolvimento.
-
-Sem o seed, ou para promover alguém, crie o primeiro administrador pelo terminal:
+O `--seed` cria três pessoas de exemplo, sem passkey. Para entrar, crie ou promova um administrador pelo terminal:
 
 ```sh
-php artisan gsti:admin
+php artisan gsti:admin fulano@exemplo.com
 ```
 
 ### Importação por IA
+O comando mostra um link de acesso. Abra-o no navegador e cadastre a passkey. É também a saída de emergência se o único administrador perder o aparelho.
+
 
 Opcional. Defina no `.env`:
 

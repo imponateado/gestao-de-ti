@@ -90,7 +90,7 @@ return [
     |
     */
 
-    'management_middleware' => [], // quem já está logado cadastra e exclui sem redigitar a senha
+    'management_middleware' => [], // não há senha para confirmar: quem está logado já provou quem é com uma passkey
 
     /*
     |--------------------------------------------------------------------------

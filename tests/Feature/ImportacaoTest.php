@@ -48,7 +48,7 @@ class ImportacaoTest extends TestCase
 
     private function pessoa(): Pessoa
     {
-        return Pessoa::create(['nome' => 'Fulano', 'email' => 'fulano@exemplo.com', 'senha' => 'senha1234', 'time' => 'Time A', 'papel' => 'Gestor']);
+        return Pessoa::create(['nome' => 'Fulano', 'email' => 'fulano@exemplo.com', 'time' => 'Time A', 'papel' => 'Gestor']);
     }
 
     public function test_leitor_extrai_cabecalhos_corpo_e_nome_dos_anexos(): void

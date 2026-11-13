@@ -20,8 +20,8 @@ class PessoaController extends Controller
     public function index(): View
     {
         return view('pessoas.index', [
-            'pessoas' => Pessoa::emOrdemAlfabetica(Pessoa::withCount('tarefas')->where('situacao', Pessoa::ATIVA)),
-            'solicitacoes' => Pessoa::emOrdemAlfabetica(Pessoa::where('situacao', Pessoa::PENDENTE)),
+            'pessoas' => Pessoa::emOrdemAlfabetica(Pessoa::withCount(['tarefas', 'passkeys'])->where('situacao', Pessoa::ATIVA)),
+            'solicitacoes' => Pessoa::emOrdemAlfabetica(Pessoa::withCount('passkeys')->where('situacao', Pessoa::PENDENTE)),
             'papeis' => Papel::emOrdemAlfabetica(),
         ]);
     }
@@ -41,9 +41,12 @@ class PessoaController extends Controller
                 ->with('aviso', 'Solicitação registrada. Ela aguarda a aprovação de um administrador.');
         }
 
-        Pessoa::create($dados);
+        $pessoa = Pessoa::create($dados);
 
-        return redirect()->route('pessoas.index')->with('aviso', 'Pessoa criada.');
+        // Sem senha, a pessoa nova entra pelo link de acesso, onde cadastra a passkey dela.
+        return redirect()->route('pessoas.index')
+            ->with('aviso', 'Pessoa criada.')
+            ->with('convite', ['nome' => $pessoa->nome, 'url' => $pessoa->gerarConvite()]);
     }
 
     public function update(Request $request, Pessoa $pessoa): RedirectResponse
@@ -68,8 +71,13 @@ class PessoaController extends Controller
 
         $pessoa->update(['situacao' => Pessoa::ATIVA]);
 
-        return redirect()->route('pessoas.index')
+        $resposta = redirect()->route('pessoas.index')
             ->with('aviso', "Solicitação aprovada: {$pessoa->nome} agora faz parte do sistema.");
+
+        // Quem pediu acesso pela tela de login já cadastrou a passkey; os demais precisam do link.
+        return $pessoa->passkeys()->exists()
+            ? $resposta
+            : $resposta->with('convite', ['nome' => $pessoa->nome, 'url' => $pessoa->gerarConvite()]);
     }
 
     public function destroy(Request $request, Pessoa $pessoa): RedirectResponse
@@ -85,11 +93,7 @@ class PessoaController extends Controller
             ->with('aviso', $eraSolicitacao ? 'Solicitação recusada.' : 'Pessoa excluída.');
     }
 
-    /**
-     * Na criação a senha é obrigatória; na edição, em branco mantém a atual.
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     private function validar(Request $request, ?Pessoa $pessoa = null, bool $podeDefinirAdmin = false): array
     {
         $dados = $request->validate([
@@ -97,13 +101,8 @@ class PessoaController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('pessoas', 'email')->ignore($pessoa)],
             'time' => ['required', 'string', 'max:60'],
             'papel' => ['required', 'string', Rule::exists('papeis', 'nome')],
-            'senha' => [$pessoa ? 'nullable' : 'required', 'string', 'min:8'],
             'admin' => ['nullable', 'boolean'],
         ]);
-
-        if (blank($dados['senha'] ?? null)) {
-            unset($dados['senha']);
-        }
 
         if ($podeDefinirAdmin && $request->filled('admin')) {
             $dados['admin'] = $request->boolean('admin');

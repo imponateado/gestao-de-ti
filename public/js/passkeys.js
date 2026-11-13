@@ -111,7 +111,7 @@
     }));
   }
 
-  // Configurações → Passkeys: "+ Adicionar passkey"
+  // Cadastro de passkey: em Configurações → Passkeys e na tela do link de acesso
   const cadastro = document.querySelector('[data-passkey-cadastrar]');
   if (cadastro) {
     cadastro.addEventListener('submit', (evento) => {
@@ -122,8 +122,10 @@
       executar(cadastro.querySelector('[type="submit"]'), async () => {
         const { options } = await pedir(cadastro.dataset.opcoes);
         const credencial = await navigator.credentials.create({ publicKey: opcoesDeCriacao(options) });
-        await pedir(cadastro.dataset.url, { name: nome, credential: credencialEmJson(credencial) });
-        window.location.reload();
+        const { redirect } = await pedir(cadastro.dataset.url, { name: nome, credential: credencialEmJson(credencial) });
+        // O link de acesso responde para onde ir; em Configurações basta recarregar a lista.
+        if (redirect) window.location.assign(redirect);
+        else window.location.reload();
       });
     });
   }

@@ -23,7 +23,7 @@ class CrudTest extends TestCase
 
     private function pessoa(array $dados = []): Pessoa
     {
-        return Pessoa::create($dados + ['nome' => 'Fulano', 'email' => 'fulano@exemplo.com', 'senha' => 'senha1234', 'time' => 'Time A', 'papel' => 'Gestor']);
+        return Pessoa::create($dados + ['nome' => 'Fulano', 'email' => 'fulano@exemplo.com', 'time' => 'Time A', 'papel' => 'Gestor']);
     }
 
     private function porEmail(string $email): Pessoa
@@ -143,33 +143,28 @@ class CrudTest extends TestCase
 
     public function test_cria_edita_e_exclui_pessoa(): void
     {
-        $this->post('/pessoas', ['nome' => 'Ciclano', 'email' => 'ciclano@exemplo.com', 'senha' => 'senha1234', 'time' => 'Time B', 'papel' => 'Analista', 'admin' => '0'])
+        $this->post('/pessoas', ['nome' => 'Ciclano', 'email' => 'ciclano@exemplo.com', 'time' => 'Time B', 'papel' => 'Analista', 'admin' => '0'])
             ->assertRedirect('/pessoas')->assertSessionHasNoErrors();
         $pessoa = $this->porEmail('ciclano@exemplo.com');
         $this->assertSame(Pessoa::ATIVA, $pessoa->situacao);
         $this->assertFalse($pessoa->admin);
-        $senhaOriginal = $pessoa->senha;
-
-        // Salvar sem trocar o e-mail não esbarra no e-mail único; senha em branco mantém a atual.
-        $this->put("/pessoas/{$pessoa->id}", ['nome' => 'Ciclano da Silva', 'email' => 'ciclano@exemplo.com', 'senha' => '', 'time' => 'Time B', 'papel' => 'Gestor', 'admin' => '1'])
+        // Salvar sem trocar o e-mail não esbarra no e-mail único.
+        $this->put("/pessoas/{$pessoa->id}", ['nome' => 'Ciclano da Silva', 'email' => 'ciclano@exemplo.com', 'time' => 'Time B', 'papel' => 'Gestor', 'admin' => '1'])
             ->assertRedirect('/pessoas')->assertSessionHasNoErrors();
         $pessoa->refresh();
         $this->assertSame('Ciclano da Silva', $pessoa->nome);
         $this->assertTrue($pessoa->admin);
-        $this->assertSame($senhaOriginal, $pessoa->senha);
 
         $this->delete("/pessoas/{$pessoa->id}")->assertRedirect('/pessoas');
         $this->assertNull($pessoa->fresh());
     }
 
-    public function test_pessoa_precisa_de_senha_e_de_email_unico(): void
+    public function test_email_de_pessoa_nao_pode_repetir(): void
     {
         $this->pessoa();
-        $dados = ['nome' => 'Outro', 'time' => 'Time A', 'papel' => 'Analista'];
 
-        $this->post('/pessoas', $dados + ['email' => 'fulano@exemplo.com', 'senha' => 'senha1234'])->assertSessionHasErrors('email');
-        $this->post('/pessoas', $dados + ['email' => 'outro@exemplo.com', 'senha' => 'curta'])->assertSessionHasErrors('senha');
-        $this->post('/pessoas', $dados + ['email' => 'outro@exemplo.com'])->assertSessionHasErrors('senha');
+        $this->post('/pessoas', ['nome' => 'Outro', 'email' => 'fulano@exemplo.com', 'time' => 'Time A', 'papel' => 'Analista'])
+            ->assertSessionHasErrors('email');
 
         $this->assertSame(2, Pessoa::count()); // só o admin do teste e o Fulano
     }
@@ -198,7 +193,7 @@ class CrudTest extends TestCase
 
     public function test_solicitacao_de_adicao_fica_pendente_ate_ser_aprovada(): void
     {
-        $dados = ['nome' => 'Nova Pessoa', 'email' => 'nova@exemplo.com', 'senha' => 'senha1234', 'time' => 'Time C', 'papel' => 'Analista'];
+        $dados = ['nome' => 'Nova Pessoa', 'email' => 'nova@exemplo.com', 'time' => 'Time C', 'papel' => 'Analista'];
 
         // Mesmo pedindo admin, quem entra por solicitação nunca vira administrador.
         $this->post('/pessoas', $dados + ['solicitacao' => '1', 'admin' => '1'])->assertRedirect('/pessoas');
@@ -222,7 +217,7 @@ class CrudTest extends TestCase
 
     public function test_recusar_solicitacao_apaga_o_registro(): void
     {
-        $this->post('/pessoas', ['nome' => 'Recusada', 'email' => 'r@exemplo.com', 'senha' => 'senha1234', 'time' => 'T', 'papel' => 'Analista', 'solicitacao' => '1']);
+        $this->post('/pessoas', ['nome' => 'Recusada', 'email' => 'r@exemplo.com', 'time' => 'T', 'papel' => 'Analista', 'solicitacao' => '1']);
         $pessoa = $this->porEmail('r@exemplo.com');
 
         $this->followingRedirects()->delete("/pessoas/{$pessoa->id}")->assertSee('Solicitação recusada.');
@@ -240,7 +235,7 @@ class CrudTest extends TestCase
 
         // O papel novo vale para pessoas; um papel que não existe, não.
         $this->get('/pessoas')->assertSee('Estagiário');
-        $dados = ['nome' => 'Ana', 'email' => 'ana@exemplo.com', 'senha' => 'senha1234', 'time' => 'Time A'];
+        $dados = ['nome' => 'Ana', 'email' => 'ana@exemplo.com', 'time' => 'Time A'];
         $this->post('/pessoas', $dados + ['papel' => 'Inventado'])->assertSessionHasErrors('papel');
         $this->post('/pessoas', $dados + ['papel' => 'Estagiário'])->assertSessionHasNoErrors();
         $ana = $this->porEmail('ana@exemplo.com');

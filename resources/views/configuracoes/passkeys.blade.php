@@ -39,7 +39,7 @@
             <td class="fraco">{{ $passkey->last_used_at?->format('d/m/Y H:i') ?? 'nunca' }}</td>
             <td>
               <form class="em-linha" method="post" action="{{ route('passkey.destroy', $passkey) }}"
-                    data-confirmar="Excluir a passkey {{ $passkey->name }}? Não será mais possível entrar com ela."
+                    data-confirmar="Excluir a passkey {{ $passkey->name }}? Não será mais possível entrar com ela.{{ $passkeys->count() === 1 ? ' É a sua única passkey: sem ela, você só volta a entrar com um novo link de acesso gerado por um administrador.' : '' }}"
                     data-confirmar-acao="Excluir">
                 @csrf
                 @method('DELETE')
@@ -55,8 +55,8 @@
   </div>
 
   <p class="rodape">
-    Uma passkey deixa você entrar sem senha, usando a digital, o rosto ou o PIN do próprio aparelho.
-    Ela vale só para você e só neste endereço do sistema; a senha continua funcionando.
+    A passkey é o único jeito de entrar: a digital, o rosto ou o PIN do próprio aparelho.
+    Cadastre uma em cada aparelho que você usa, para não ficar de fora se perder um deles.
   </p>
 @endsection
 

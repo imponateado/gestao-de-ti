@@ -1,6 +1,20 @@
 @extends('layouts.app')
 
 @section('conteudo')
+  @if (session('convite'))
+    {{-- Link de acesso recém-gerado: só aparece agora, porque o banco guarda apenas o hash dele. --}}
+    <div class="convite" role="status">
+      <p>
+        Link de acesso de <strong>{{ session('convite')['nome'] }}</strong>. Envie para a pessoa: com ele, ela cadastra a passkey
+        e entra. Vale {{ \App\Models\Pessoa::HORAS_DO_CONVITE }} horas, funciona uma vez só e não será mostrado de novo.
+      </p>
+      <div class="convite-linha">
+        <input class="campo-solto" readonly value="{{ session('convite')['url'] }}" aria-label="Link de acesso" data-copiar-origem>
+        <button class="botao" type="button" data-copiar>Copiar</button>
+      </div>
+    </div>
+  @endif
+
   <div class="barra">
     <h2>Pessoas</h2>
     <div class="barra-acoes">
@@ -23,6 +37,7 @@
           <th>Time</th>
           <th>Papel</th>
           <th>Tarefas</th>
+          <th>Passkeys</th>
           @can('administrar') <th>Ações</th> @endcan
         </tr>
       </thead>
@@ -38,6 +53,7 @@
               @if ($pessoa->admin) <span class="status andamento">Admin</span> @endif
             </td>
             <td>{{ $pessoa->tarefas_count }}</td>
+            <td @class(['fraco' => ! $pessoa->passkeys_count])>{{ $pessoa->passkeys_count ?: 'nenhuma' }}</td>
             @can('administrar')
               <td>
                 <button class="botao" type="button" data-editar="{{ json_encode([
@@ -48,6 +64,10 @@
                   'papel' => $pessoa->papel,
                   'admin' => $pessoa->admin ? '1' : '0',
                 ]) }}">Editar</button>
+                <form class="em-linha" method="post" action="{{ route('pessoas.convite', $pessoa) }}">
+                  @csrf
+                  <button class="botao" type="submit" title="Gera um link para a pessoa cadastrar uma passkey">Link de acesso</button>
+                </form>
                 @unless ($pessoa->is(auth()->user()))
                   <form class="em-linha" method="post" action="{{ route('pessoas.destroy', $pessoa) }}"
                         data-confirmar="Excluir {{ $pessoa->nome }}?{{ $pessoa->tarefas_count ? ' As tarefas dessa pessoa ficam sem responsável.' : '' }}"
@@ -61,7 +81,7 @@
             @endcan
           </tr>
         @empty
-          <tr><td class="vazio" colspan="7">Nenhuma pessoa</td></tr>
+          <tr><td class="vazio" colspan="8">Nenhuma pessoa</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -84,6 +104,7 @@
           <th>Time</th>
           <th>Papel</th>
           <th>Solicitada em</th>
+          <th>Passkeys</th>
           @can('administrar') <th>Ações</th> @endcan
         </tr>
       </thead>
@@ -96,6 +117,7 @@
             <td>{{ $solicitacao->time }}</td>
             <td><span class="status pausada">{{ $solicitacao->papel }}</span></td>
             <td class="fraco">{{ $solicitacao->created_at->format('d/m/Y H:i') }}</td>
+            <td @class(['fraco' => ! $solicitacao->passkeys_count])>{{ $solicitacao->passkeys_count ?: 'nenhuma' }}</td>
             @can('administrar')
               <td>
                 <form class="em-linha" method="post" action="{{ route('pessoas.aprovar', $solicitacao) }}">
@@ -113,7 +135,7 @@
             @endcan
           </tr>
         @empty
-          <tr><td class="vazio" colspan="7">Nenhuma solicitação pendente</td></tr>
+          <tr><td class="vazio" colspan="8">Nenhuma solicitação pendente</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -131,7 +153,7 @@
           data-titulo-editar="Editar pessoa"
           data-titulo-solicitacao="Solicitar adição de pessoa"
           data-padrao="{{ json_encode(['papel' => $papeis->first()?->nome ?? '', 'admin' => '0']) }}"
-          @if ($errors->any()) data-reabrir="{{ json_encode(collect(old())->except(['_token', '_method', 'senha'])) }}" @endif>
+          @if ($errors->any()) data-reabrir="{{ json_encode(collect(old())->except(['_token', '_method'])) }}" @endif>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
     <form method="post">
       @csrf
@@ -161,9 +183,6 @@
               <option>{{ $papel->nome }}</option>
             @endforeach
           </select>
-        </label>
-        <label>Senha (mínimo de 8 caracteres; ao editar, em branco mantém a atual)
-          <input name="senha" type="password" minlength="8" autocomplete="new-password" data-obrigatorio-ao-criar>
         </label>
         @can('administrar')
           {{-- Não aparece em solicitações: quem é solicitado nunca entra como administrador. --}}

@@ -32,8 +32,6 @@ if (modal) {
     modal.querySelector('h2').textContent = titulo || (id ? modal.dataset.tituloEditar : modal.dataset.tituloNovo);
     if (erros) erros.hidden = !manterErros;
 
-    // Campos obrigatórios só na criação (a senha, que na edição pode ficar em branco).
-    for (const campo of form.querySelectorAll('[data-obrigatorio-ao-criar]')) campo.required = !id;
     // Blocos que somem quando outro campo está preenchido (ex.: "Administrador" numa solicitação).
     for (const bloco of form.querySelectorAll('[data-so-sem]')) {
       bloco.hidden = !!form.elements[bloco.dataset.soSem]?.value;
@@ -102,3 +100,18 @@ if (confirmacao) {
 
   confirmacao.addEventListener('close', () => { pendente = null; });
 }
+
+// Botão "Copiar": copia o valor do campo vizinho (o link de acesso recém-gerado).
+document.addEventListener('click', async (evento) => {
+  const botao = evento.target.closest('[data-copiar]');
+  if (!botao) return;
+
+  const origem = botao.parentElement.querySelector('[data-copiar-origem]');
+  origem.select();
+  try {
+    await navigator.clipboard.writeText(origem.value);
+    botao.textContent = 'Copiado';
+  } catch {
+    botao.textContent = 'Selecione e copie'; // sem permissão de área de transferência: o texto já está selecionado
+  }
+});

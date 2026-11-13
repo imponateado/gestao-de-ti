@@ -13,7 +13,6 @@ return [
     'min' => [
         'string' => 'O campo :attribute deve ter pelo menos :min caracteres.',
     ],
-    'confirmed' => 'A confirmação do campo :attribute não confere.',
     'boolean' => 'O campo :attribute deve ser sim ou não.',
     'max' => [
         'string' => 'O campo :attribute não pode ter mais de :max caracteres.',
@@ -39,7 +38,6 @@ return [
         'texto' => 'mensagem',
         'autor_id' => 'autor',
         'arquivo' => 'arquivo',
-        'senha' => 'senha',
         'admin' => 'administrador',
         'paleta' => 'paleta',
     ],

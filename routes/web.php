@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AparenciaController;
 use App\Http\Controllers\AutenticacaoController;
+use App\Http\Controllers\ConviteController;
 use App\Http\Controllers\ImportacaoController;
 use App\Http\Controllers\MensagemController;
 use App\Http\Controllers\PapelController;
@@ -11,13 +12,18 @@ use App\Http\Controllers\TarefaController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-// --- Sem login: entrar e pedir acesso
+// --- Sem login: entrar, pedir acesso e usar um link de acesso
 Route::middleware('guest')->group(function () {
+    // A entrada em si (conferir a passkey) é feita pelas rotas do pacote laravel/passkeys.
     Route::get('entrar', [AutenticacaoController::class, 'formulario'])->name('login');
-    Route::post('entrar', [AutenticacaoController::class, 'entrar'])->middleware('throttle:10,1');
 
     Route::get('pedir-acesso', [PedidoDeAcessoController::class, 'formulario'])->name('pedir-acesso');
     Route::post('pedir-acesso', [PedidoDeAcessoController::class, 'store'])->middleware('throttle:10,1');
+
+    // Link de acesso: cadastrar uma passkey sem estar logado (primeiro acesso ou aparelho perdido).
+    Route::get('acesso/{pessoa}/{codigo}', [ConviteController::class, 'formulario'])->name('convite.formulario');
+    Route::get('acesso/{pessoa}/{codigo}/opcoes', [ConviteController::class, 'opcoes'])->middleware('throttle:10,1')->name('convite.opcoes');
+    Route::post('acesso/{pessoa}/{codigo}', [ConviteController::class, 'store'])->middleware('throttle:10,1')->name('convite.store');
 });
 
 // --- Com login
@@ -55,6 +61,7 @@ Route::middleware('auth')->group(function () {
         Route::put('pessoas/{pessoa}', [PessoaController::class, 'update'])->name('pessoas.update');
         Route::delete('pessoas/{pessoa}', [PessoaController::class, 'destroy'])->name('pessoas.destroy');
         Route::post('pessoas/{pessoa}/aprovar', [PessoaController::class, 'aprovar'])->name('pessoas.aprovar');
+        Route::post('pessoas/{pessoa}/convite', [ConviteController::class, 'gerar'])->name('pessoas.convite');
 
         Route::resource('configuracoes/papeis', PapelController::class)
             ->only(['index', 'store', 'update', 'destroy'])
