@@ -581,6 +581,19 @@ main > .chat-erro { margin-bottom: 12px; }
 /* Barra de filtros, logo abaixo da barra de título: projeto à esquerda, opções em abas à direita. */
 .barra.filtros { align-items: stretch; flex-wrap: wrap; }
 .barra.filtros[hidden] { display: none; }
+/* Busca: ao lado da seleção de coluna; as abas ficam empurradas para a direita. */
+.barra.filtros input[type="search"] {
+  font: inherit;
+  width: 22vw;
+  min-width: 160px;
+  margin-right: auto;
+  color: var(--texto);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  padding: 5px 8px;
+}
+.barra.filtros input[type="search"]:focus { outline: 2px solid var(--texto); outline-offset: 1px; }
+.barra.filtros input[type="search"]::placeholder { color: var(--texto-fraco); }
 .barra.filtros select {
   font: inherit;
   width: 15vw;
@@ -716,7 +729,8 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
 
   /* Filtro: a coluna em cima, na largura toda; os valores numa linha que rola. */
   .barra.filtros { flex-direction: column; gap: 8px; }
-  .barra.filtros select { width: 100%; }
+  .barra.filtros select, .barra.filtros input[type="search"] { width: 100%; }
+  .barra.filtros input[type="search"] { font-size: 16px; min-height: 44px; margin-right: 0; }
   .filtro-abas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .filtro-abas::-webkit-scrollbar { display: none; }
   .filtro-abas button { flex: none; min-height: 44px; padding: 10px 16px; white-space: nowrap; }

@@ -362,7 +362,7 @@ class CrudTest extends TestCase
             ->assertSee('data-valores="Portal"', false)
             ->assertSee('data-valores="Gestor|Admin"', false);
         foreach (['/times', '/projetos', '/papeis', '/configuracoes/passkeys'] as $tela) {
-            $this->get($tela)->assertOk()->assertSee('data-filtros', false);
+            $this->get($tela)->assertOk()->assertSee('data-filtros', false)->assertSee('data-filtro-busca', false);
         }
 
         // Tirar o projeto fica registrado na conversa; excluir o projeto não apaga a tarefa.

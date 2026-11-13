@@ -142,6 +142,19 @@
 
     const colunaAtual = () => colunas.find((c) => c.nome === filtro.coluna);
 
+    // Busca: procura o que foi digitado em todas as colunas da linha (menos "Ações"), sem
+    // diferenciar maiúsculas nem acentos. Cada palavra digitada precisa aparecer em algum lugar.
+    const simples = (texto) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const indiceAcoes = cabecalhos.findIndex((th) => th.textContent.trim() === 'Ações');
+    const textoDaLinha = new Map(linhas.map((linha) => [linha, simples(
+      [...linha.cells].filter((_, i) => i !== indiceAcoes)
+        .map((celula) => `${textoDe(celula)} ${celula.dataset.valores ?? ''}`).join(' '),
+    )]));
+    const busca = barra.querySelector('[data-filtro-busca]');
+    filtro.busca ??= '';
+    const passaNaBusca = (linha) => simples(filtro.busca).split(/\s+/).filter(Boolean)
+      .every((palavra) => textoDaLinha.get(linha).includes(palavra));
+
     // Valores da coluna escolhida, na ordem pedida pelo cabeçalho (data-abas) e depois em ordem alfabética.
     const valoresDaColuna = () => {
       const { th, indice } = colunaAtual();
@@ -161,7 +174,8 @@
       const { indice } = colunaAtual();
       let visiveis = 0;
       for (const linha of linhas) {
-        linha.hidden = filtro.valor !== null && !valoresDe(linha.cells[indice]).includes(filtro.valor);
+        const passaNaAba = filtro.valor === null || valoresDe(linha.cells[indice]).includes(filtro.valor);
+        linha.hidden = !(passaNaAba && passaNaBusca(linha));
         if (!linha.hidden) visiveis++;
       }
       for (const aba of abas.children) {
@@ -184,7 +198,7 @@
       const rodape = tabela.closest('.rolagem')?.nextElementSibling;
       if (rodape?.classList.contains('rodape')) {
         rodape.dataset.total ??= rodape.textContent.trim().replace(/\s+/g, ' ');
-        rodape.textContent = filtro.valor !== null ? `${rodape.dataset.total} · mostrando ${visiveis}` : rodape.dataset.total;
+        rodape.textContent = filtro.valor !== null || filtro.busca.trim() !== '' ? `${rodape.dataset.total} · mostrando ${visiveis}` : rodape.dataset.total;
       }
 
       estado.filtros[numero] = filtro;
@@ -209,7 +223,9 @@
     };
 
     selecao.value = filtro.coluna;
-    selecao.addEventListener('change', () => { filtro = { coluna: selecao.value, valor: null }; montarAbas(); });
+    selecao.addEventListener('change', () => { filtro = { coluna: selecao.value, valor: null, busca: filtro.busca }; montarAbas(); });
+    busca.value = filtro.busca;
+    busca.addEventListener('input', () => { filtro.busca = busca.value; aplicar(); });
     barra.hidden = false;
     montarAbas();
   });
