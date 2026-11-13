@@ -513,3 +513,29 @@ main > .chat-erro { margin-bottom: 12px; }
 .convite p { margin: 0 0 8px; }
 .convite-linha { display: flex; gap: 8px; }
 .convite-linha .campo-solto { flex: 1; min-width: 0; }
+
+/*
+ * Foto de perfil gerada. O desenho (preto e branco) é usado como máscara de luminância:
+ * o que é claro nele sai na cor do texto da paleta, e os traços deixam ver o fundo.
+ */
+.avatar {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border: 1px solid currentColor;
+  vertical-align: -8px;
+  overflow: hidden;
+}
+.avatar::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: currentColor;
+  mask-image: var(--avatar);
+  mask-size: cover;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-mode: luminance;
+}

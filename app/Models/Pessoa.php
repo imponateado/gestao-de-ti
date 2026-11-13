@@ -70,6 +70,18 @@ class Pessoa extends Authenticatable implements PasskeyUser
     }
 
     /** Não há senha: o login é só por passkey. */
+    /**
+     * Foto de perfil: um desenho gerado pelo serviço DiceBear, sempre o mesmo para a mesma pessoa.
+     * A semente é um código derivado do número da pessoa e da chave do app, para que nenhum
+     * dado pessoal (nome, e-mail) saia do sistema.
+     */
+    public function avatarUrl(): string
+    {
+        $semente = substr(hash_hmac('sha256', 'avatar-'.$this->id, (string) config('app.key')), 0, 16);
+
+        return 'https://api.dicebear.com/10.x/notionists/svg?seed='.$semente;
+    }
+
     public function getAuthPassword(): ?string
     {
         return null;

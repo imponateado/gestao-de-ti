@@ -44,6 +44,7 @@ class MensagemController extends Controller
             'autor_id' => $mensagem->autor_id,
             // Quem escreveu: a pessoa cadastrada ou, em e-mail importado, o nome do remetente.
             'autor' => $mensagem->autor?->nome ?? $mensagem->autor_nome,
+            'autor_avatar' => $mensagem->autor?->avatarUrl(),
             'quando' => $mensagem->created_at->format('d/m/Y H:i'),
         ];
     }

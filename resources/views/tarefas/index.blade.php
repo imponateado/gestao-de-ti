@@ -32,7 +32,7 @@
               <span class="status {{ $classeStatus[$tarefa->status] ?? '' }}">{{ $tarefa->status }}</span>
               @if ($tarefa->atrasada()) <span class="status atrasada">Atrasada</span> @endif
             </td>
-            <td @class(['fraco' => ! $tarefa->responsavel])>{{ $tarefa->responsavel?->nome ?? '—' }}</td>
+            <td @class(['fraco' => ! $tarefa->responsavel])><x-avatar :pessoa="$tarefa->responsavel" /> {{ $tarefa->responsavel?->nome ?? '—' }}</td>
             <td class="fraco">{{ $tarefa->abertura->format('d/m/Y') }}</td>
             <td @class(['fraco' => ! $tarefa->atrasada()])>{{ $tarefa->prazo?->format('d/m/Y') ?? '—' }}</td>
             <td>

@@ -45,7 +45,7 @@
         @forelse ($pessoas as $pessoa)
           <tr>
             <td class="fraco">{{ str_pad($pessoa->id, 4, '0', STR_PAD_LEFT) }}</td>
-            <td>{{ $pessoa->nome }}</td>
+            <td><x-avatar :pessoa="$pessoa" /> {{ $pessoa->nome }}</td>
             <td class="fraco">{{ $pessoa->email }}</td>
             <td>{{ $pessoa->time }}</td>
             <td>
@@ -112,7 +112,7 @@
         @forelse ($solicitacoes as $solicitacao)
           <tr>
             <td class="fraco">{{ str_pad($solicitacao->id, 4, '0', STR_PAD_LEFT) }}</td>
-            <td>{{ $solicitacao->nome }}</td>
+            <td><x-avatar :pessoa="$solicitacao" /> {{ $solicitacao->nome }}</td>
             <td class="fraco">{{ $solicitacao->email }}</td>
             <td>{{ $solicitacao->time }}</td>
             <td><span class="status pausada">{{ $solicitacao->papel }}</span></td>

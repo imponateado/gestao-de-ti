@@ -46,7 +46,14 @@
         if (mensagem.autor_id != null && String(mensagem.autor_id) === usuarioId) li.classList.add('minha');
         const meta = document.createElement('span');
         meta.className = 'meta';
-        meta.textContent = `${mensagem.autor ?? 'Pessoa removida'} · ${mensagem.quando}`;
+        if (mensagem.autor_avatar) {
+          const avatar = document.createElement('span');
+          avatar.className = 'avatar';
+          avatar.style.setProperty('--avatar', `url("${mensagem.autor_avatar}")`);
+          avatar.setAttribute('aria-hidden', 'true');
+          meta.append(avatar, ' ');
+        }
+        meta.append(`${mensagem.autor ?? 'Pessoa removida'} · ${mensagem.quando}`);
         li.append(meta, mensagem.texto);
       }
       lista.append(li);

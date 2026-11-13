@@ -15,6 +15,7 @@
   @auth
     <form class="usuario" method="post" action="{{ route('sair') }}">
       @csrf
+      <x-avatar :pessoa="auth()->user()" />
       <span>{{ auth()->user()->nome }}@if (auth()->user()->admin) · admin @endif</span>
       <button class="botao" type="submit">Sair</button>
     </form>
