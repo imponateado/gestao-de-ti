@@ -94,7 +94,7 @@ class Pessoa extends Authenticatable implements PasskeyUser
     {
         $semente = substr(hash_hmac('sha256', 'avatar-'.$this->id, (string) config('app.key')), 0, 16);
 
-        return 'https://api.dicebear.com/10.x/notionists/svg?seed='.$semente;
+        return 'https://api.dicebear.com/10.x/notionists/svg?backgroundColor=ececed&inkColor=3b3d42&paperColor=fafafa&seed='.$semente;
     }
 
     /**
