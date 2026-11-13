@@ -16,7 +16,22 @@
     <div class="campos">
       <label>Nome <input name="nome" value="{{ old('nome') }}" required maxlength="120" autofocus autocomplete="name"></label>
       <label>E-mail <input name="email" type="email" value="{{ old('email') }}" required maxlength="255" autocomplete="email"></label>
-      <label>Time <input name="time" value="{{ old('time') }}" required maxlength="60" autocomplete="off"></label>
+      @if ($times->isNotEmpty())
+        <fieldset class="opcoes">
+          <legend>Times</legend>
+          @foreach ($times as $time)
+            <label class="em-linha-campo"><input type="checkbox" name="times[]" value="{{ $time->id }}" @checked(in_array($time->id, old('times', [])))> {{ $time->nome }}</label>
+          @endforeach
+        </fieldset>
+      @endif
+      @if ($projetos->isNotEmpty())
+        <fieldset class="opcoes">
+          <legend>Projetos</legend>
+          @foreach ($projetos as $projeto)
+            <label class="em-linha-campo"><input type="checkbox" name="projetos[]" value="{{ $projeto->id }}" @checked(in_array($projeto->id, old('projetos', [])))> {{ $projeto->nome }}</label>
+          @endforeach
+        </fieldset>
+      @endif
       <label>Papel
         <select name="papel" required>
           @foreach ($papeis as $papel)

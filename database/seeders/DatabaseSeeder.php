@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Pessoa;
 use App\Models\Tarefa;
+use App\Models\Time;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -18,9 +19,15 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $fulano = Pessoa::create(['nome' => 'Fulano de Tal', 'email' => 'fulano@exemplo.com', 'time' => 'Time A', 'papel' => 'Gestor', 'admin' => true]);
-        $ciclano = Pessoa::create(['nome' => 'Ciclano da Silva', 'email' => 'ciclano@exemplo.com', 'time' => 'Time A', 'papel' => 'Analista']);
-        $beltrano = Pessoa::create(['nome' => 'Beltrano de Souza', 'email' => 'beltrano@exemplo.com', 'time' => 'Time B', 'papel' => 'Analista']);
+        $fulano = Pessoa::create(['nome' => 'Fulano de Tal', 'email' => 'fulano@exemplo.com', 'papel' => 'Gestor', 'admin' => true]);
+        $ciclano = Pessoa::create(['nome' => 'Ciclano da Silva', 'email' => 'ciclano@exemplo.com', 'papel' => 'Analista']);
+        $beltrano = Pessoa::create(['nome' => 'Beltrano de Souza', 'email' => 'beltrano@exemplo.com', 'papel' => 'Analista']);
+
+        $timeA = Time::create(['nome' => 'Time A']);
+        $timeB = Time::create(['nome' => 'Time B']);
+        $fulano->times()->sync([$timeA->id, $timeB->id]);
+        $ciclano->times()->sync([$timeA->id]);
+        $beltrano->times()->sync([$timeB->id]);
 
         $um = Tarefa::create(['titulo' => 'Título da tarefa placeholder um', 'status' => 'Aberta', 'responsavel_id' => $fulano->id, 'abertura' => '2026-11-10', 'prazo' => '2026-11-11']);
         $dois = Tarefa::create(['titulo' => 'Título da tarefa placeholder dois', 'status' => 'Em andamento', 'responsavel_id' => $ciclano->id, 'abertura' => '2026-11-11', 'prazo' => '2026-12-31']);

@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Papel;
 use App\Models\Pessoa;
+use App\Models\Projeto;
+use App\Models\Time;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -20,9 +23,11 @@ class PessoaController extends Controller
     public function index(): View
     {
         return view('pessoas.index', [
-            'pessoas' => Pessoa::emOrdemAlfabetica(Pessoa::withCount(['tarefas', 'passkeys'])->where('situacao', Pessoa::ATIVA)),
-            'solicitacoes' => Pessoa::emOrdemAlfabetica(Pessoa::withCount('passkeys')->where('situacao', Pessoa::PENDENTE)),
+            'pessoas' => Pessoa::emOrdemAlfabetica(Pessoa::with(['times', 'projetos'])->withCount(['tarefas', 'passkeys'])->where('situacao', Pessoa::ATIVA)),
+            'solicitacoes' => Pessoa::emOrdemAlfabetica(Pessoa::with(['times', 'projetos'])->withCount('passkeys')->where('situacao', Pessoa::PENDENTE)),
             'papeis' => Papel::emOrdemAlfabetica(),
+            'times' => Time::emOrdemAlfabetica(),
+            'projetos' => Projeto::emOrdemAlfabetica(),
         ]);
     }
 
@@ -33,15 +38,21 @@ class PessoaController extends Controller
         $solicitacao = $request->boolean('solicitacao') || ! $ehAdmin;
 
         $dados = $this->validar($request, podeDefinirAdmin: $ehAdmin && ! $solicitacao);
+        $times = Arr::pull($dados, 'times') ?? [];
+        $projetos = Arr::pull($dados, 'projetos') ?? [];
 
         if ($solicitacao) {
-            Pessoa::create($dados + ['situacao' => Pessoa::PENDENTE, 'admin' => false]);
+            $pessoa = Pessoa::create($dados + ['situacao' => Pessoa::PENDENTE, 'admin' => false]);
+            $pessoa->times()->sync($times);
+            $pessoa->projetos()->sync($projetos);
 
             return redirect()->route('pessoas.index')
                 ->with('aviso', 'Solicitação registrada. Ela aguarda a aprovação de um administrador.');
         }
 
         $pessoa = Pessoa::create($dados);
+        $pessoa->times()->sync($times);
+        $pessoa->projetos()->sync($projetos);
 
         // Sem senha, a pessoa nova entra pelo link de acesso, onde cadastra a passkey dela.
         return redirect()->route('pessoas.index')
@@ -59,6 +70,8 @@ class PessoaController extends Controller
             ]);
         }
 
+        $pessoa->times()->sync(Arr::pull($dados, 'times') ?? []);
+        $pessoa->projetos()->sync(Arr::pull($dados, 'projetos') ?? []);
         $pessoa->update($dados);
 
         return redirect()->route('pessoas.index')->with('aviso', 'Pessoa atualizada.');
@@ -99,7 +112,10 @@ class PessoaController extends Controller
         $dados = $request->validate([
             'nome' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', Rule::unique('pessoas', 'email')->ignore($pessoa)],
-            'time' => ['required', 'string', 'max:60'],
+            'times' => ['nullable', 'array'],
+            'times.*' => ['integer', 'distinct', Rule::exists('times', 'id')],
+            'projetos' => ['nullable', 'array'],
+            'projetos.*' => ['integer', 'distinct', Rule::exists('projetos', 'id')],
             'papel' => ['required', 'string', Rule::exists('papeis', 'nome')],
             'admin' => ['nullable', 'boolean'],
         ]);

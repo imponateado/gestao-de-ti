@@ -13,7 +13,6 @@ abstract class TestCase extends BaseTestCase
         $pessoa = Pessoa::create($dados + [
             'nome' => 'Admin de Teste',
             'email' => 'admin@teste.com',
-            'time' => 'Testes',
             'papel' => 'Gestor',
             'admin' => true,
         ]);

@@ -21,6 +21,14 @@ if (modal) {
       if (!oculto.name.startsWith('_')) oculto.value = '';
     }
     for (const [nome, valor] of Object.entries(registro)) {
+      // Lista de valores: marca as caixas de seleção de mesmo nome (ex.: os times da pessoa).
+      if (Array.isArray(valor)) {
+        const marcados = valor.map(String);
+        for (const caixa of form.querySelectorAll(`input[type="checkbox"][name="${nome}[]"]`)) {
+          caixa.checked = marcados.includes(caixa.value);
+        }
+        continue;
+      }
       const campo = form.elements[nome];
       if (campo && !nome.startsWith('_')) campo.value = valor ?? '';
     }

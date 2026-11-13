@@ -514,6 +514,23 @@ main > .chat-erro { margin-bottom: 12px; }
 .convite-linha { display: flex; gap: 8px; }
 .convite-linha .campo-solto { flex: 1; min-width: 0; }
 
+/* Grupo de caixas de seleção dentro de um formulário (os times de uma pessoa). */
+.campos fieldset.opcoes {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 13px;
+}
+.campos fieldset.opcoes legend {
+  padding: 0 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--texto-fraco);
+}
+
 /*
  * Foto de perfil gerada. O desenho (preto e branco) é usado como máscara de luminância:
  * o que é claro nele sai na cor do texto da paleta, e os traços deixam ver o fundo.

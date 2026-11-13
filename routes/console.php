@@ -32,7 +32,6 @@ Artisan::command('gsti:admin {email? : E-mail de quem será administrador} {--no
         $pessoa = Pessoa::create([
             'nome' => $nome,
             'email' => $email,
-            'time' => 'Administração',
             'papel' => Papel::emOrdemAlfabetica()->first()?->nome ?? 'Administrador',
             'situacao' => Pessoa::ATIVA,
             'admin' => true,

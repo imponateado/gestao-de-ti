@@ -34,7 +34,8 @@
           <th>#</th>
           <th>Nome</th>
           <th>E-mail</th>
-          <th>Time</th>
+          <th>Times</th>
+          <th>Projetos</th>
           <th>Papel</th>
           <th>Tarefas</th>
           <th>Passkeys</th>
@@ -47,7 +48,8 @@
             <td class="fraco">{{ str_pad($pessoa->id, 4, '0', STR_PAD_LEFT) }}</td>
             <td><x-avatar :pessoa="$pessoa" /> {{ $pessoa->nome }}</td>
             <td class="fraco">{{ $pessoa->email }}</td>
-            <td>{{ $pessoa->time }}</td>
+            <td @class(['fraco' => $pessoa->times->isEmpty()])>{{ $pessoa->times->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
+            <td @class(['fraco' => $pessoa->projetos->isEmpty()])>{{ $pessoa->projetos->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
             <td>
               <span class="status">{{ $pessoa->papel }}</span>
               @if ($pessoa->admin) <span class="status andamento">Admin</span> @endif
@@ -60,7 +62,8 @@
                   'id' => $pessoa->id,
                   'nome' => $pessoa->nome,
                   'email' => $pessoa->email,
-                  'time' => $pessoa->time,
+                  'times' => $pessoa->times->pluck('id'),
+                  'projetos' => $pessoa->projetos->pluck('id'),
                   'papel' => $pessoa->papel,
                   'admin' => $pessoa->admin ? '1' : '0',
                 ]) }}">Editar</button>
@@ -81,7 +84,7 @@
             @endcan
           </tr>
         @empty
-          <tr><td class="vazio" colspan="8">Nenhuma pessoa</td></tr>
+          <tr><td class="vazio" colspan="9">Nenhuma pessoa</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -101,7 +104,8 @@
           <th>#</th>
           <th>Nome</th>
           <th>E-mail</th>
-          <th>Time</th>
+          <th>Times</th>
+          <th>Projetos</th>
           <th>Papel</th>
           <th>Solicitada em</th>
           <th>Passkeys</th>
@@ -114,7 +118,8 @@
             <td class="fraco">{{ str_pad($solicitacao->id, 4, '0', STR_PAD_LEFT) }}</td>
             <td><x-avatar :pessoa="$solicitacao" /> {{ $solicitacao->nome }}</td>
             <td class="fraco">{{ $solicitacao->email }}</td>
-            <td>{{ $solicitacao->time }}</td>
+            <td @class(['fraco' => $solicitacao->times->isEmpty()])>{{ $solicitacao->times->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
+            <td @class(['fraco' => $solicitacao->projetos->isEmpty()])>{{ $solicitacao->projetos->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
             <td><span class="status pausada">{{ $solicitacao->papel }}</span></td>
             <td class="fraco">{{ $solicitacao->created_at->format('d/m/Y H:i') }}</td>
             <td @class(['fraco' => ! $solicitacao->passkeys_count])>{{ $solicitacao->passkeys_count ?: 'nenhuma' }}</td>
@@ -135,7 +140,7 @@
             @endcan
           </tr>
         @empty
-          <tr><td class="vazio" colspan="8">Nenhuma solicitação pendente</td></tr>
+          <tr><td class="vazio" colspan="9">Nenhuma solicitação pendente</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -152,7 +157,7 @@
           data-titulo-novo="Nova pessoa"
           data-titulo-editar="Editar pessoa"
           data-titulo-solicitacao="Solicitar adição de pessoa"
-          data-padrao="{{ json_encode(['papel' => $papeis->first()?->nome ?? '', 'admin' => '0']) }}"
+          data-padrao="{{ json_encode(['times' => [], 'projetos' => [], 'papel' => $papeis->first()?->nome ?? '', 'admin' => '0']) }}"
           @if ($errors->any()) data-reabrir="{{ json_encode(collect(old())->except(['_token', '_method'])) }}" @endif>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
     <form method="post">
@@ -175,7 +180,24 @@
         <label># <input name="numero" disabled></label>
         <label>Nome <input name="nome" required maxlength="120" autocomplete="off"></label>
         <label>E-mail <input name="email" type="email" required maxlength="255" autocomplete="off"></label>
-        <label>Time <input name="time" required maxlength="60" autocomplete="off"></label>
+        <fieldset class="opcoes">
+          {{-- Cadastrados na aba Times; a pessoa pode estar em nenhum, um ou vários --}}
+          <legend>Times</legend>
+          @forelse ($times as $time)
+            <label class="em-linha-campo"><input type="checkbox" name="times[]" value="{{ $time->id }}"> {{ $time->nome }}</label>
+          @empty
+            <span class="fraco">Nenhum time cadastrado ainda.</span>
+          @endforelse
+        </fieldset>
+        <fieldset class="opcoes">
+          {{-- Cadastrados na aba Projetos; a pessoa pode estar em nenhum, um ou vários --}}
+          <legend>Projetos</legend>
+          @forelse ($projetos as $projeto)
+            <label class="em-linha-campo"><input type="checkbox" name="projetos[]" value="{{ $projeto->id }}"> {{ $projeto->nome }}</label>
+          @empty
+            <span class="fraco">Nenhum projeto cadastrado ainda.</span>
+          @endforelse
+        </fieldset>
         <label>Papel
           <select name="papel">
             {{-- Cadastrados em Configurações → Papel --}}

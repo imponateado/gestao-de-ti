@@ -10,6 +10,9 @@ Visual propositalmente quadrado e monocromático, sem framework de CSS e sem bui
 - **Tarefas**: título, status (Aberta, Em andamento, Pausada, Concluída), responsável, data de abertura (definida na criação e nunca editável) e prazo opcional. Passado o prazo sem concluir, a tarefa ganha a etiqueta "Atrasada".
 - **Interagir**: cada tarefa tem uma conversa, assinada por quem está logado. Alterações de título, status e responsável entram nela como registros automáticos.
 - **Pessoas**: os usuários do sistema. Qualquer um pode solicitar a adição de alguém; só administradores criam direto, editam, excluem, aprovam e recusam.
+- **Fotos de perfil**: desenhos gerados pelo serviço [DiceBear](https://www.dicebear.com/), sempre o mesmo para a mesma pessoa. O navegador busca a imagem direto de lá; o que vai na URL é um código derivado do número da pessoa, nunca nome ou e-mail.
+- **Times**: cadastro simples de times. Uma pessoa pode estar em nenhum, um ou vários; todos veem a lista, só administradores alteram.
+- **Projetos**: igual aos times, mas separado: um cadastro de projetos, e cada pessoa pode estar em nenhum, um ou vários.
 - **Configurações**: papéis (só administradores), aparência (paleta de cores de cada pessoa) e passkeys de cada pessoa.
 - **Importar de e-mail**: em "Nova tarefa", um arquivo `.eml` é lido e enviado a uma LLM (Claude), que sugere o preenchimento da tarefa e da conversa. Nada é gravado antes de você revisar e salvar.
 
@@ -36,9 +39,6 @@ php artisan gsti:admin fulano@exemplo.com
 
 O comando mostra um link de acesso. Abra-o no navegador e cadastre a passkey. É também a saída de emergência se o único administrador perder o aparelho.
 
-### Importação por IA
-
-Opcional. Defina no `.env`:
 ### Acesso por túnel ou outro endereço
 
 A passkey pertence ao endereço em que foi cadastrada. Para o sistema atender também por outro endereço além do `APP_URL` (um túnel da Cloudflare, por exemplo), liste-o no `.env`:
@@ -49,6 +49,9 @@ PASSKEYS_ENDERECOS_EXTRAS=https://*.trycloudflare.com
 
 Cada endereço tem as suas passkeys: a cadastrada em `localhost` não vale no túnel, e vice-versa. O túnel precisa rodar na mesma máquina do servidor.
 
+### Importação por IA
+
+Opcional. Defina no `.env`:
 
 ```
 ANTHROPIC_API_KEY=sua-chave
@@ -65,7 +68,7 @@ php artisan test
 
 ## Onde está cada coisa
 
-- `app/Http/Controllers` e `app/Models`: login, tarefas, pessoas, mensagens, papéis, aparência e importação.
+- `app/Http/Controllers` e `app/Models`: login, tarefas, pessoas, times, projetos, mensagens, papéis, aparência e importação.
 - `routes/web.php`: o que exige login e o que é só de administradores.
 - `app/Services`: leitura do `.eml` (`LeitorDeEml`) e chamada à LLM (`SugestorDeTarefa`).
 - `resources/views`: telas em Blade.

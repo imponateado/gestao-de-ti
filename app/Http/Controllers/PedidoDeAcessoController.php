@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Papel;
 use App\Models\Pessoa;
+use App\Models\Projeto;
+use App\Models\Time;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -18,7 +21,7 @@ class PedidoDeAcessoController extends Controller
 {
     public function formulario(): View
     {
-        return view('auth.pedir-acesso', ['papeis' => Papel::emOrdemAlfabetica()]);
+        return view('auth.pedir-acesso', ['papeis' => Papel::emOrdemAlfabetica(), 'times' => Time::emOrdemAlfabetica(), 'projetos' => Projeto::emOrdemAlfabetica()]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -26,11 +29,18 @@ class PedidoDeAcessoController extends Controller
         $dados = $request->validate([
             'nome' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', Rule::unique('pessoas', 'email')],
-            'time' => ['required', 'string', 'max:60'],
+            'times' => ['nullable', 'array'],
+            'times.*' => ['integer', 'distinct', Rule::exists('times', 'id')],
+            'projetos' => ['nullable', 'array'],
+            'projetos.*' => ['integer', 'distinct', Rule::exists('projetos', 'id')],
             'papel' => ['required', 'string', Rule::exists('papeis', 'nome')],
         ]);
 
+        $times = Arr::pull($dados, 'times') ?? [];
+        $projetos = Arr::pull($dados, 'projetos') ?? [];
         $pessoa = Pessoa::create($dados + ['situacao' => Pessoa::PENDENTE, 'admin' => false]);
+        $pessoa->times()->sync($times);
+        $pessoa->projetos()->sync($projetos);
 
         return redirect($pessoa->gerarConvite())
             ->with('aviso', 'Pedido enviado. Agora cadastre a passkey que você vai usar para entrar.');

@@ -26,6 +26,8 @@
   <nav>
     <a href="{{ route('tarefas.index') }}" @if (request()->routeIs('tarefas.*')) aria-current="page" @endif>Tarefas</a>
     <a href="{{ route('pessoas.index') }}" @if (request()->routeIs('pessoas.*')) aria-current="page" @endif>Pessoas</a>
+    <a href="{{ route('times.index') }}" @if (request()->routeIs('times.*')) aria-current="page" @endif>Times</a>
+    <a href="{{ route('projetos.index') }}" @if (request()->routeIs('projetos.*')) aria-current="page" @endif>Projetos</a>
     <a href="{{ route('configuracoes') }}" @if (request()->routeIs('configuracoes*')) aria-current="page" @endif>Configurações</a>
   </nav>
 @endauth

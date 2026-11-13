@@ -8,7 +8,9 @@ use App\Http\Controllers\MensagemController;
 use App\Http\Controllers\PapelController;
 use App\Http\Controllers\PedidoDeAcessoController;
 use App\Http\Controllers\PessoaController;
+use App\Http\Controllers\ProjetoController;
 use App\Http\Controllers\TarefaController;
+use App\Http\Controllers\TimeController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -44,6 +46,10 @@ Route::middleware('auth')->group(function () {
     Route::get('pessoas', [PessoaController::class, 'index'])->name('pessoas.index');
     Route::post('pessoas', [PessoaController::class, 'store'])->name('pessoas.store');
 
+    // Ver times e projetos: todos. Adicionar, editar e excluir: só administradores (mais abaixo).
+    Route::get('times', [TimeController::class, 'index'])->name('times.index');
+    Route::get('projetos', [ProjetoController::class, 'index'])->name('projetos.index');
+
     // Configurações: Aparência é de cada pessoa; Papel é só de administradores.
     Route::get('configuracoes', fn (Request $request) => redirect()->route(
         $request->user()->admin ? 'configuracoes.papeis.index' : 'configuracoes.aparencia.edit'
@@ -62,6 +68,14 @@ Route::middleware('auth')->group(function () {
         Route::delete('pessoas/{pessoa}', [PessoaController::class, 'destroy'])->name('pessoas.destroy');
         Route::post('pessoas/{pessoa}/aprovar', [PessoaController::class, 'aprovar'])->name('pessoas.aprovar');
         Route::post('pessoas/{pessoa}/convite', [ConviteController::class, 'gerar'])->name('pessoas.convite');
+
+        Route::resource('times', TimeController::class)
+            ->only(['store', 'update', 'destroy'])
+            ->parameters(['times' => 'time']);
+
+        Route::resource('projetos', ProjetoController::class)
+            ->only(['store', 'update', 'destroy'])
+            ->parameters(['projetos' => 'projeto']);
 
         Route::resource('configuracoes/papeis', PapelController::class)
             ->only(['index', 'store', 'update', 'destroy'])

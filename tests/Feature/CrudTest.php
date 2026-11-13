@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Mensagem;
 use App\Models\Papel;
 use App\Models\Pessoa;
+use App\Models\Projeto;
 use App\Models\Tarefa;
+use App\Models\Time;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -23,7 +25,7 @@ class CrudTest extends TestCase
 
     private function pessoa(array $dados = []): Pessoa
     {
-        return Pessoa::create($dados + ['nome' => 'Fulano', 'email' => 'fulano@exemplo.com', 'time' => 'Time A', 'papel' => 'Gestor']);
+        return Pessoa::create($dados + ['nome' => 'Fulano', 'email' => 'fulano@exemplo.com', 'papel' => 'Gestor']);
     }
 
     private function porEmail(string $email): Pessoa
@@ -143,13 +145,13 @@ class CrudTest extends TestCase
 
     public function test_cria_edita_e_exclui_pessoa(): void
     {
-        $this->post('/pessoas', ['nome' => 'Ciclano', 'email' => 'ciclano@exemplo.com', 'time' => 'Time B', 'papel' => 'Analista', 'admin' => '0'])
+        $this->post('/pessoas', ['nome' => 'Ciclano', 'email' => 'ciclano@exemplo.com', 'papel' => 'Analista', 'admin' => '0'])
             ->assertRedirect('/pessoas')->assertSessionHasNoErrors();
         $pessoa = $this->porEmail('ciclano@exemplo.com');
         $this->assertSame(Pessoa::ATIVA, $pessoa->situacao);
         $this->assertFalse($pessoa->admin);
         // Salvar sem trocar o e-mail não esbarra no e-mail único.
-        $this->put("/pessoas/{$pessoa->id}", ['nome' => 'Ciclano da Silva', 'email' => 'ciclano@exemplo.com', 'time' => 'Time B', 'papel' => 'Gestor', 'admin' => '1'])
+        $this->put("/pessoas/{$pessoa->id}", ['nome' => 'Ciclano da Silva', 'email' => 'ciclano@exemplo.com', 'papel' => 'Gestor', 'admin' => '1'])
             ->assertRedirect('/pessoas')->assertSessionHasNoErrors();
         $pessoa->refresh();
         $this->assertSame('Ciclano da Silva', $pessoa->nome);
@@ -163,7 +165,7 @@ class CrudTest extends TestCase
     {
         $this->pessoa();
 
-        $this->post('/pessoas', ['nome' => 'Outro', 'email' => 'fulano@exemplo.com', 'time' => 'Time A', 'papel' => 'Analista'])
+        $this->post('/pessoas', ['nome' => 'Outro', 'email' => 'fulano@exemplo.com', 'papel' => 'Analista'])
             ->assertSessionHasErrors('email');
 
         $this->assertSame(2, Pessoa::count()); // só o admin do teste e o Fulano
@@ -193,7 +195,7 @@ class CrudTest extends TestCase
 
     public function test_solicitacao_de_adicao_fica_pendente_ate_ser_aprovada(): void
     {
-        $dados = ['nome' => 'Nova Pessoa', 'email' => 'nova@exemplo.com', 'time' => 'Time C', 'papel' => 'Analista'];
+        $dados = ['nome' => 'Nova Pessoa', 'email' => 'nova@exemplo.com', 'papel' => 'Analista'];
 
         // Mesmo pedindo admin, quem entra por solicitação nunca vira administrador.
         $this->post('/pessoas', $dados + ['solicitacao' => '1', 'admin' => '1'])->assertRedirect('/pessoas');
@@ -217,7 +219,7 @@ class CrudTest extends TestCase
 
     public function test_recusar_solicitacao_apaga_o_registro(): void
     {
-        $this->post('/pessoas', ['nome' => 'Recusada', 'email' => 'r@exemplo.com', 'time' => 'T', 'papel' => 'Analista', 'solicitacao' => '1']);
+        $this->post('/pessoas', ['nome' => 'Recusada', 'email' => 'r@exemplo.com', 'papel' => 'Analista', 'solicitacao' => '1']);
         $pessoa = $this->porEmail('r@exemplo.com');
 
         $this->followingRedirects()->delete("/pessoas/{$pessoa->id}")->assertSee('Solicitação recusada.');
@@ -235,7 +237,7 @@ class CrudTest extends TestCase
 
         // O papel novo vale para pessoas; um papel que não existe, não.
         $this->get('/pessoas')->assertSee('Estagiário');
-        $dados = ['nome' => 'Ana', 'email' => 'ana@exemplo.com', 'time' => 'Time A'];
+        $dados = ['nome' => 'Ana', 'email' => 'ana@exemplo.com'];
         $this->post('/pessoas', $dados + ['papel' => 'Inventado'])->assertSessionHasErrors('papel');
         $this->post('/pessoas', $dados + ['papel' => 'Estagiário'])->assertSessionHasNoErrors();
         $ana = $this->porEmail('ana@exemplo.com');
@@ -250,6 +252,86 @@ class CrudTest extends TestCase
         $ana->delete();
         $this->delete("/configuracoes/papeis/{$papel->id}")->assertRedirect('/configuracoes/papeis');
         $this->assertNull($papel->fresh());
+    }
+
+    public function test_times_sao_um_crud_e_uma_pessoa_pode_estar_em_varios(): void
+    {
+        $this->get('/times')->assertOk()->assertSee('Nenhum time cadastrado');
+
+        $this->post('/times', ['nome' => ' Suporte '])->assertRedirect('/times');
+        $this->post('/times', ['nome' => 'Infra'])->assertRedirect('/times');
+        $this->post('/times', ['nome' => 'Suporte'])->assertSessionHasErrors('nome');
+        $suporte = Time::where('nome', 'Suporte')->sole();
+        $infra = Time::where('nome', 'Infra')->sole();
+        $this->get('/times')->assertSeeInOrder(['Infra', 'Suporte']);
+
+        // Vários times, nenhum time, e um time que não existe.
+        $dados = ['nome' => 'Ana', 'email' => 'ana@exemplo.com', 'papel' => 'Analista'];
+        $this->post('/pessoas', $dados + ['times' => [999]])->assertSessionHasErrors('times.0');
+        $this->post('/pessoas', $dados + ['times' => [$suporte->id, $infra->id]])->assertSessionHasNoErrors();
+        $ana = $this->porEmail('ana@exemplo.com');
+        $this->assertSame(['Infra', 'Suporte'], $ana->times->pluck('nome')->all());
+        $this->get('/pessoas')->assertSee('Infra, Suporte');
+
+        $this->put("/pessoas/{$ana->id}", $dados + ['times' => [$infra->id]])->assertSessionHasNoErrors();
+        $this->assertSame(['Infra'], $ana->refresh()->times->pluck('nome')->all());
+        $this->put("/pessoas/{$ana->id}", $dados)->assertSessionHasNoErrors();
+        $this->assertCount(0, $ana->refresh()->times);
+
+        // Renomear vale para quem está no time; excluir tira o time das pessoas, sem apagá-las.
+        $ana->times()->sync([$infra->id]);
+        $this->put("/times/{$infra->id}", ['nome' => 'Infraestrutura'])->assertRedirect('/times');
+        $this->assertSame(['Infraestrutura'], $ana->refresh()->times->pluck('nome')->all());
+        $this->delete("/times/{$infra->id}")->assertRedirect('/times');
+        $this->assertNull($infra->fresh());
+        $this->assertCount(0, $ana->refresh()->times);
+
+        // Quem não é administrador vê a lista, mas não mexe nela.
+        $this->entrarComo(['nome' => 'Comum', 'email' => 'comum@teste.com', 'admin' => false]);
+        $this->get('/times')->assertOk()->assertSee('Suporte')->assertDontSee('Adicionar time');
+        $this->post('/times', ['nome' => 'Outro'])->assertForbidden();
+        $this->put("/times/{$suporte->id}", ['nome' => 'Outro'])->assertForbidden();
+        $this->delete("/times/{$suporte->id}")->assertForbidden();
+    }
+
+    public function test_projetos_sao_um_crud_e_uma_pessoa_pode_estar_em_varios(): void
+    {
+        $this->get('/projetos')->assertOk()->assertSee('Nenhum projeto cadastrado');
+
+        $this->post('/projetos', ['nome' => ' Portal '])->assertRedirect('/projetos');
+        $this->post('/projetos', ['nome' => 'Migração'])->assertRedirect('/projetos');
+        $this->post('/projetos', ['nome' => 'Portal'])->assertSessionHasErrors('nome');
+        $portal = Projeto::where('nome', 'Portal')->sole();
+        $migracao = Projeto::where('nome', 'Migração')->sole();
+        $this->get('/projetos')->assertSeeInOrder(['Migração', 'Portal']);
+
+        // Vários projetos, nenhum projeto, e um projeto que não existe.
+        $dados = ['nome' => 'Ana', 'email' => 'ana@exemplo.com', 'papel' => 'Analista'];
+        $this->post('/pessoas', $dados + ['projetos' => [999]])->assertSessionHasErrors('projetos.0');
+        $this->post('/pessoas', $dados + ['projetos' => [$portal->id, $migracao->id]])->assertSessionHasNoErrors();
+        $ana = $this->porEmail('ana@exemplo.com');
+        $this->assertSame(['Migração', 'Portal'], $ana->projetos->pluck('nome')->all());
+        $this->get('/pessoas')->assertSee('Migração, Portal');
+
+        $this->put("/pessoas/{$ana->id}", $dados + ['projetos' => [$migracao->id]])->assertSessionHasNoErrors();
+        $this->assertSame(['Migração'], $ana->refresh()->projetos->pluck('nome')->all());
+        $this->put("/pessoas/{$ana->id}", $dados)->assertSessionHasNoErrors();
+        $this->assertCount(0, $ana->refresh()->projetos);
+
+        // Renomear vale para quem está no projeto; excluir tira o projeto das pessoas, sem apagá-las.
+        $ana->projetos()->sync([$migracao->id]);
+        $this->put("/projetos/{$migracao->id}", ['nome' => 'Migração de dados'])->assertRedirect('/projetos');
+        $this->assertSame(['Migração de dados'], $ana->refresh()->projetos->pluck('nome')->all());
+        $this->delete("/projetos/{$migracao->id}")->assertRedirect('/projetos');
+        $this->assertNull($migracao->fresh());
+        $this->assertCount(0, $ana->refresh()->projetos);
+
+        // Quem não é administrador vê a lista, mas não mexe nela.
+        $this->entrarComo(['nome' => 'Comum', 'email' => 'comum@teste.com', 'admin' => false]);
+        $this->get('/projetos')->assertOk()->assertSee('Portal')->assertDontSee('Adicionar projeto');
+        $this->post('/projetos', ['nome' => 'Outro'])->assertForbidden();
+        $this->put("/projetos/{$portal->id}", ['nome' => 'Outro'])->assertForbidden();
+        $this->delete("/projetos/{$portal->id}")->assertForbidden();
     }
 
     public function test_tarefa_com_prazo_vencido_aparece_como_atrasada(): void

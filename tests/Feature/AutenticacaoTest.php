@@ -34,7 +34,7 @@ class AutenticacaoTest extends TestCase
 
     private function pessoa(array $dados = []): Pessoa
     {
-        return Pessoa::create($dados + ['nome' => 'Fulano', 'email' => 'fulano@exemplo.com', 'time' => 'Time A', 'papel' => 'Analista']);
+        return Pessoa::create($dados + ['nome' => 'Fulano', 'email' => 'fulano@exemplo.com', 'papel' => 'Analista']);
     }
 
     /** Separa /acesso/{pessoa}/{codigo} de uma URL de link de acesso. */
@@ -79,7 +79,7 @@ class AutenticacaoTest extends TestCase
 
     public function test_pedido_de_acesso_cria_pendente_e_leva_ao_cadastro_da_passkey(): void
     {
-        $resposta = $this->post('/pedir-acesso', ['nome' => 'Nova', 'email' => 'nova@exemplo.com', 'time' => 'Time B', 'papel' => 'Analista', 'admin' => '1']);
+        $resposta = $this->post('/pedir-acesso', ['nome' => 'Nova', 'email' => 'nova@exemplo.com', 'papel' => 'Analista', 'admin' => '1']);
 
         $pessoa = Pessoa::sole();
         $this->assertSame(Pessoa::PENDENTE, $pessoa->situacao);
@@ -94,7 +94,7 @@ class AutenticacaoTest extends TestCase
             ->assertJsonPath('options.user.displayName', 'Nova')
             ->assertJsonPath('options.rp.id', 'localhost');
 
-        $this->post('/pedir-acesso', ['nome' => 'Outra', 'email' => 'nova@exemplo.com', 'time' => 'T', 'papel' => 'Analista'])
+        $this->post('/pedir-acesso', ['nome' => 'Outra', 'email' => 'nova@exemplo.com', 'papel' => 'Analista'])
             ->assertSessionHasErrors('email');
     }
 
@@ -145,7 +145,7 @@ class AutenticacaoTest extends TestCase
 
         // Criar direto já mostra o link da pessoa nova.
         $this->followingRedirects()
-            ->post('/pessoas', ['nome' => 'Ciclano', 'email' => 'ciclano@exemplo.com', 'time' => 'T', 'papel' => 'Analista'])
+            ->post('/pessoas', ['nome' => 'Ciclano', 'email' => 'ciclano@exemplo.com', 'papel' => 'Analista'])
             ->assertSee('Link de acesso de')->assertSee('/acesso/'.Pessoa::where('email', 'ciclano@exemplo.com')->sole()->id.'/');
 
         // Aprovar quem não tem passkey também; quem já tem, não precisa.
@@ -177,7 +177,7 @@ class AutenticacaoTest extends TestCase
 
         $this->get('/configuracoes/papeis')->assertForbidden();
         $this->post('/configuracoes/papeis', ['nome' => 'Chefe'])->assertForbidden();
-        $this->put("/pessoas/{$outra->id}", ['nome' => 'Hackeado', 'email' => $outra->email, 'time' => 'T', 'papel' => 'Analista'])->assertForbidden();
+        $this->put("/pessoas/{$outra->id}", ['nome' => 'Hackeado', 'email' => $outra->email, 'papel' => 'Analista'])->assertForbidden();
         $this->delete("/pessoas/{$outra->id}")->assertForbidden();
         $this->post("/pessoas/{$pendente->id}/aprovar")->assertForbidden();
         $this->post("/pessoas/{$outra->id}/convite")->assertForbidden();
@@ -185,7 +185,7 @@ class AutenticacaoTest extends TestCase
         $this->assertNull($outra->fresh()->convite_hash);
 
         // Tentar criar direto vira solicitação, sem poder de administrador e sem link de acesso.
-        $this->post('/pessoas', ['nome' => 'Amiga', 'email' => 'amiga@exemplo.com', 'time' => 'T', 'papel' => 'Analista', 'admin' => '1'])
+        $this->post('/pessoas', ['nome' => 'Amiga', 'email' => 'amiga@exemplo.com', 'papel' => 'Analista', 'admin' => '1'])
             ->assertRedirect('/pessoas')->assertSessionMissing('convite');
         $amiga = Pessoa::where('email', 'amiga@exemplo.com')->sole();
         $this->assertSame(Pessoa::PENDENTE, $amiga->situacao);
@@ -201,7 +201,7 @@ class AutenticacaoTest extends TestCase
         $admin = $this->entrarComo();
 
         $this->followingRedirects()->delete("/pessoas/{$admin->id}")->assertSee('Você não pode excluir a si mesmo.');
-        $this->put("/pessoas/{$admin->id}", ['nome' => $admin->nome, 'email' => $admin->email, 'time' => 'T', 'papel' => 'Gestor', 'admin' => '0'])
+        $this->put("/pessoas/{$admin->id}", ['nome' => $admin->nome, 'email' => $admin->email, 'papel' => 'Gestor', 'admin' => '0'])
             ->assertSessionHasErrors('admin');
 
         $this->assertTrue($admin->fresh()->admin);

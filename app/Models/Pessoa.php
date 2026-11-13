@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Str;
@@ -17,7 +18,7 @@ use Laravel\Passkeys\Passkeys;
  * Pessoa é o usuário do sistema: entra com passkey (não existe senha), pode ser responsável
  * por tarefas e escrever nas conversas. Administradores têm `admin` ligado.
  */
-#[Fillable(['nome', 'email', 'time', 'papel', 'situacao', 'admin', 'paleta'])]
+#[Fillable(['nome', 'email', 'papel', 'situacao', 'admin', 'paleta'])]
 #[Hidden(['remember_token', 'convite_hash'])]
 class Pessoa extends Authenticatable implements PasskeyUser
 {
@@ -69,7 +70,6 @@ class Pessoa extends Authenticatable implements PasskeyUser
             ->values();
     }
 
-    /** Não há senha: o login é só por passkey. */
     /**
      * Foto de perfil: um desenho gerado pelo serviço DiceBear, sempre o mesmo para a mesma pessoa.
      * A semente é um código derivado do número da pessoa e da chave do app, para que nenhum
@@ -82,6 +82,7 @@ class Pessoa extends Authenticatable implements PasskeyUser
         return 'https://api.dicebear.com/10.x/notionists/svg?seed='.$semente;
     }
 
+    /** Não há senha: o login é só por passkey. */
     public function getAuthPassword(): ?string
     {
         return null;
@@ -126,6 +127,26 @@ class Pessoa extends Authenticatable implements PasskeyUser
     public function getPasskeyDisplayName(): string
     {
         return $this->nome;
+    }
+
+    /**
+     * Times da pessoa (aba Times), em ordem alfabética. Pode ser nenhum ou vários.
+     *
+     * @return BelongsToMany<Time, $this>
+     */
+    public function times(): BelongsToMany
+    {
+        return $this->belongsToMany(Time::class, 'pessoa_time')->orderBy('nome');
+    }
+
+    /**
+     * Projetos da pessoa (aba Projetos), em ordem alfabética. Pode ser nenhum ou vários.
+     *
+     * @return BelongsToMany<Projeto, $this>
+     */
+    public function projetos(): BelongsToMany
+    {
+        return $this->belongsToMany(Projeto::class, 'pessoa_projeto')->orderBy('nome');
     }
 
     /** @return HasMany<Tarefa, $this> */
