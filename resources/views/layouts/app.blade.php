@@ -40,8 +40,9 @@
 @yield('subabas')
 
 <main>
+  {{-- Toast: aparece no alto da tela e some sozinho (ver .aviso no app.css) --}}
   @if (session('aviso'))
-    <p class="aviso" role="status">{{ session('aviso') }}</p>
+    <p class="aviso" role="status" title="Clique para fechar">{{ session('aviso') }}</p>
   @endif
 
   @yield('conteudo')

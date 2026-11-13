@@ -180,11 +180,31 @@ dialog h2 {
 }
 
 /* Avisos, erros e formulários em linha */
+/* O aviso ("Tarefa criada.") é um toast: aparece no alto da tela, por cima do conteúdo, e some
+   sozinho depois de --tempo-do-aviso. Parar o mouse em cima segura; clicar fecha (app.js). */
 .aviso {
-  margin: 0 0 12px;
-  padding: 8px 12px;
+  --tempo-do-aviso: 5s;
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 20;
+  width: max-content;
+  max-width: min(560px, calc(100vw - 32px));
+  margin: 0;
+  padding: 10px 16px;
   border: 1px solid var(--borda);
-  background: var(--fundo-alt);
+  background: var(--texto);
+  color: var(--fundo);
+  cursor: pointer;
+  transform: translateX(-50%);
+  animation: aviso-entra 0.2s ease-out, aviso-sai 0.3s ease-in var(--tempo-do-aviso) forwards;
+}
+.aviso:hover { animation-play-state: paused; }
+@keyframes aviso-entra { from { opacity: 0; transform: translate(-50%, -16px); } }
+@keyframes aviso-sai { to { opacity: 0; visibility: hidden; transform: translate(-50%, -16px); } }
+@media (prefers-reduced-motion: reduce) {
+  @keyframes aviso-entra { from { opacity: 0; } }
+  @keyframes aviso-sai { to { opacity: 0; visibility: hidden; } }
 }
 .erros {
   margin: 0;

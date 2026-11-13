@@ -109,6 +109,9 @@ if (confirmacao) {
   confirmacao.addEventListener('close', () => { pendente = null; });
 }
 
+// Aviso no alto da tela (toast): some sozinho pelo CSS; clicar fecha na hora.
+document.addEventListener('click', (evento) => evento.target.closest('.aviso')?.remove());
+
 // Botão "Copiar": copia o valor do campo vizinho (o link de acesso recém-gerado).
 document.addEventListener('click', async (evento) => {
   const botao = evento.target.closest('[data-copiar]');
