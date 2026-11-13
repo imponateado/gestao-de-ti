@@ -14,8 +14,12 @@ if (modal) {
   };
 
   // registro: valores dos campos; id: null/'' ao adicionar; manterErros: reabertura após validação do servidor
-  function abrirModal(registro, id, manterErros = false) {
+  function abrirModal(registro, id, manterErros = false, titulo = null) {
     form.reset();
+    // form.reset() não limpa campos ocultos preenchidos por script; os de controle (_token etc.) ficam.
+    for (const oculto of form.querySelectorAll('input[type="hidden"]')) {
+      if (!oculto.name.startsWith('_')) oculto.value = '';
+    }
     for (const [nome, valor] of Object.entries(registro)) {
       const campo = form.elements[nome];
       if (campo && !nome.startsWith('_')) campo.value = valor ?? '';
@@ -25,7 +29,7 @@ if (modal) {
     form.elements._method.value = id ? 'PUT' : 'POST';
     form.action = id ? `${modal.dataset.url}/${id}` : modal.dataset.url;
     form.elements.numero.value = id ? String(id).padStart(4, '0') : 'automático';
-    modal.querySelector('h2').textContent = id ? modal.dataset.tituloEditar : modal.dataset.tituloNovo;
+    modal.querySelector('h2').textContent = titulo || (id ? modal.dataset.tituloEditar : modal.dataset.tituloNovo);
     if (erros) erros.hidden = !manterErros;
 
     modal.showModal();
@@ -35,11 +39,13 @@ if (modal) {
     modal.dispatchEvent(new CustomEvent('modal:aberto', { detail: { id: id || null, registro, comErros: manterErros } }));
   }
 
-  document.querySelector('[data-novo]').addEventListener('click', () => {
-    abrirModal(JSON.parse(modal.dataset.padrao), null);
-  });
-
   document.addEventListener('click', (evento) => {
+    // Botões de criar: podem trazer um título próprio e valores a mais para o formulário.
+    const novo = evento.target.closest('[data-novo]');
+    if (novo) {
+      const extra = novo.dataset.extra ? JSON.parse(novo.dataset.extra) : {};
+      abrirModal({ ...JSON.parse(modal.dataset.padrao), ...extra }, null, false, novo.dataset.titulo || null);
+    }
     const editar = evento.target.closest('[data-editar]');
     if (editar) {
       const registro = JSON.parse(editar.dataset.editar);
@@ -53,7 +59,8 @@ if (modal) {
   if (modal.dataset.reabrir) {
     const antigo = JSON.parse(modal.dataset.reabrir);
     const base = antigo._id ? registroDaLinha(antigo._id) : JSON.parse(modal.dataset.padrao);
-    abrirModal({ ...base, ...antigo }, antigo._id, true);
+    const titulo = antigo.solicitacao ? modal.dataset.tituloSolicitacao : null;
+    abrirModal({ ...base, ...antigo }, antigo._id, true, titulo);
   }
 }
 

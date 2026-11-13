@@ -147,4 +147,86 @@ class CrudTest extends TestCase
         $this->delete("/tarefas/{$tarefa->id}");
         $this->assertSame(0, \App\Models\Mensagem::count());
     }
+
+    public function test_lista_de_tarefas_agrupa_por_status(): void
+    {
+        foreach (['Concluída', 'Pausada', 'Aberta', 'Em andamento', 'Aberta'] as $i => $status) {
+            Tarefa::create(['titulo' => 'Tarefa '.($i + 1), 'status' => $status, 'abertura' => '2026-11-12']);
+        }
+
+        // Em andamento, depois abertas (a mais antiga primeiro), pausadas e concluídas.
+        $this->get('/tarefas')->assertOk()
+            ->assertSeeInOrder(['Tarefa 4', 'Tarefa 3', 'Tarefa 5', 'Tarefa 2', 'Tarefa 1']);
+    }
+
+    public function test_pessoas_em_ordem_alfabetica_sem_ligar_para_acento_ou_maiuscula(): void
+    {
+        foreach (['Zeca', 'bruno', 'Álvaro', 'Carla'] as $i => $nome) {
+            Pessoa::create(['nome' => $nome, 'email' => "p{$i}@exemplo.com", 'time' => 'Time A', 'papel' => 'Analista']);
+        }
+
+        $this->get('/pessoas')->assertOk()->assertSeeInOrder(['Álvaro', 'bruno', 'Carla', 'Zeca']);
+        // A mesma ordem vale para as listas de responsável e de "Falando como" nas tarefas.
+        $this->get('/tarefas')->assertOk()->assertSeeInOrder(['Álvaro', 'bruno', 'Carla', 'Zeca']);
+    }
+
+    public function test_solicitacao_de_adicao_fica_pendente_ate_ser_aprovada(): void
+    {
+        $dados = ['nome' => 'Nova Pessoa', 'email' => 'nova@exemplo.com', 'time' => 'Time C', 'papel' => 'Analista'];
+
+        $this->post('/pessoas', $dados + ['solicitacao' => '1'])->assertRedirect('/pessoas');
+        $pessoa = Pessoa::sole();
+        $this->assertSame(Pessoa::PENDENTE, $pessoa->situacao);
+
+        // Pendente aparece na tela de pessoas, mas não pode ser responsável nem autora de mensagem.
+        $this->get('/pessoas')->assertOk()->assertSee('Nova Pessoa')->assertSee('1 solicitação pendente');
+        $this->get('/tarefas')->assertOk()->assertDontSee('Nova Pessoa');
+        $this->post('/tarefas', ['titulo' => 'X', 'status' => 'Aberta', 'responsavel_id' => $pessoa->id])
+            ->assertSessionHasErrors('responsavel_id');
+        $tarefa = Tarefa::create(['titulo' => 'Y', 'status' => 'Aberta', 'abertura' => '2026-11-12']);
+        $this->postJson("/tarefas/{$tarefa->id}/mensagens", ['texto' => 'Oi', 'autor_id' => $pessoa->id])
+            ->assertJsonValidationErrors('autor_id');
+
+        $this->post("/pessoas/{$pessoa->id}/aprovar")->assertRedirect('/pessoas');
+        $this->assertSame(Pessoa::ATIVA, $pessoa->refresh()->situacao);
+        $this->get('/tarefas')->assertSee('Nova Pessoa');
+
+        // Aprovar de novo quem já é ativa não existe.
+        $this->post("/pessoas/{$pessoa->id}/aprovar")->assertNotFound();
+    }
+
+    public function test_recusar_solicitacao_apaga_o_registro(): void
+    {
+        $this->post('/pessoas', ['nome' => 'Recusada', 'email' => 'r@exemplo.com', 'time' => 'T', 'papel' => 'Analista', 'solicitacao' => '1']);
+
+        $this->followingRedirects()->delete('/pessoas/'.Pessoa::sole()->id)->assertSee('Solicitação recusada.');
+        $this->assertSame(0, Pessoa::count());
+    }
+
+    public function test_papeis_sao_cadastrados_em_configuracoes(): void
+    {
+        $this->get('/configuracoes')->assertRedirect('/configuracoes/papeis');
+        $this->get('/configuracoes/papeis')->assertOk()->assertSeeInOrder(['Analista', 'Gestor']);
+
+        $this->post('/configuracoes/papeis', ['nome' => ' Estagiário '])->assertRedirect('/configuracoes/papeis');
+        $papel = \App\Models\Papel::where('nome', 'Estagiário')->sole();
+        $this->post('/configuracoes/papeis', ['nome' => 'Estagiário'])->assertSessionHasErrors('nome');
+
+        // O papel novo vale para pessoas; um papel que não existe, não.
+        $this->get('/pessoas')->assertSee('Estagiário');
+        $dados = ['nome' => 'Ana', 'email' => 'ana@exemplo.com', 'time' => 'Time A'];
+        $this->post('/pessoas', $dados + ['papel' => 'Inventado'])->assertSessionHasErrors('papel');
+        $this->post('/pessoas', $dados + ['papel' => 'Estagiário'])->assertSessionHasNoErrors();
+
+        // Renomear acompanha quem usa; excluir em uso é barrado.
+        $this->put("/configuracoes/papeis/{$papel->id}", ['nome' => 'Trainee'])->assertSessionHasNoErrors();
+        $this->assertSame('Trainee', Pessoa::sole()->papel);
+
+        $this->followingRedirects()->delete("/configuracoes/papeis/{$papel->id}")->assertSee('1 pessoa tem esse papel');
+        $this->assertTrue($papel->fresh()->exists);
+
+        Pessoa::sole()->delete();
+        $this->delete("/configuracoes/papeis/{$papel->id}")->assertRedirect('/configuracoes/papeis');
+        $this->assertNull($papel->fresh());
+    }
 }

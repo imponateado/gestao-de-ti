@@ -118,6 +118,7 @@ td.vazio { text-align: center; color: var(--texto-fraco); padding: 24px 12px; }
   text-transform: uppercase;
 }
 .status.andamento { background: var(--texto); color: var(--fundo); }
+.status.pausada { border-style: dashed; }
 .status.concluida { border-color: var(--borda-fraca); color: var(--texto-fraco); }
 
 .rodape { margin-top: 8px; color: var(--texto-fraco); font-size: 12px; }
@@ -377,3 +378,11 @@ dialog h2 { padding-right: 48px; overflow-wrap: anywhere; }
   cursor: pointer;
 }
 .modal-x:hover, .modal-x:focus-visible { background: var(--fundo); color: var(--texto); outline: none; }
+
+/* Barra com mais de um botão e título de uma segunda seção na mesma tela */
+.barra-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.barra.secao { margin-top: 28px; }
+
+/* Sub-abas: segunda linha de abas, dentro de uma aba principal */
+nav.sub { background: var(--fundo); }
+nav.sub a { padding: 5px 16px; font-size: 12px; text-transform: uppercase; }
