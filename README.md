@@ -16,6 +16,7 @@ Visual propositalmente quadrado e monocromático, sem framework de CSS e sem bui
 - **Projetos**: igual aos times, mas separado: um cadastro de projetos, e cada pessoa pode estar em nenhum, um ou vários.
 - **Filtros e ordenação**: toda lista tem uma barra de filtro: à esquerda escolhe-se a coluna e à direita aparecem, em abas, os valores dela (começando por "Todos"). Clicar no nome de uma coluna ordena por ela.
 - **Papéis**: cadastro dos papéis que uma pessoa pode ter (Analista, Gestor...). Todos veem a lista, só administradores alteram.
+- **Telefone**: abaixo de 720px de largura as abas rolam para o lado, as tabelas viram cartões (tocar no cartão abre o registro), os modais ocupam a tela toda e a ordenação vai para uma seleção "Ordenar por".
 - **Configurações**: aparência e passkeys, as duas de cada pessoa. Em aparência escolhe-se a paleta (quatro prontas, a automática ou uma personalizada com duas cores à escolha) e o modo do chat (balões ou lista).
 - **Importar de e-mail**: em "Nova tarefa", um arquivo `.eml` é lido e enviado a uma LLM (Claude), que sugere o preenchimento da tarefa e da conversa. Nada é gravado antes de você revisar e salvar.
 

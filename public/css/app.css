@@ -676,3 +676,147 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
 /* Conversa de exemplo nos cartões de Configurações → Aparência. */
 .mensagens.amostra { padding: 8px 0 0; overflow: visible; font-size: 12px; gap: 6px; }
 .mensagens.amostra .mensagem { text-transform: none; font-weight: 400; white-space: normal; }
+
+/* Seleção "Ordenar por": só existe no telefone, onde a tabela não tem cabeçalho para clicar. */
+.ordenar-movel { display: none; }
+
+/* ============================ Telefone ============================
+   Abaixo de 720px: abas que rolam, tabelas em cartões, modais em tela cheia e alvos de toque maiores. */
+@media (max-width: 720px) {
+  main { padding: 12px; }
+  h1 { font-size: 15px; }
+  .usuario { position: static; transform: none; justify-content: center; margin-top: 8px; }
+
+  /* Abas (e sub-abas) numa linha só, rolando para o lado. */
+  nav {
+    justify-content: flex-start;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  nav a { padding: 13px 18px; flex: none; }
+  nav.sub a { padding: 12px 16px; }
+  nav a:first-child { border-left: 0; }
+
+  /* Alvos de toque e campos: 44px de altura, e fonte de 16px para o iPhone não dar zoom ao focar. */
+  .botao { min-height: 44px; padding: 10px 14px; }
+  .campos input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+  .campos select,
+  .chat-envio textarea,
+  .barra.filtros select,
+  .ordenar-movel select,
+  .campo-solto { font-size: 16px; min-height: 44px; }
+  .campos label.em-linha-campo { min-height: 36px; }
+  .modal-x { min-width: 44px; min-height: 44px; }
+
+  .barra { flex-wrap: wrap; }
+  .barra-acoes { justify-content: flex-start; }
+
+  /* Filtro: a coluna em cima, na largura toda; os valores numa linha que rola. */
+  .barra.filtros { flex-direction: column; gap: 8px; }
+  .barra.filtros select { width: 100%; }
+  .filtro-abas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .filtro-abas::-webkit-scrollbar { display: none; }
+  .filtro-abas button { flex: none; min-height: 44px; padding: 10px 16px; white-space: nowrap; }
+
+  .ordenar-movel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    text-transform: uppercase;
+    color: var(--texto-fraco);
+    white-space: nowrap;
+  }
+  .ordenar-movel select {
+    flex: 1;
+    min-width: 0;
+    font-family: inherit;
+    color: var(--texto);
+    background: var(--fundo);
+    border: 1px solid var(--borda);
+    padding: 5px 8px;
+  }
+
+  /* Tabelas viram cartões: uma linha por cartão, cada célula com o nome da coluna à esquerda. */
+  .rolagem { overflow: visible; border: 0; }
+  table, tbody, tr, td { display: block; }
+  thead { display: none; }
+  table { white-space: normal; }
+  tbody tr {
+    border: 1px solid var(--borda);
+    margin-bottom: 10px;
+    padding: 8px 12px;
+  }
+  tbody tr:last-child { margin-bottom: 0; }
+  tbody tr[hidden] { display: none; }
+  tbody tr:hover { background: none; }
+  tbody tr:has([data-editar]) { cursor: pointer; }
+  td, tbody tr:last-child td {
+    padding: 4px 0;
+    border: 0;
+    text-align: right;
+    overflow: hidden; /* contém o rótulo flutuado */
+    overflow-wrap: anywhere;
+  }
+  td::before {
+    content: attr(data-rotulo);
+    float: left;
+    margin-right: 12px;
+    font-size: 11px;
+    line-height: 20px;
+    text-transform: uppercase;
+    color: var(--texto-fraco);
+  }
+  /* O título (ou nome) é a manchete do cartão: sem rótulo, à esquerda, em destaque. */
+  td.titulo, td.manchete { min-width: 0; text-align: left; font-weight: 700; font-size: 15px; padding-bottom: 6px; }
+  td.titulo::before, td.manchete::before, td.vazio::before, td[data-rotulo="Ações"]::before { content: none; }
+  td.vazio { text-align: center; padding: 16px 0; }
+  /* Ações: botões lado a lado, dividindo a largura. */
+  td[data-rotulo="Ações"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--borda-fraca);
+    overflow: visible;
+  }
+  td[data-rotulo="Ações"] > * { flex: 1 1 auto; }
+  td[data-rotulo="Ações"] form.em-linha { display: flex; }
+  td[data-rotulo="Ações"] form.em-linha .botao { flex: 1; }
+
+  /* Modais de adicionar/editar em tela cheia; a confirmação continua pequena. */
+  dialog#modal,
+  dialog#modal.com-chat {
+    width: 100vw;
+    max-width: none;
+    height: var(--altura-visivel, 100dvh);
+    max-height: none;
+    margin: 0;
+    border: 0;
+  }
+  dialog#modal[open] { display: flex; flex-direction: column; }
+  dialog#modal > form,
+  dialog#modal .modal-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  dialog#modal .campos { flex: 1; min-height: 0; overflow-y: auto; align-content: start; }
+  dialog#modal .modal-dados { flex: 1; min-height: 0; overflow-y: auto; }
+  dialog#modal .modal-dados .campos { flex: none; overflow: visible; }
+  .modal-abas button { flex: 1; padding: 13px 8px; }
+  .modal-acoes .botao { flex: 1; }
+  .confirmacao .modal-acoes .botao { flex: 1; }
+
+  /* Conversa: mensagens mais largas e o resumo numa linha só, rolável. */
+  .mensagem { max-width: 92%; }
+  .chat h3 { white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .chat-envio { padding: 8px; }
+  .chat-envio textarea { min-height: 44px; }
+  .anexo-imagem img { max-height: 160px; }
+
+  .avatar-grande { width: 120px; height: 120px; }
+  .paletas { grid-template-columns: 1fr; }
+  .cartao { margin: 16px auto; }
+}

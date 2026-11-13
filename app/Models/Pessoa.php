@@ -132,7 +132,7 @@ class Pessoa extends Authenticatable implements PasskeyUser
 
     public function modoDeChat(): string
     {
-        return isset(self::MODOS_DE_CHAT[$this->modo_chat]) ? $this->modo_chat : array_key_first(self::MODOS_DE_CHAT);
+        return isset(self::MODOS_DE_CHAT[$this->modo_chat ?? '']) ? $this->modo_chat : array_key_first(self::MODOS_DE_CHAT);
     }
 
     /** Não há senha: o login é só por passkey. */

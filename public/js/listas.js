@@ -30,6 +30,13 @@
     const original = linhasDe(tabela); // ordem em que o servidor mandou
     const cabecalhos = [...tabela.tHead.rows[0].cells];
 
+    // No telefone a tabela vira uma pilha de cartões (ver app.css): cada célula mostra o nome
+    // da própria coluna, e como não há cabeçalho para clicar, a ordenação vai para uma seleção.
+    for (const linha of original) {
+      [...linha.cells].forEach((celula, coluna) => { celula.dataset.rotulo = cabecalhos[coluna]?.textContent.trim() ?? ''; });
+    }
+    let seletor = null;
+
     const ordenar = () => {
       const ordem = estado.ordens[numero];
       const corpo = tabela.tBodies[0];
@@ -46,6 +53,7 @@
         });
       }
       corpo.prepend(...linhas);
+      if (seletor) seletor.value = ordem ? `${ordem.coluna}:${ordem.direcao}` : '';
       cabecalhos.forEach((th, coluna) => {
         if (!th.dataset.ordenavel) return;
         const ativa = ordem && ordem.coluna === coluna;
@@ -72,6 +80,28 @@
         if (evento.key === 'Enter' || evento.key === ' ') { evento.preventDefault(); alternar(); }
       });
     });
+
+    if (original.length > 1) {
+      const rotulo = document.createElement('label');
+      rotulo.className = 'ordenar-movel';
+      seletor = document.createElement('select');
+      seletor.add(new Option('ordem padrão', ''));
+      cabecalhos.forEach((th, coluna) => {
+        if (!th.dataset.ordenavel) return;
+        const nome = th.textContent.trim();
+        seletor.add(new Option(`${nome} ↑`, `${coluna}:asc`));
+        seletor.add(new Option(`${nome} ↓`, `${coluna}:desc`));
+      });
+      seletor.addEventListener('change', () => {
+        const [coluna, direcao] = seletor.value.split(':');
+        if (seletor.value) estado.ordens[numero] = { coluna: Number(coluna), direcao };
+        else delete estado.ordens[numero];
+        guardar();
+        ordenar();
+      });
+      rotulo.append('Ordenar por ', seletor);
+      (tabela.closest('.rolagem') ?? tabela).before(rotulo);
+    }
 
     if (estado.ordens[numero] && !cabecalhos[estado.ordens[numero].coluna]?.dataset.ordenavel) delete estado.ordens[numero];
     ordenar();

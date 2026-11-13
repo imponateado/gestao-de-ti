@@ -164,3 +164,26 @@ document.addEventListener('click', (evento) => {
   if (fotoFixada) mostrarFotoGrande(fotoFixada); else if (!avatar) esconderFotoGrande();
 });
 window.addEventListener('scroll', () => { fotoFixada = null; esconderFotoGrande(); }, true);
+
+// ---------- Telefone ----------
+const telaEstreita = window.matchMedia('(max-width: 720px)');
+
+// Com as tabelas em cartões, tocar em qualquer parte do cartão abre o registro (o mesmo que "Interagir"/"Editar").
+document.addEventListener('click', (evento) => {
+  if (!telaEstreita.matches || evento.target.closest('button, a, input, select, form, .avatar.ampliavel')) return;
+  evento.target.closest('main tbody tr')?.querySelector('[data-editar]')?.click();
+});
+
+// As abas rolam para o lado: a da tela atual já aparece no meio.
+for (const atual of document.querySelectorAll('nav [aria-current="page"]')) {
+  const barra = atual.closest('nav');
+  barra.scrollLeft = atual.offsetLeft - (barra.clientWidth - atual.offsetWidth) / 2;
+}
+
+// Altura realmente visível (desconta o teclado virtual): os modais em tela cheia a usam,
+// para o campo de mensagem ficar sempre acima do teclado.
+if (window.visualViewport) {
+  const medir = () => document.documentElement.style.setProperty('--altura-visivel', `${window.visualViewport.height}px`);
+  window.visualViewport.addEventListener('resize', medir);
+  medir();
+}

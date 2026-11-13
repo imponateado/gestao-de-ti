@@ -48,7 +48,7 @@
         @forelse ($pessoas as $pessoa)
           <tr>
             <td class="fraco">{{ str_pad($pessoa->id, 4, '0', STR_PAD_LEFT) }}</td>
-            <td><x-avatar :pessoa="$pessoa" ampliar /> {{ $pessoa->nome }}</td>
+            <td class="manchete"><x-avatar :pessoa="$pessoa" ampliar /> {{ $pessoa->nome }}</td>
             <td class="fraco">{{ $pessoa->email }}</td>
             <td @class(['fraco' => $pessoa->times->isEmpty()]) data-valores="{{ $pessoa->times->pluck('nome')->join('|') ?: 'nenhum' }}">{{ $pessoa->times->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
             <td @class(['fraco' => $pessoa->projetos->isEmpty()]) data-valores="{{ $pessoa->projetos->pluck('nome')->join('|') ?: 'nenhum' }}">{{ $pessoa->projetos->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
@@ -120,7 +120,7 @@
         @forelse ($solicitacoes as $solicitacao)
           <tr>
             <td class="fraco">{{ str_pad($solicitacao->id, 4, '0', STR_PAD_LEFT) }}</td>
-            <td><x-avatar :pessoa="$solicitacao" ampliar /> {{ $solicitacao->nome }}</td>
+            <td class="manchete"><x-avatar :pessoa="$solicitacao" ampliar /> {{ $solicitacao->nome }}</td>
             <td class="fraco">{{ $solicitacao->email }}</td>
             <td @class(['fraco' => $solicitacao->times->isEmpty()]) data-valores="{{ $solicitacao->times->pluck('nome')->join('|') ?: 'nenhum' }}">{{ $solicitacao->times->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
             <td @class(['fraco' => $solicitacao->projetos->isEmpty()]) data-valores="{{ $solicitacao->projetos->pluck('nome')->join('|') ?: 'nenhum' }}">{{ $solicitacao->projetos->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
