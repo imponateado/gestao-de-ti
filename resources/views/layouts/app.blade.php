@@ -16,7 +16,10 @@
 <nav>
   <a href="{{ route('tarefas.index') }}" @if (request()->routeIs('tarefas.*')) aria-current="page" @endif>Tarefas</a>
   <a href="{{ route('pessoas.index') }}" @if (request()->routeIs('pessoas.*')) aria-current="page" @endif>Pessoas</a>
+  <a href="{{ route('configuracoes') }}" @if (request()->routeIs('configuracoes.*')) aria-current="page" @endif>Configurações</a>
 </nav>
+
+@yield('subabas')
 
 <main>
   @if (session('aviso'))
