@@ -7,6 +7,7 @@ use App\Models\Anexo;
 use App\Models\Papel;
 use App\Models\Pessoa;
 use App\Models\Projeto;
+use App\Models\Sprint;
 use App\Models\Tarefa;
 use App\Models\Time;
 use App\Models\Triagem;
@@ -488,6 +489,47 @@ class CrudTest extends TestCase
         $this->entrarComo(['nome' => 'Comum', 'email' => 'comum@teste.com', 'admin' => false]);
         $this->get('/triagens')->assertOk()->assertDontSee('Adicionar triagem');
         $this->post('/triagens', ['titulo' => 'Outra', 'cor' => '#000000'])->assertForbidden();
+    }
+
+    public function test_sprints_sao_um_crud_e_a_tarefa_pertence_a_uma(): void
+    {
+        $this->get('/sprints')->assertOk()->assertSee('Nenhuma sprint cadastrada');
+        $ontem = today()->subDay()->format('d/m/Y');
+        $amanha = today()->addDay()->format('d/m/Y');
+
+        // Datas em dia/mês/ano; o fim não pode vir antes do início.
+        $this->post('/sprints', ['nome' => 'Sprint 1', 'inicio' => $amanha, 'fim' => $ontem])->assertSessionHasErrors('fim');
+        $this->post('/sprints', ['nome' => 'Sprint 1', 'inicio' => '31/02/2026', 'fim' => $amanha])->assertSessionHasErrors('inicio');
+        $this->post('/sprints', ['nome' => ' Sprint 1 ', 'objetivo' => 'Entregar o portal', 'inicio' => $ontem, 'fim' => $amanha])->assertRedirect('/sprints');
+        $this->post('/sprints', ['nome' => 'Sprint 1', 'inicio' => $ontem, 'fim' => $amanha])->assertSessionHasErrors('nome');
+        $sprint = Sprint::sole();
+        $this->assertSame(['Sprint 1', 'Entregar o portal', 'Em andamento'], [$sprint->nome, $sprint->objetivo, $sprint->situacao()]);
+
+        // A situação sai das datas.
+        $sprint->update(['inicio' => today()->addDays(2), 'fim' => today()->addDays(9)]);
+        $this->assertSame('Planejada', $sprint->situacao());
+        $this->put("/sprints/{$sprint->id}", ['nome' => 'Sprint 1', 'objetivo' => '', 'inicio' => '01/01/2020', 'fim' => '15/01/2020'])->assertRedirect('/sprints');
+        $this->assertSame(['Encerrada', '01/01 a 15/01/2020', null], [$sprint->refresh()->situacao(), $sprint->periodo(), $sprint->objetivo]);
+
+        // Na tarefa: escolhe-se no modal, aparece na lista, e a sprint conta as concluídas.
+        $this->post('/tarefas', ['titulo' => 'Na sprint', 'status' => 'Aberta', 'sprint_id' => 999])->assertSessionHasErrors('sprint_id');
+        $this->post('/tarefas', ['titulo' => 'Na sprint', 'status' => 'Concluída', 'sprint_id' => $sprint->id])->assertSessionHasNoErrors();
+        $this->post('/tarefas', ['titulo' => 'Também', 'status' => 'Aberta', 'sprint_id' => $sprint->id])->assertSessionHasNoErrors();
+        $tarefa = Tarefa::where('titulo', 'Na sprint')->sole();
+        $this->get('/tarefas')->assertOk()->assertSee('Sprint 1 (01/01 a 15/01/2020)');
+        $this->get('/sprints')->assertSee('1 de 2 concluídas')->assertSee('Encerrada');
+
+        $this->put("/tarefas/{$tarefa->id}", ['titulo' => 'Na sprint', 'status' => 'Concluída', 'sprint_id' => ''])->assertSessionHasNoErrors();
+        $this->getJson("/tarefas/{$tarefa->id}/mensagens")->assertJsonFragment(['texto' => 'Sprint: Sprint 1 → nenhuma']);
+
+        // Excluir a sprint não apaga as tarefas dela.
+        $this->delete("/sprints/{$sprint->id}")->assertRedirect('/sprints');
+        $this->assertSame([null, null], Tarefa::orderBy('id')->pluck('sprint_id')->all());
+
+        // Quem não é administrador vê a lista, mas não mexe nela.
+        $this->entrarComo(['nome' => 'Comum', 'email' => 'comum@teste.com', 'admin' => false]);
+        $this->get('/sprints')->assertOk()->assertDontSee('Adicionar sprint');
+        $this->post('/sprints', ['nome' => 'Outra', 'inicio' => $ontem, 'fim' => $amanha])->assertForbidden();
     }
 
     public function test_tarefa_com_prazo_vencido_aparece_como_atrasada(): void

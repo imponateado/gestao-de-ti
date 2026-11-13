@@ -21,6 +21,7 @@
           <th data-sem-filtro>Título</th>
           <th data-abas="{{ implode('|', \App\Models\Tarefa::ORDEM_NA_LISTA) }}">Status</th>
           <th>Projeto</th>
+          <th>Sprint</th>
           <th>Responsável</th>
           <th>Abertura</th>
           <th>Prazo</th>
@@ -39,6 +40,7 @@
               @if ($tarefa->atrasada()) <span class="status atrasada">Atrasada</span> @endif
             </td>
             <td @class(['fraco' => ! $tarefa->projeto])>{{ $tarefa->projeto?->nome ?? '—' }}</td>
+            <td @class(['fraco' => ! $tarefa->sprint]) @if ($tarefa->sprint) title="{{ $tarefa->sprint->periodo() }}" @endif>{{ $tarefa->sprint?->nome ?? '—' }}</td>
             <td @class(['fraco' => ! $tarefa->responsavel]) data-valores="{{ $tarefa->responsavel?->nome ?? '—' }}"><x-avatar :pessoa="$tarefa->responsavel" /> {{ $tarefa->responsavel?->nome ?? '—' }}</td>
             <td class="fraco">{{ $tarefa->abertura->format('d/m/Y') }}</td>
             <td @class(['fraco' => ! $tarefa->atrasada()])>{{ $tarefa->prazo?->format('d/m/Y') ?? '—' }}</td>
@@ -50,6 +52,7 @@
                 'responsavel_id' => $tarefa->responsavel_id,
                 'projeto_id' => $tarefa->projeto_id,
                 'triagem_id' => $tarefa->triagem_id,
+                'sprint_id' => $tarefa->sprint_id,
                 'abertura' => $tarefa->abertura->format('d/m/Y'),
                 'prazo' => $tarefa->prazo?->format('d/m/Y'),
                 'atrasada' => $tarefa->atrasada(),
@@ -63,7 +66,7 @@
             </td>
           </tr>
         @empty
-          <tr><td class="vazio" colspan="9">Nenhuma tarefa</td></tr>
+          <tr><td class="vazio" colspan="10">Nenhuma tarefa</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -78,7 +81,7 @@
           data-titulo-editar="Interagir com a tarefa"
           data-usuario="{{ auth()->id() }}"
           data-chat="{{ auth()->user()->modoDeChat() }}"
-          data-padrao="{{ json_encode(['status' => 'Aberta', 'responsavel_id' => '', 'projeto_id' => '', 'triagem_id' => '', 'abertura' => today()->format('d/m/Y'), 'prazo' => '']) }}"
+          data-padrao="{{ json_encode(['status' => 'Aberta', 'responsavel_id' => '', 'projeto_id' => '', 'triagem_id' => '', 'sprint_id' => '', 'abertura' => today()->format('d/m/Y'), 'prazo' => '']) }}"
           @if ($errors->any()) data-reabrir="{{ json_encode(collect(old())->except(['_token', '_method'])) }}" @endif>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
     <h2></h2>
@@ -142,6 +145,14 @@
               <option value="">— sem projeto —</option>
               @foreach ($projetos as $projeto)
                 <option value="{{ $projeto->id }}">{{ $projeto->nome }}</option>
+              @endforeach
+            </select>
+          </label>
+          <label>Sprint
+            <select name="sprint_id">
+              <option value="">— sem sprint —</option>
+              @foreach ($sprints as $sprint)
+                <option value="{{ $sprint->id }}">{{ $sprint->nome }} ({{ $sprint->periodo() }})</option>
               @endforeach
             </select>
           </label>

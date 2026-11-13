@@ -6,6 +6,7 @@ use App\Models\Mensagem;
 use App\Models\Anexo;
 use App\Models\Pessoa;
 use App\Models\Projeto;
+use App\Models\Sprint;
 use App\Models\Tarefa;
 use App\Models\Triagem;
 use Illuminate\Http\RedirectResponse;
@@ -26,12 +27,13 @@ class TarefaController extends Controller
     {
         return view('tarefas.index', [
             // Agrupa por status na ordem de Tarefa::ORDEM_NA_LISTA; dentro do grupo, a mais antiga primeiro.
-            'tarefas' => Tarefa::with(['responsavel', 'projeto', 'triagem'])->orderBy('id')->get()
+            'tarefas' => Tarefa::with(['responsavel', 'projeto', 'triagem', 'sprint'])->orderBy('id')->get()
                 ->sortBy(fn (Tarefa $tarefa) => array_search($tarefa->status, Tarefa::ORDEM_NA_LISTA, true))
                 ->values(),
             'pessoas' => Pessoa::emOrdemAlfabetica(),
             'projetos' => Projeto::emOrdemAlfabetica(),
             'triagens' => Triagem::emOrdemAlfabetica(),
+            'sprints' => Sprint::daMaisRecente(),
         ]);
     }
 
@@ -104,6 +106,7 @@ class TarefaController extends Controller
         $responsavelAntes = $tarefa->responsavel?->nome;
         $projetoAntes = $tarefa->projeto?->nome;
         $triagemAntes = $tarefa->triagem?->titulo;
+        $sprintAntes = $tarefa->sprint?->nome;
 
         $tarefa->update($this->validar($request));
 
@@ -118,6 +121,10 @@ class TarefaController extends Controller
             $tarefa->registrarEvento('Responsável: '.($responsavelAntes ?? 'ninguém').' → '.($depois ?? 'ninguém'));
         }
 
+        if ($tarefa->wasChanged('sprint_id')) {
+            $depois = $tarefa->sprint()->first()?->nome;
+            $tarefa->registrarEvento('Sprint: '.($sprintAntes ?? 'nenhuma').' → '.($depois ?? 'nenhuma'));
+        }
         if ($tarefa->wasChanged('triagem_id')) {
             $depois = $tarefa->triagem()->first()?->titulo;
             $tarefa->registrarEvento('Triagem: '.($triagemAntes ?? 'nenhuma').' → '.($depois ?? 'nenhuma'));
@@ -154,6 +161,7 @@ class TarefaController extends Controller
             'responsavel_id' => ['nullable', 'integer', Rule::exists('pessoas', 'id')->where('situacao', Pessoa::ATIVA)],
             'projeto_id' => ['nullable', 'integer', Rule::exists('projetos', 'id')],
             'triagem_id' => ['nullable', 'integer', Rule::exists('triagens', 'id')],
+            'sprint_id' => ['nullable', 'integer', Rule::exists('sprints', 'id')],
             'prazo' => ['nullable', 'date_format:Y-m-d'],
         ]);
     }

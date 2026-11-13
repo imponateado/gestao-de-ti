@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Pessoa;
 use App\Models\Projeto;
+use App\Models\Sprint;
 use App\Models\Tarefa;
 use App\Models\Time;
 use App\Models\Triagem;
@@ -39,8 +40,10 @@ class DatabaseSeeder extends Seeder
         $urgente = Triagem::create(['titulo' => 'Urgente', 'cor' => '#d32f2f']);
         $normal = Triagem::create(['titulo' => 'Normal', 'cor' => '#2e7d32']);
 
-        $um = Tarefa::create(['titulo' => 'Título da tarefa placeholder um', 'status' => 'Aberta', 'responsavel_id' => $fulano->id, 'abertura' => '2026-11-10', 'prazo' => '2026-11-11', 'projeto_id' => $portal->id, 'triagem_id' => $urgente->id]);
-        $dois = Tarefa::create(['titulo' => 'Título da tarefa placeholder dois', 'status' => 'Em andamento', 'responsavel_id' => $ciclano->id, 'abertura' => '2026-11-11', 'prazo' => '2026-12-31', 'projeto_id' => $migracao->id, 'triagem_id' => $normal->id]);
+        $sprint = Sprint::create(['nome' => 'Sprint 1', 'objetivo' => 'Colocar o portal no ar', 'inicio' => '2026-11-09', 'fim' => '2026-11-20']);
+
+        $um = Tarefa::create(['titulo' => 'Título da tarefa placeholder um', 'status' => 'Aberta', 'responsavel_id' => $fulano->id, 'abertura' => '2026-11-10', 'prazo' => '2026-11-11', 'projeto_id' => $portal->id, 'triagem_id' => $urgente->id, 'sprint_id' => $sprint->id]);
+        $dois = Tarefa::create(['titulo' => 'Título da tarefa placeholder dois', 'status' => 'Em andamento', 'responsavel_id' => $ciclano->id, 'abertura' => '2026-11-11', 'prazo' => '2026-12-31', 'projeto_id' => $migracao->id, 'triagem_id' => $normal->id, 'sprint_id' => $sprint->id]);
         $tres = Tarefa::create(['titulo' => 'Título da tarefa placeholder três', 'status' => 'Concluída', 'responsavel_id' => $beltrano->id, 'abertura' => '2026-11-12']);
 
         foreach ([$um, $dois, $tres] as $tarefa) {

@@ -12,6 +12,7 @@ use App\Http\Controllers\PapelController;
 use App\Http\Controllers\PedidoDeAcessoController;
 use App\Http\Controllers\PessoaController;
 use App\Http\Controllers\ProjetoController;
+use App\Http\Controllers\SprintController;
 use App\Http\Controllers\TarefaController;
 use App\Http\Controllers\TimeController;
 use App\Http\Controllers\TriagemController;
@@ -51,11 +52,12 @@ Route::middleware('auth')->group(function () {
     Route::get('pessoas', [PessoaController::class, 'index'])->name('pessoas.index');
     Route::post('pessoas', [PessoaController::class, 'store'])->name('pessoas.store');
 
-    // Ver times, projetos e papéis: todos. Adicionar, editar e excluir: só administradores (mais abaixo).
+    // Ver times, projetos, papéis, triagens e sprints: todos. Adicionar, editar e excluir: só administradores (mais abaixo).
     Route::get('times', [TimeController::class, 'index'])->name('times.index');
     Route::get('projetos', [ProjetoController::class, 'index'])->name('projetos.index');
     Route::get('papeis', [PapelController::class, 'index'])->name('papeis.index');
     Route::get('triagens', [TriagemController::class, 'index'])->name('triagens.index');
+    Route::get('sprints', [SprintController::class, 'index'])->name('sprints.index');
 
     // Configurações: cada pessoa cuida da própria aparência e das próprias passkeys.
     Route::redirect('configuracoes', '/configuracoes/aparencia')->name('configuracoes');
@@ -96,6 +98,8 @@ Route::middleware('auth')->group(function () {
         Route::resource('triagens', TriagemController::class)
             ->only(['store', 'update', 'destroy'])
             ->parameters(['triagens' => 'triagem']);
+
+        Route::resource('sprints', SprintController::class)->only(['store', 'update', 'destroy']);
 
         Route::resource('papeis', PapelController::class)
             ->only(['store', 'update', 'destroy'])

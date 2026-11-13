@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['titulo', 'status', 'responsavel_id', 'abertura', 'prazo', 'projeto_id', 'triagem_id'])]
+#[Fillable(['titulo', 'status', 'responsavel_id', 'abertura', 'prazo', 'projeto_id', 'triagem_id', 'sprint_id'])]
 class Tarefa extends Model
 {
     public const STATUS = ['Aberta', 'Em andamento', 'Pausada', 'Concluída'];
@@ -53,6 +53,12 @@ class Tarefa extends Model
     public function triagem(): BelongsTo
     {
         return $this->belongsTo(Triagem::class);
+    }
+
+    /** @return BelongsTo<Sprint, $this> */
+    public function sprint(): BelongsTo
+    {
+        return $this->belongsTo(Sprint::class);
     }
 
     /** @return HasMany<Mensagem, $this> */

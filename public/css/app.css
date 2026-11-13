@@ -863,6 +863,9 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
   pointer-events: none;
 }
 
+/* Objetivo da sprint: texto corrido, pode quebrar em linhas. */
+td.objetivo { white-space: normal; min-width: 200px; max-width: 420px; }
+
 /* ============================ Cantos ============================
    Tudo nasce reto (regra "*" lá no começo); aqui os blocos com borda ou fundo ganham um
    arredondado leve. Para mudar o quanto, basta trocar --raio (0 volta ao quadrado).
