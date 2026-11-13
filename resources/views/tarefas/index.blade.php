@@ -1,0 +1,157 @@
+@extends('layouts.app')
+
+@php
+  $classeStatus = ['Aberta' => '', 'Em andamento' => 'andamento', 'Concluída' => 'concluida'];
+@endphp
+
+@section('conteudo')
+  <div class="barra">
+    <h2>Tarefas</h2>
+    <button class="botao" type="button" data-novo>+ Nova tarefa</button>
+  </div>
+
+  <div class="rolagem">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Título</th>
+          <th>Status</th>
+          <th>Responsável</th>
+          <th>Abertura</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        @forelse ($tarefas as $tarefa)
+          <tr>
+            <td class="fraco">{{ str_pad($tarefa->id, 4, '0', STR_PAD_LEFT) }}</td>
+            <td class="titulo">{{ $tarefa->titulo }}</td>
+            <td><span class="status {{ $classeStatus[$tarefa->status] ?? '' }}">{{ $tarefa->status }}</span></td>
+            <td @class(['fraco' => ! $tarefa->responsavel])>{{ $tarefa->responsavel?->nome ?? '—' }}</td>
+            <td class="fraco">{{ $tarefa->abertura->format('d/m/Y') }}</td>
+            <td>
+              <button class="botao" type="button" data-editar="{{ json_encode([
+                'id' => $tarefa->id,
+                'titulo' => $tarefa->titulo,
+                'status' => $tarefa->status,
+                'responsavel_id' => $tarefa->responsavel_id,
+                'abertura' => $tarefa->abertura->format('d/m/Y'),
+              ]) }}">Interagir <span data-contagem>{{ $tarefa->mensagens_count ? "({$tarefa->mensagens_count})" : '' }}</span></button>
+              <form class="em-linha" method="post" action="{{ route('tarefas.destroy', $tarefa) }}"
+                    data-confirmar="Excluir a tarefa {{ str_pad($tarefa->id, 4, '0', STR_PAD_LEFT) }}? A conversa dela também é apagada.">
+                @csrf
+                @method('DELETE')
+                <button class="botao" type="submit">Excluir</button>
+              </form>
+            </td>
+          </tr>
+        @empty
+          <tr><td class="vazio" colspan="6">Nenhuma tarefa</td></tr>
+        @endforelse
+      </tbody>
+    </table>
+  </div>
+
+  <p class="rodape">{{ $tarefas->count() }} {{ $tarefas->count() === 1 ? 'tarefa' : 'tarefas' }}</p>
+
+  {{-- Modal único: "Nova tarefa" mostra só os dados; "Interagir" tem as abas Conversa e Informações. --}}
+  <dialog id="modal"
+          data-url="{{ route('tarefas.index') }}"
+          data-titulo-novo="Nova tarefa"
+          data-titulo-editar="Interagir com a tarefa"
+          data-padrao="{{ json_encode(['status' => 'Aberta', 'responsavel_id' => '', 'abertura' => today()->format('d/m/Y')]) }}"
+          @if ($errors->any()) data-reabrir="{{ json_encode(collect(old())->except(['_token', '_method'])) }}" @endif>
+    <h2></h2>
+
+    <div class="modal-abas" role="tablist" hidden>
+      <button type="button" role="tab" data-aba="conversa">Conversa</button>
+      <button type="button" role="tab" data-aba="dados">Informações</button>
+    </div>
+
+    <div class="modal-corpo">
+      <form class="modal-dados" method="post">
+        @csrf
+        <input type="hidden" name="_method" value="POST">
+        <input type="hidden" name="_id">
+
+        @if ($errors->any())
+          <ul class="erros">
+            @foreach ($errors->all() as $erro)
+              <li>{{ $erro }}</li>
+            @endforeach
+          </ul>
+        @endif
+
+        {{-- Só em "Nova tarefa": a IA lê um .eml e sugere o preenchimento, conversa incluída. --}}
+        <fieldset class="importar" hidden>
+          <legend>Importar de e-mail</legend>
+          <input type="file" accept=".eml,message/rfc822" aria-label="Arquivo .eml" data-importar-arquivo>
+          <button class="botao" type="button" data-importar>Preencher com IA</button>
+          <p class="importar-estado" role="status" hidden></p>
+        </fieldset>
+        <input type="hidden" name="mensagens_importadas">
+
+        <div class="campos">
+          <label># <input name="numero" disabled></label>
+          <label>Título <input name="titulo" required maxlength="200" autocomplete="off"></label>
+          <label>Status
+            <select name="status">
+              @foreach (\App\Models\Tarefa::STATUS as $status)
+                <option>{{ $status }}</option>
+              @endforeach
+            </select>
+          </label>
+          <label>Responsável
+            <select name="responsavel_id">
+              <option value="">— sem responsável —</option>
+              @foreach ($pessoas as $pessoa)
+                <option value="{{ $pessoa->id }}">{{ $pessoa->nome }}</option>
+              @endforeach
+            </select>
+          </label>
+          {{-- Só leitura: a abertura é definida pelo servidor na criação e nunca muda. --}}
+          <label>Abertura <input name="abertura" disabled></label>
+        </div>
+        <section class="importadas" hidden>
+          <h3>
+            <span data-importadas-titulo></span>
+            <button class="botao" type="button" data-descartar>Descartar</button>
+          </h3>
+          <ol class="mensagens"></ol>
+        </section>
+
+        <div class="modal-acoes">
+          <button class="botao" type="button" data-cancelar>Fechar</button>
+          <button class="botao cheio" type="submit">Salvar</button>
+        </div>
+      </form>
+
+      <section class="chat" hidden>
+        {{-- Resumo da tarefa, para não perder o contexto enquanto conversa --}}
+        <h3 data-resumo></h3>
+        <ol class="mensagens" aria-live="polite"></ol>
+        <form class="chat-envio">
+          <label>Falando como
+            <select name="autor_id" required>
+              @foreach ($pessoas as $pessoa)
+                <option value="{{ $pessoa->id }}">{{ $pessoa->nome }}</option>
+              @endforeach
+            </select>
+          </label>
+          <textarea name="texto" rows="2" maxlength="2000" required
+                    placeholder="Escreva uma mensagem. Enter envia, Shift+Enter quebra a linha."></textarea>
+          <p class="chat-erro" role="alert" hidden></p>
+          <div class="chat-acoes">
+            <button class="botao cheio" type="submit">Enviar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </dialog>
+@endsection
+
+@push('scripts')
+  <script src="{{ asset('js/chat.js') }}"></script>
+  <script src="{{ asset('js/importar.js') }}"></script>
+@endpush
