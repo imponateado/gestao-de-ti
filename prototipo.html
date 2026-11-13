@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestão de Serviços de TI</title>
+<style>
+  :root {
+    --fundo: #ffffff;
+    --fundo-alt: #f2f2f2;
+    --texto: #111111;
+    --texto-fraco: #666666;
+    --borda: #111111;
+    --borda-fraca: #cccccc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #111111;
+      --fundo-alt: #1c1c1c;
+      --texto: #eeeeee;
+      --texto-fraco: #999999;
+      --borda: #eeeeee;
+      --borda-fraca: #3a3a3a;
+    }
+  }
+
+  * { box-sizing: border-box; border-radius: 0; }
+
+  body {
+    margin: 0;
+    background: var(--fundo);
+    color: var(--texto);
+    font-family: ui-monospace, "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  /* Linha 1: título */
+  header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--borda);
+    text-align: center;
+  }
+  h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* Linha 2: abas */
+  nav {
+    display: flex;
+    justify-content: center;
+    border-bottom: 1px solid var(--borda);
+    background: var(--fundo-alt);
+  }
+  nav button:first-child { border-left: 1px solid var(--borda); }
+  nav button {
+    font: inherit;
+    color: var(--texto-fraco);
+    background: transparent;
+    border: 0;
+    border-right: 1px solid var(--borda);
+    padding: 8px 20px;
+    cursor: pointer;
+  }
+  nav button[aria-selected="true"] {
+    background: var(--texto);
+    color: var(--fundo);
+    font-weight: 700;
+  }
+
+  /* Tela da aba */
+  main { padding: 16px; }
+
+  .barra {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .barra h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .botao {
+    font: inherit;
+    color: var(--texto);
+    background: var(--fundo);
+    border: 1px solid var(--borda);
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  .botao:hover,
+  .botao.cheio { background: var(--texto); color: var(--fundo); }
+  .botao.cheio:hover { background: var(--fundo); color: var(--texto); }
+
+  .rolagem { overflow-x: auto; border: 1px solid var(--borda); }
+  table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+  th, td {
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--borda-fraca);
+  }
+  th {
+    background: var(--fundo-alt);
+    border-bottom: 1px solid var(--borda);
+    font-size: 12px;
+    text-transform: uppercase;
+    color: var(--texto-fraco);
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--fundo-alt); }
+  td.titulo { white-space: normal; min-width: 240px; }
+  td.fraco { color: var(--texto-fraco); }
+  td.vazio { text-align: center; color: var(--texto-fraco); padding: 24px 12px; }
+
+  .status {
+    display: inline-block;
+    border: 1px solid var(--borda);
+    padding: 1px 8px;
+    font-size: 12px;
+    text-transform: uppercase;
+  }
+  .status.andamento { background: var(--texto); color: var(--fundo); }
+  .status.concluida { border-color: var(--borda-fraca); color: var(--texto-fraco); }
+
+  .rodape { margin-top: 8px; color: var(--texto-fraco); font-size: 12px; }
+
+  /* Modal */
+  dialog {
+    width: min(480px, calc(100vw - 32px));
+    padding: 0;
+    border: 1px solid var(--borda);
+    background: var(--fundo);
+    color: var(--texto);
+    font: inherit;
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+  dialog h2 {
+    margin: 0;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    background: var(--texto);
+    color: var(--fundo);
+  }
+  .campos { display: grid; gap: 12px; padding: 16px; }
+  .campos label {
+    display: grid;
+    gap: 4px;
+    font-size: 12px;
+    text-transform: uppercase;
+    color: var(--texto-fraco);
+  }
+  .campos input,
+  .campos select {
+    font: inherit;
+    font-size: 14px;
+    color: var(--texto);
+    background: var(--fundo);
+    border: 1px solid var(--borda);
+    padding: 6px 8px;
+    width: 100%;
+    color-scheme: light dark;
+  }
+  .campos input:focus,
+  .campos select:focus { outline: 2px solid var(--texto); outline-offset: 1px; }
+  .campos input:disabled { background: var(--fundo-alt); color: var(--texto-fraco); border-color: var(--borda-fraca); }
+  .modal-acoes {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--borda);
+    background: var(--fundo-alt);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Gestão de Serviços de TI</h1>
+</header>
+
+<nav role="tablist">
+  <button role="tab" aria-selected="true" aria-controls="aba-tarefas">Tarefas</button>
+  <button role="tab" aria-selected="false" aria-controls="aba-pessoas">Pessoas</button>
+</nav>
+
+<main>
+<section id="aba-tarefas" role="tabpanel">
+  <div class="barra">
+    <h2>Tarefas</h2>
+    <button class="botao" type="button" id="nova-tarefa">+ Nova tarefa</button>
+  </div>
+
+  <div class="rolagem">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Título</th>
+          <th>Status</th>
+          <th>Responsável</th>
+          <th>Abertura</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="lista-tarefas"></tbody>
+    </table>
+  </div>
+
+  <p class="rodape" id="total-tarefas"></p>
+</section>
+
+<section id="aba-pessoas" role="tabpanel" hidden>
+  <div class="barra">
+    <h2>Pessoas</h2>
+    <button class="botao" type="button" id="nova-pessoa">+ Nova pessoa</button>
+  </div>
+
+  <div class="rolagem">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Nome</th>
+          <th>E-mail</th>
+          <th>Time</th>
+          <th>Papel</th>
+          <th>Tarefas</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="lista-pessoas"></tbody>
+    </table>
+  </div>
+
+  <p class="rodape" id="total-pessoas"></p>
+</section>
+</main>
+
+<!-- Modal de tarefa: serve para adicionar e editar -->
+<dialog id="modal-tarefa">
+  <form>
+    <h2></h2>
+    <div class="campos">
+      <label># <input name="numero" disabled></label>
+      <label>Título <input name="titulo" required maxlength="200" autocomplete="off"></label>
+      <label>Status
+        <select name="status">
+          <option>Aberta</option>
+          <option>Em andamento</option>
+          <option>Concluída</option>
+        </select>
+      </label>
+      <label>Responsável <select name="responsavel"></select></label>
+      <label>Abertura <input name="abertura" type="date" required></label>
+    </div>
+    <div class="modal-acoes">
+      <button class="botao" type="button" data-cancelar>Cancelar</button>
+      <button class="botao cheio" type="submit">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Modal de pessoa: serve para adicionar e editar -->
+<dialog id="modal-pessoa">
+  <form>
+    <h2></h2>
+    <div class="campos">
+      <label># <input name="numero" disabled></label>
+      <label>Nome <input name="nome" required maxlength="120" autocomplete="off"></label>
+      <label>E-mail <input name="email" type="email" required autocomplete="off"></label>
+      <label>Time <input name="time" required maxlength="60" autocomplete="off"></label>
+      <label>Papel
+        <select name="papel">
+          <option>Analista</option>
+          <option>Gestor</option>
+        </select>
+      </label>
+    </div>
+    <div class="modal-acoes">
+      <button class="botao" type="button" data-cancelar>Cancelar</button>
+      <button class="botao cheio" type="submit">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  // ---------- Dados (só em memória: somem ao recarregar a página) ----------
+  const pessoas = [
+    { id: 1, nome: 'Fulano de Tal',     email: 'fulano@exemplo.com',   time: 'Time A', papel: 'Gestor' },
+    { id: 2, nome: 'Ciclano da Silva',  email: 'ciclano@exemplo.com',  time: 'Time A', papel: 'Analista' },
+    { id: 3, nome: 'Beltrano de Souza', email: 'beltrano@exemplo.com', time: 'Time B', papel: 'Analista' },
+  ];
+  const tarefas = [
+    { id: 1, titulo: 'Título da tarefa placeholder um',   status: 'Aberta',       responsavel: 1, abertura: '2026-11-10' },
+    { id: 2, titulo: 'Título da tarefa placeholder dois', status: 'Em andamento', responsavel: 2, abertura: '2026-11-11' },
+    { id: 3, titulo: 'Título da tarefa placeholder três', status: 'Concluída',    responsavel: 3, abertura: '2026-11-12' },
+  ];
+
+  const CLASSE_STATUS = { 'Aberta': '', 'Em andamento': 'andamento', 'Concluída': 'concluida' };
+  const CLASSE_PAPEL = { 'Analista': '', 'Gestor': 'andamento' };
+
+  // ---------- Utilitários ----------
+  const numero = (id) => String(id).padStart(4, '0');
+  const proximoId = (lista) => lista.reduce((maior, item) => Math.max(maior, item.id), 0) + 1;
+  const dataBr = (iso) => iso.split('-').reverse().join('/');
+  const hoje = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+  function celula(texto, classe) {
+    const td = document.createElement('td');
+    if (classe) td.className = classe;
+    td.textContent = texto;
+    return td;
+  }
+  function celulaEtiqueta(texto, classe) {
+    const td = document.createElement('td');
+    const span = document.createElement('span');
+    span.className = `status ${classe}`.trim();
+    span.textContent = texto;
+    td.append(span);
+    return td;
+  }
+  function celulaAcoes(id) {
+    const td = document.createElement('td');
+    const editar = document.createElement('button');
+    editar.className = 'botao';
+    editar.type = 'button';
+    editar.textContent = 'Editar';
+    editar.dataset.editar = id;
+    const excluir = document.createElement('button');
+    excluir.className = 'botao';
+    excluir.type = 'button';
+    excluir.textContent = 'Excluir';
+    td.append(editar, ' ', excluir);
+    return td;
+  }
+  function linhaVazia(colunas, texto) {
+    const tr = document.createElement('tr');
+    const td = celula(texto, 'vazio');
+    td.colSpan = colunas;
+    tr.append(td);
+    return tr;
+  }
+
+  // ---------- Listas ----------
+  function desenharTarefas() {
+    const corpo = document.getElementById('lista-tarefas');
+    corpo.replaceChildren(...tarefas.map((t) => {
+      const pessoa = pessoas.find((p) => p.id === t.responsavel);
+      const tr = document.createElement('tr');
+      tr.append(
+        celula(numero(t.id), 'fraco'),
+        celula(t.titulo, 'titulo'),
+        celulaEtiqueta(t.status, CLASSE_STATUS[t.status]),
+        celula(pessoa ? pessoa.nome : '—', pessoa ? '' : 'fraco'),
+        celula(dataBr(t.abertura), 'fraco'),
+        celulaAcoes(t.id),
+      );
+      return tr;
+    }));
+    if (!tarefas.length) corpo.append(linhaVazia(6, 'Nenhuma tarefa'));
+    document.getElementById('total-tarefas').textContent = plural(tarefas.length, 'tarefa', 'tarefas');
+  }
+
+  function desenharPessoas() {
+    const corpo = document.getElementById('lista-pessoas');
+    corpo.replaceChildren(...pessoas.map((p) => {
+      const tr = document.createElement('tr');
+      tr.append(
+        celula(numero(p.id), 'fraco'),
+        celula(p.nome),
+        celula(p.email, 'fraco'),
+        celula(p.time),
+        celulaEtiqueta(p.papel, CLASSE_PAPEL[p.papel]),
+        celula(tarefas.filter((t) => t.responsavel === p.id).length),
+        celulaAcoes(p.id),
+      );
+      return tr;
+    }));
+    if (!pessoas.length) corpo.append(linhaVazia(7, 'Nenhuma pessoa'));
+    document.getElementById('total-pessoas').textContent = plural(pessoas.length, 'pessoa', 'pessoas');
+  }
+
+  function desenharTudo() {
+    desenharTarefas();
+    desenharPessoas();
+  }
+
+  // ---------- Modal de tarefa ----------
+  const modalTarefa = document.getElementById('modal-tarefa');
+  const formTarefa = modalTarefa.querySelector('form');
+  let tarefaEmEdicao = null; // null = adicionando
+
+  function abrirModalTarefa(id = null) {
+    const tarefa = tarefas.find((t) => t.id === id) ?? null;
+    tarefaEmEdicao = tarefa;
+    const campos = formTarefa.elements;
+
+    const semResponsavel = new Option('— sem responsável —', '');
+    campos.responsavel.replaceChildren(semResponsavel, ...pessoas.map((p) => new Option(p.nome, p.id)));
+
+    modalTarefa.querySelector('h2').textContent = tarefa ? 'Editar tarefa' : 'Nova tarefa';
+    campos.numero.value = numero(tarefa ? tarefa.id : proximoId(tarefas));
+    campos.titulo.value = tarefa ? tarefa.titulo : '';
+    campos.status.value = tarefa ? tarefa.status : 'Aberta';
+    campos.responsavel.value = tarefa && tarefa.responsavel != null ? tarefa.responsavel : '';
+    campos.abertura.value = tarefa ? tarefa.abertura : hoje();
+
+    modalTarefa.showModal();
+    campos.titulo.focus();
+  }
+
+  formTarefa.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+    const campos = formTarefa.elements;
+    const dados = {
+      titulo: campos.titulo.value.trim(),
+      status: campos.status.value,
+      responsavel: campos.responsavel.value ? Number(campos.responsavel.value) : null,
+      abertura: campos.abertura.value,
+    };
+    if (!dados.titulo) { campos.titulo.value = ''; formTarefa.reportValidity(); return; }
+
+    if (tarefaEmEdicao) Object.assign(tarefaEmEdicao, dados);
+    else tarefas.push({ id: proximoId(tarefas), ...dados });
+
+    modalTarefa.close();
+    desenharTudo();
+  });
+
+  // ---------- Modal de pessoa ----------
+  const modalPessoa = document.getElementById('modal-pessoa');
+  const formPessoa = modalPessoa.querySelector('form');
+  let pessoaEmEdicao = null; // null = adicionando
+
+  function abrirModalPessoa(id = null) {
+    const pessoa = pessoas.find((p) => p.id === id) ?? null;
+    pessoaEmEdicao = pessoa;
+    const campos = formPessoa.elements;
+
+    modalPessoa.querySelector('h2').textContent = pessoa ? 'Editar pessoa' : 'Nova pessoa';
+    campos.numero.value = numero(pessoa ? pessoa.id : proximoId(pessoas));
+    campos.nome.value = pessoa ? pessoa.nome : '';
+    campos.email.value = pessoa ? pessoa.email : '';
+    campos.time.value = pessoa ? pessoa.time : '';
+    campos.papel.value = pessoa ? pessoa.papel : 'Analista';
+
+    modalPessoa.showModal();
+    campos.nome.focus();
+  }
+
+  formPessoa.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+    const campos = formPessoa.elements;
+    const dados = {
+      nome: campos.nome.value.trim(),
+      email: campos.email.value.trim(),
+      time: campos.time.value.trim(),
+      papel: campos.papel.value,
+    };
+    for (const nome of ['nome', 'time']) {
+      if (!dados[nome]) { campos[nome].value = ''; formPessoa.reportValidity(); return; }
+    }
+
+    if (pessoaEmEdicao) Object.assign(pessoaEmEdicao, dados);
+    else pessoas.push({ id: proximoId(pessoas), ...dados });
+
+    modalPessoa.close();
+    desenharTudo();
+  });
+
+  // ---------- Ligações ----------
+  document.getElementById('nova-tarefa').addEventListener('click', () => abrirModalTarefa());
+  document.getElementById('nova-pessoa').addEventListener('click', () => abrirModalPessoa());
+
+  document.getElementById('lista-tarefas').addEventListener('click', (evento) => {
+    const botao = evento.target.closest('[data-editar]');
+    if (botao) abrirModalTarefa(Number(botao.dataset.editar));
+  });
+  document.getElementById('lista-pessoas').addEventListener('click', (evento) => {
+    const botao = evento.target.closest('[data-editar]');
+    if (botao) abrirModalPessoa(Number(botao.dataset.editar));
+  });
+
+  document.querySelectorAll('dialog [data-cancelar]').forEach((botao) => {
+    botao.addEventListener('click', () => botao.closest('dialog').close());
+  });
+
+  // ---------- Abas ----------
+  const abas = document.querySelectorAll('nav [role="tab"]');
+  abas.forEach((aba) => {
+    aba.addEventListener('click', () => {
+      abas.forEach((outra) => {
+        const ativa = outra === aba;
+        outra.setAttribute('aria-selected', ativa);
+        document.getElementById(outra.getAttribute('aria-controls')).hidden = !ativa;
+      });
+    });
+  });
+
+  desenharTudo();
+</script>
+
+</body>
+</html>
