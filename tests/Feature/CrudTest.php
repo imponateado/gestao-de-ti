@@ -372,6 +372,84 @@ class CrudTest extends TestCase
         $this->assertNull($tarefa->refresh()->projeto_id);
     }
 
+    public function test_mensagem_aceita_anexos_e_so_quem_esta_logado_os_abre(): void
+    {
+        Storage::fake(Anexo::DISCO);
+        $this->post('/tarefas', ['titulo' => 'Com anexo', 'status' => 'Aberta']);
+        $tarefa = Tarefa::sole();
+        $url = "/tarefas/{$tarefa->id}/mensagens";
+
+        // Nem texto nem arquivo: recusada. Arquivo demais ou grande demais: também.
+        $this->postJson($url, [])->assertUnprocessable()->assertJsonValidationErrors('texto');
+        $muitos = array_fill(0, Anexo::MAXIMO_POR_MENSAGEM + 1, UploadedFile::fake()->create('a.txt', 1));
+        $this->post($url, ['anexos' => $muitos], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('anexos');
+        $grande = UploadedFile::fake()->create('grande.bin', Anexo::limiteEmKb() + 1);
+        $this->post($url, ['anexos' => [$grande]], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('anexos.0');
+        $this->assertSame(0, Anexo::count());
+
+        // Só anexos, sem texto: uma imagem (com miniatura) e um arquivo qualquer.
+        $resposta = $this->post($url, ['anexos' => [
+            UploadedFile::fake()->createWithContent('print.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')),
+            UploadedFile::fake()->createWithContent('pagina.html', '<script>alert(1)</script>'),
+        ]], ['Accept' => 'application/json'])->assertCreated()
+            ->assertJsonPath('texto', '')
+            ->assertJsonPath('anexos.0.nome', 'print.png')->assertJsonPath('anexos.0.imagem', true)
+            ->assertJsonPath('anexos.1.nome', 'pagina.html')->assertJsonPath('anexos.1.imagem', false);
+
+        [$imagem, $pagina] = Anexo::orderBy('id')->get()->all();
+        Storage::disk(Anexo::DISCO)->assertExists([$imagem->caminho, $pagina->caminho]);
+        $this->assertStringNotContainsString('pagina', $pagina->caminho); // o nome original não vira caminho
+        $this->getJson($url)->assertJsonPath('1.anexos.0.url', $resposta->json('anexos.0.url'));
+
+        // A imagem abre no navegador; o HTML é sempre baixado, nunca exibido como página.
+        $this->get("/anexos/{$imagem->id}")->assertOk()->assertHeader('Content-Type', 'image/png');
+        $baixado = $this->get("/anexos/{$pagina->id}")->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertStringStartsWith('attachment', $baixado->headers->get('Content-Disposition'));
+        $this->assertSame('application/octet-stream', $baixado->headers->get('Content-Type'));
+
+        // Excluir a tarefa leva os arquivos junto.
+        $this->delete("/tarefas/{$tarefa->id}");
+        Storage::disk(Anexo::DISCO)->assertMissing([$imagem->caminho, $pagina->caminho]);
+        $this->assertSame(0, Anexo::count());
+
+        auth()->logout();
+        $this->get("/anexos/{$imagem->id}")->assertRedirect('/entrar');
+    }
+
+    public function test_modo_do_chat_e_escolhido_em_aparencia(): void
+    {
+        $this->get('/tarefas')->assertSee('data-chat="baloes"', false);
+        $this->get('/configuracoes/aparencia')->assertOk()->assertSee('Modo do chat')->assertSee('Balões')->assertSee('Lista');
+
+        $this->put('/configuracoes/aparencia', ['paleta' => 'verde-preto', 'modo_chat' => 'irc'])->assertSessionHasErrors('modo_chat');
+        $this->put('/configuracoes/aparencia', ['paleta' => 'verde-preto', 'modo_chat' => 'lista'])->assertSessionHasNoErrors();
+        $this->get('/tarefas')->assertSee('data-chat="lista"', false);
+
+        // Salvar só a paleta não desfaz o modo escolhido.
+        $this->put('/configuracoes/aparencia', ['paleta' => ''])->assertSessionHasNoErrors();
+        $this->assertSame('lista', $this->porEmail('admin@teste.com')->modo_chat);
+    }
+
+    public function test_paleta_personalizada_guarda_as_duas_cores_e_exige_contraste(): void
+    {
+        $this->get('/configuracoes/aparencia')->assertOk()->assertSee('Personalizada');
+
+        $this->put('/configuracoes/aparencia', ['paleta' => 'personalizada'])->assertSessionHasErrors(['cor_fundo', 'cor_texto']);
+        $this->put('/configuracoes/aparencia', ['paleta' => 'personalizada', 'cor_fundo' => 'azul', 'cor_texto' => '#ffffff'])->assertSessionHasErrors('cor_fundo');
+        $this->put('/configuracoes/aparencia', ['paleta' => 'personalizada', 'cor_fundo' => '#102030', 'cor_texto' => '#112233'])->assertSessionHasErrors('cor_texto');
+
+        $this->put('/configuracoes/aparencia', ['paleta' => 'personalizada', 'cor_fundo' => '#001B2E', 'cor_texto' => '#7FDBFF'])->assertSessionHasNoErrors();
+        $this->get('/tarefas')->assertSee('data-paleta="personalizada"', false)
+            ->assertSee('--cor-fundo: #001b2e; --cor-texto: #7fdbff; color-scheme: dark;', false);
+
+        // Fundo claro troca o esquema; voltar a outra paleta tira o estilo, mas as cores ficam guardadas.
+        $this->put('/configuracoes/aparencia', ['paleta' => 'personalizada', 'cor_fundo' => '#fff8e7', 'cor_texto' => '#3b2f2f']);
+        $this->get('/tarefas')->assertSee('color-scheme: light;', false);
+        $this->put('/configuracoes/aparencia', ['paleta' => 'verde-preto']);
+        $this->get('/tarefas')->assertSee('data-paleta="verde-preto"', false)->assertDontSee('--cor-fundo', false);
+        $this->assertSame('#fff8e7', $this->porEmail('admin@teste.com')->cor_fundo);
+    }
+
     public function test_tarefa_com_prazo_vencido_aparece_como_atrasada(): void
     {
         $hoje = today()->format('Y-m-d');

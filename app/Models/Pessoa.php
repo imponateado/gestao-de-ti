@@ -18,7 +18,7 @@ use Laravel\Passkeys\Passkeys;
  * Pessoa é o usuário do sistema: entra com passkey (não existe senha), pode ser responsável
  * por tarefas e escrever nas conversas. Administradores têm `admin` ligado.
  */
-#[Fillable(['nome', 'email', 'papel', 'situacao', 'admin', 'paleta'])]
+#[Fillable(['nome', 'email', 'papel', 'situacao', 'admin', 'paleta', 'modo_chat', 'cor_fundo', 'cor_texto'])]
 #[Hidden(['remember_token', 'convite_hash'])]
 class Pessoa extends Authenticatable implements PasskeyUser
 {
@@ -36,6 +36,18 @@ class Pessoa extends Authenticatable implements PasskeyUser
         'verde-preto' => 'Verde no preto',
         'amarelo-preto' => 'Amarelo no preto',
         'vermelho-preto' => 'Vermelho no preto',
+    ];
+
+    /** Paleta em que a própria pessoa escolhe as duas cores (guardadas em cor_fundo e cor_texto). */
+    public const PALETA_PERSONALIZADA = 'personalizada';
+
+    /** Contraste mínimo entre as duas cores escolhidas, para a tela não ficar ilegível. */
+    public const CONTRASTE_MINIMO = 3.0;
+
+    /** Como a conversa das tarefas é desenhada (Configurações → Aparência). O primeiro é o padrão. */
+    public const MODOS_DE_CHAT = [
+        'baloes' => 'Balões',
+        'lista' => 'Lista',
     ];
 
     protected $table = 'pessoas';
@@ -80,6 +92,47 @@ class Pessoa extends Authenticatable implements PasskeyUser
         $semente = substr(hash_hmac('sha256', 'avatar-'.$this->id, (string) config('app.key')), 0, 16);
 
         return 'https://api.dicebear.com/10.x/notionists/svg?seed='.$semente;
+    }
+
+    /**
+     * Para a paleta personalizada: as duas cores, como variáveis de CSS para o <html>.
+     * O resto da paleta (bordas fracas, texto secundário) é misturado a partir delas no app.css.
+     */
+    public function estiloDaPaleta(): ?string
+    {
+        if ($this->paleta !== self::PALETA_PERSONALIZADA || ! $this->cor_fundo || ! $this->cor_texto) {
+            return null;
+        }
+
+        // Fundo claro pede campos e barras de rolagem claros; fundo escuro, escuros.
+        $esquema = self::luminancia($this->cor_fundo) > 0.4 ? 'light' : 'dark';
+
+        return "--cor-fundo: {$this->cor_fundo}; --cor-texto: {$this->cor_texto}; color-scheme: {$esquema};";
+    }
+
+    /** Contraste entre duas cores #rrggbb, de 1 (iguais) a 21 (preto e branco), pela fórmula da WCAG. */
+    public static function contraste(string $corA, string $corB): float
+    {
+        $a = self::luminancia($corA);
+        $b = self::luminancia($corB);
+
+        return (max($a, $b) + 0.05) / (min($a, $b) + 0.05);
+    }
+
+    private static function luminancia(string $cor): float
+    {
+        [$r, $g, $b] = array_map(function (string $par): float {
+            $canal = hexdec($par) / 255;
+
+            return $canal <= 0.03928 ? $canal / 12.92 : (($canal + 0.055) / 1.055) ** 2.4;
+        }, str_split(ltrim($cor, '#'), 2));
+
+        return 0.2126 * $r + 0.7152 * $g + 0.0722 * $b;
+    }
+
+    public function modoDeChat(): string
+    {
+        return isset(self::MODOS_DE_CHAT[$this->modo_chat]) ? $this->modo_chat : array_key_first(self::MODOS_DE_CHAT);
     }
 
     /** Não há senha: o login é só por passkey. */

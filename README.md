@@ -7,13 +7,16 @@ Visual propositalmente quadrado e monocromático, sem framework de CSS e sem bui
 
 - **Login só por passkey**: a digital, o rosto ou o PIN do aparelho. Não existe senha. Quem não tem conta pede acesso na tela de login e entra depois que um administrador aprova.
 - **Link de acesso**: de uso único e com validade de 48 horas, é como alguém cadastra a primeira passkey (ou uma nova, se perdeu o aparelho). Administradores geram na aba Pessoas.
-- **Tarefas**: título, status (Aberta, Em andamento, Pausada, Concluída), responsável, data de abertura (definida na criação e nunca editável) e prazo opcional. Passado o prazo sem concluir, a tarefa ganha a etiqueta "Atrasada".
+- **Tarefas**: título, status (Aberta, Em andamento, Pausada, Concluída), responsável, projeto (opcional), data de abertura (definida na criação e nunca editável) e prazo opcional. Passado o prazo sem concluir, a tarefa ganha a etiqueta "Atrasada".
 - **Interagir**: cada tarefa tem uma conversa, assinada por quem está logado. Alterações de título, status e responsável entram nela como registros automáticos.
+- **Anexos**: cada mensagem da conversa pode levar até 5 arquivos (também dá para colar um print). Imagens aparecem em miniatura; os outros viram link para baixar. Ficam em `storage/app/private` e só quem está logado os abre.
 - **Pessoas**: os usuários do sistema. Qualquer um pode solicitar a adição de alguém; só administradores criam direto, editam, excluem, aprovam e recusam.
 - **Fotos de perfil**: desenhos gerados pelo serviço [DiceBear](https://www.dicebear.com/), sempre o mesmo para a mesma pessoa. O navegador busca a imagem direto de lá; o que vai na URL é um código derivado do número da pessoa, nunca nome ou e-mail.
 - **Times**: cadastro simples de times. Uma pessoa pode estar em nenhum, um ou vários; todos veem a lista, só administradores alteram.
 - **Projetos**: igual aos times, mas separado: um cadastro de projetos, e cada pessoa pode estar em nenhum, um ou vários.
-- **Configurações**: papéis (só administradores), aparência (paleta de cores de cada pessoa) e passkeys de cada pessoa.
+- **Filtros e ordenação**: toda lista tem uma barra de filtro: à esquerda escolhe-se a coluna e à direita aparecem, em abas, os valores dela (começando por "Todos"). Clicar no nome de uma coluna ordena por ela.
+- **Papéis**: cadastro dos papéis que uma pessoa pode ter (Analista, Gestor...). Todos veem a lista, só administradores alteram.
+- **Configurações**: aparência e passkeys, as duas de cada pessoa. Em aparência escolhe-se a paleta (quatro prontas, a automática ou uma personalizada com duas cores à escolha) e o modo do chat (balões ou lista).
 - **Importar de e-mail**: em "Nova tarefa", um arquivo `.eml` é lido e enviado a uma LLM (Claude), que sugere o preenchimento da tarefa e da conversa. Nada é gravado antes de você revisar e salvar.
 
 ## Como rodar
@@ -49,6 +52,15 @@ PASSKEYS_ENDERECOS_EXTRAS=https://*.trycloudflare.com
 
 Cada endereço tem as suas passkeys: a cadastrada em `localhost` não vale no túnel, e vice-versa. O túnel precisa rodar na mesma máquina do servidor.
 
+### Tamanho dos anexos
+
+O sistema aceita até 10 MB por arquivo, mas o PHP costuma vir limitado a 2 MB por arquivo e 8 MB por envio. Vale o menor dos dois. Para liberar os 10 MB, ajuste no `php.ini` (ou num arquivo em `conf.d`) e reinicie o servidor:
+
+```
+upload_max_filesize = 10M
+post_max_size = 55M
+```
+
 ### Importação por IA
 
 Opcional. Defina no `.env`:
@@ -72,5 +84,5 @@ php artisan test
 - `routes/web.php`: o que exige login e o que é só de administradores.
 - `app/Services`: leitura do `.eml` (`LeitorDeEml`) e chamada à LLM (`SugestorDeTarefa`).
 - `resources/views`: telas em Blade.
-- `public/css/app.css` e `public/js`: estilo e comportamento dos modais, da conversa e da importação.
+- `public/css/app.css` e `public/js`: estilo e comportamento dos modais, das listas (filtros e ordenação), da conversa e da importação.
 - `prototipo.html`: o protótipo estático que deu origem ao projeto.

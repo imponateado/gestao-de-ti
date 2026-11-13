@@ -8,10 +8,13 @@
   const texto = envio.elements.texto;
   const erro = chat.querySelector('.chat-erro');
   const botaoEnviar = envio.querySelector('[type="submit"]');
+  const campoArquivos = envio.querySelector('[data-anexos-arquivos]');
+  const listaPendentes = envio.querySelector('[data-anexos-pendentes]');
   const token = document.querySelector('meta[name="csrf-token"]').content;
   const abas = modal.querySelector('.modal-abas');
   const resumo = chat.querySelector('[data-resumo]');
   const form = modal.querySelector('.modal-dados');
+  lista.dataset.chat = modal.dataset.chat || 'baloes'; // modo escolhido em Configurações → Aparência
   const usuarioId = modal.dataset.usuario; // quem está logado: as mensagens dele ficam à direita
 
   let tarefaId = null;
@@ -22,6 +25,85 @@
   function mostrarErro(mensagem) {
     erro.textContent = mensagem || '';
     erro.hidden = !mensagem;
+  }
+
+  // Anexos de uma mensagem: imagem vira miniatura que abre em tamanho real; o resto, um link para baixar.
+  function listaDeAnexos(anexos) {
+    const ul = document.createElement('ul');
+    ul.className = 'anexos';
+    for (const anexo of anexos) {
+      const li = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = anexo.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.title = `${anexo.nome} · ${anexo.tamanho}`;
+      if (anexo.imagem) {
+        link.className = 'anexo-imagem';
+        const img = document.createElement('img');
+        img.src = anexo.url;
+        img.alt = anexo.nome;
+        img.loading = 'lazy';
+        img.addEventListener('load', () => { lista.scrollTop = lista.scrollHeight; }, { once: true });
+        link.append(img);
+      } else {
+        link.className = 'anexo-arquivo';
+        link.download = anexo.nome;
+        const nome = document.createElement('strong');
+        nome.textContent = anexo.nome;
+        link.append('Arquivo · ', nome, ` · ${anexo.tamanho}`);
+      }
+      li.append(link);
+      ul.append(li);
+    }
+    return ul;
+  }
+
+  // Arquivos escolhidos e ainda não enviados.
+  let pendentes = [];
+
+  function desenharPendentes() {
+    for (const img of listaPendentes.querySelectorAll('img')) URL.revokeObjectURL(img.src);
+    listaPendentes.replaceChildren();
+    listaPendentes.hidden = !pendentes.length;
+    pendentes.forEach((arquivo, indice) => {
+      const li = document.createElement('li');
+      li.className = 'anexo-pendente';
+      if (arquivo.type.startsWith('image/') && arquivo.type !== 'image/svg+xml') {
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(arquivo);
+        img.alt = '';
+        li.append(img);
+      }
+      const nome = document.createElement('span');
+      nome.textContent = `${arquivo.name} · ${tamanhoLegivel(arquivo.size)}`;
+      const tirar = document.createElement('button');
+      tirar.type = 'button';
+      tirar.className = 'botao';
+      tirar.textContent = '×';
+      tirar.title = 'Tirar este arquivo';
+      tirar.setAttribute('aria-label', `Tirar ${arquivo.name}`);
+      tirar.addEventListener('click', () => { pendentes.splice(indice, 1); desenharPendentes(); });
+      li.append(nome, tirar);
+      listaPendentes.append(li);
+    });
+  }
+
+  const tamanhoLegivel = (bytes) => bytes >= 1024 * 1024
+    ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+  function juntarPendentes(arquivos) {
+    const maximo = Number(campoArquivos.dataset.maximo);
+    const limiteKb = Number(campoArquivos.dataset.limiteKb);
+    const recusados = [];
+    for (const arquivo of arquivos) {
+      if (arquivo.size > limiteKb * 1024) recusados.push(`"${arquivo.name}" passa de ${tamanhoLegivel(limiteKb * 1024)}`);
+      else if (pendentes.length >= maximo) recusados.push(`"${arquivo.name}" ficou de fora: o máximo é ${maximo} arquivos por mensagem`);
+      else pendentes.push(arquivo);
+    }
+    mostrarErro(recusados.length ? recusados.join('; ') + '.' : null);
+    desenharPendentes();
   }
 
   function desenhar(aviso = null) {
@@ -54,7 +136,14 @@
           meta.append(avatar, ' ');
         }
         meta.append(`${mensagem.autor ?? 'Pessoa removida'} · ${mensagem.quando}`);
-        li.append(meta, mensagem.texto);
+        li.append(meta);
+        if (mensagem.texto) {
+          const corpo = document.createElement('span');
+          corpo.className = 'texto';
+          corpo.textContent = mensagem.texto;
+          li.append(corpo);
+        }
+        if (mensagem.anexos?.length) li.append(listaDeAnexos(mensagem.anexos));
       }
       lista.append(li);
     }
@@ -112,6 +201,8 @@
 
     mensagens = [];
     texto.value = '';
+    pendentes = [];
+    desenharPendentes();
     mostrarErro(null);
     desenhar('Carregando…');
     carregar(tarefaId);
@@ -127,28 +218,46 @@
     }
   });
 
+  envio.querySelector('[data-anexar]').addEventListener('click', () => campoArquivos.click());
+  campoArquivos.addEventListener('change', () => {
+    juntarPendentes([...campoArquivos.files]);
+    campoArquivos.value = ''; // para poder escolher o mesmo arquivo de novo
+  });
+  // Colar uma imagem (um print, por exemplo) no campo de texto também anexa.
+  texto.addEventListener('paste', (evento) => {
+    const colados = [...(evento.clipboardData?.files ?? [])];
+    if (colados.length) { evento.preventDefault(); juntarPendentes(colados); }
+  });
+
   envio.addEventListener('submit', async (evento) => {
     evento.preventDefault();
     const id = tarefaId;
     const conteudo = texto.value.trim();
-    if (!id || !conteudo) { texto.value = ''; return; }
+    if (!id || (!conteudo && !pendentes.length)) { texto.value = ''; return; }
+
+    const corpo = new FormData();
+    if (conteudo) corpo.append('texto', conteudo);
+    for (const arquivo of pendentes) corpo.append('anexos[]', arquivo);
 
     botaoEnviar.disabled = true;
     mostrarErro(null);
     try {
       const resposta = await fetch(urlMensagens(id), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token },
-        body: JSON.stringify({ texto: conteudo }),
+        headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token },
+        body: corpo,
       });
       const dados = await resposta.json().catch(() => ({}));
       if (!resposta.ok) {
+        if (resposta.status === 413) throw new Error('Os arquivos juntos são grandes demais para um envio só. Mande em mensagens separadas.');
         const primeiro = dados.errors ? Object.values(dados.errors)[0][0] : null;
         throw new Error(primeiro || 'Não foi possível enviar a mensagem.');
       }
       if (id === tarefaId) {
         mensagens.push(dados);
         texto.value = '';
+        pendentes = [];
+        desenharPendentes();
         desenhar();
       }
     } catch (falha) {

@@ -1,6 +1,6 @@
 <!doctype html>
 {{-- data-paleta: escolha de Configurações → Aparência; sem ele, as cores seguem o tema do sistema --}}
-<html lang="pt-BR" @if (auth()->user()?->paleta) data-paleta="{{ auth()->user()->paleta }}" @endif>
+<html lang="pt-BR" @if (auth()->user()?->paleta) data-paleta="{{ auth()->user()->paleta }}" @endif @if (auth()->user()?->estiloDaPaleta()) style="{{ auth()->user()->estiloDaPaleta() }}" @endif>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

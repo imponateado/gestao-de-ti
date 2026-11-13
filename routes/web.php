@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnexoController;
 use App\Http\Controllers\AparenciaController;
 use App\Http\Controllers\AutenticacaoController;
 use App\Http\Controllers\ConviteController;
@@ -41,6 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::post('tarefas/importar', [ImportacaoController::class, 'store'])->name('tarefas.importar');
     Route::get('tarefas/{tarefa}/mensagens', [MensagemController::class, 'index'])->name('tarefas.mensagens.index');
     Route::post('tarefas/{tarefa}/mensagens', [MensagemController::class, 'store'])->name('tarefas.mensagens.store');
+    Route::get('anexos/{anexo}', [AnexoController::class, 'show'])->name('anexos.show');
 
     // Ver pessoas e solicitar adição: todos. O controller rebaixa a criação direta de quem não é administrador.
     Route::get('pessoas', [PessoaController::class, 'index'])->name('pessoas.index');

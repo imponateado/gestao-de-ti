@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Mensagem;
+use App\Models\Anexo;
 use App\Models\Pessoa;
 use App\Models\Projeto;
 use App\Models\Tarefa;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -128,6 +130,8 @@ class TarefaController extends Controller
     public function destroy(Tarefa $tarefa): RedirectResponse
     {
         $tarefa->delete();
+        // As mensagens e os registros dos anexos somem junto no banco; os arquivos, aqui.
+        Storage::disk(Anexo::DISCO)->deleteDirectory(Anexo::pastaDaTarefa($tarefa->id));
 
         return redirect()->route('tarefas.index')->with('aviso', 'Tarefa excluída.');
     }

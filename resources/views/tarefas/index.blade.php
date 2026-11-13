@@ -73,6 +73,7 @@
           data-titulo-novo="Nova tarefa"
           data-titulo-editar="Interagir com a tarefa"
           data-usuario="{{ auth()->id() }}"
+          data-chat="{{ auth()->user()->modoDeChat() }}"
           data-padrao="{{ json_encode(['status' => 'Aberta', 'responsavel_id' => '', 'projeto_id' => '', 'abertura' => today()->format('d/m/Y'), 'prazo' => '']) }}"
           @if ($errors->any()) data-reabrir="{{ json_encode(collect(old())->except(['_token', '_method'])) }}" @endif>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
@@ -155,10 +156,15 @@
         <h3 data-resumo></h3>
         <ol class="mensagens" aria-live="polite"></ol>
         <form class="chat-envio">
-          <textarea name="texto" rows="2" maxlength="2000" required
+          <textarea name="texto" rows="2" maxlength="2000"
                     placeholder="Escreva uma mensagem. Enter envia, Shift+Enter quebra a linha."></textarea>
+          {{-- Arquivos escolhidos e ainda não enviados, com miniatura quando são imagens --}}
+          <ul class="anexos pendentes" data-anexos-pendentes hidden></ul>
           <p class="chat-erro" role="alert" hidden></p>
           <div class="chat-acoes">
+            <input type="file" multiple hidden data-anexos-arquivos
+                   data-maximo="{{ \App\Models\Anexo::MAXIMO_POR_MENSAGEM }}" data-limite-kb="{{ \App\Models\Anexo::limiteEmKb() }}">
+            <button class="botao" type="button" data-anexar title="Até {{ \App\Models\Anexo::MAXIMO_POR_MENSAGEM }} arquivos de {{ number_format(\App\Models\Anexo::limiteEmKb() / 1024, 0, ',', '.') }} MB cada">Anexar</button>
             <button class="botao cheio" type="submit">Enviar</button>
           </div>
         </form>

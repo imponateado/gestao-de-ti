@@ -462,6 +462,15 @@ dialog.confirmacao p { margin: 0; padding: 20px 16px; overflow-wrap: anywhere; }
   --texto: #ff4d4d; --texto-fraco: #d14a4a;
   --borda: #ff4d4d; --borda-fraca: #661f1f;
 }
+/* Personalizada: a pessoa escolhe fundo e texto (--cor-fundo e --cor-texto); o resto é mistura das duas. */
+[data-paleta="personalizada"] {
+  --fundo: var(--cor-fundo); --fundo-alt: color-mix(in srgb, var(--cor-texto) 8%, var(--cor-fundo));
+  --texto: var(--cor-texto); --texto-fraco: color-mix(in srgb, var(--cor-texto) 65%, var(--cor-fundo));
+  --borda: var(--cor-texto); --borda-fraca: color-mix(in srgb, var(--cor-texto) 30%, var(--cor-fundo));
+}
+.paleta-cores { display: flex; gap: 12px; font-size: 12px; }
+.paleta-cores span { display: flex; align-items: center; gap: 6px; }
+.paleta-cores input { width: 34px; height: 24px; padding: 0; border: 1px solid var(--borda); background: none; cursor: pointer; }
 
 .paletas {
   display: grid;
@@ -605,3 +614,65 @@ th[data-ordenavel]:hover { color: var(--texto); }
 th[data-ordenavel]::after { content: " ↕"; opacity: .35; }
 th[aria-sort="ascending"]::after { content: " ↑"; opacity: 1; }
 th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
+
+/* Anexos da conversa: miniaturas das imagens e links dos outros arquivos. */
+.mensagem .texto { display: block; }
+.mensagens > li { flex-shrink: 0; } /* a lista rola; as mensagens não se espremem */
+.anexos { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; white-space: normal; }
+.anexo-imagem { display: block; border: 1px solid currentColor; color: inherit; line-height: 0; }
+.anexo-imagem img { display: block; max-width: min(260px, 100%); max-height: 200px; object-fit: contain; background: var(--fundo-alt); }
+.anexo-arquivo {
+  display: block;
+  padding: 4px 8px;
+  border: 1px solid currentColor;
+  color: inherit;
+  text-decoration: none;
+  font-size: 12px;
+}
+.anexo-arquivo:hover { text-decoration: underline; }
+.anexos.pendentes { margin: 0; }
+.anexos.pendentes[hidden] { display: none; }
+.anexo-pendente {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 3px 3px 8px;
+  border: 1px solid var(--borda);
+  background: var(--fundo);
+  font-size: 12px;
+}
+.anexo-pendente img { width: 32px; height: 32px; object-fit: cover; border: 1px solid var(--borda); }
+.anexo-pendente .botao { padding: 0 7px; }
+.chat-acoes { gap: 8px; }
+
+/*
+ * Modo de chat "lista" (Configurações → Aparência): uma mensagem embaixo da outra, ocupando
+ * a largura toda, com a foto à esquerda e nome e hora em cima. Sem ele, valem os balões.
+ */
+.mensagens[data-chat="lista"] { gap: 0; }
+.mensagens[data-chat="lista"] .mensagem,
+.mensagens[data-chat="lista"] .mensagem.minha {
+  position: relative;
+  align-self: stretch;
+  max-width: none;
+  padding: 6px 8px 6px 46px;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  min-height: 42px;
+}
+.mensagens[data-chat="lista"] .mensagem:hover { background: var(--fundo-alt); }
+.mensagens[data-chat="lista"] .mensagem .meta { opacity: 1; color: var(--texto-fraco); }
+.mensagens[data-chat="lista"] .mensagem .meta .avatar {
+  position: absolute;
+  left: 8px;
+  top: 7px;
+  width: 28px;
+  height: 28px;
+  color: var(--texto);
+}
+.mensagens[data-chat="lista"] .evento { padding: 6px 0; }
+
+/* Conversa de exemplo nos cartões de Configurações → Aparência. */
+.mensagens.amostra { padding: 8px 0 0; overflow: visible; font-size: 12px; gap: 6px; }
+.mensagens.amostra .mensagem { text-transform: none; font-weight: 400; white-space: normal; }

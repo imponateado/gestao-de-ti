@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['autor_id', 'autor_nome', 'tipo', 'texto'])]
 class Mensagem extends Model
@@ -19,6 +20,12 @@ class Mensagem extends Model
     public function tarefa(): BelongsTo
     {
         return $this->belongsTo(Tarefa::class);
+    }
+
+    /** @return HasMany<Anexo, $this> */
+    public function anexos(): HasMany
+    {
+        return $this->hasMany(Anexo::class)->orderBy('id');
     }
 
     /** @return BelongsTo<Pessoa, $this> */
