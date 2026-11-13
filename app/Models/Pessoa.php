@@ -41,8 +41,11 @@ class Pessoa extends Authenticatable implements PasskeyUser
     /** Paleta em que a própria pessoa escolhe as duas cores (guardadas em cor_fundo e cor_texto). */
     public const PALETA_PERSONALIZADA = 'personalizada';
 
-    /** Contraste mínimo entre as duas cores escolhidas, para a tela não ficar ilegível. */
-    public const CONTRASTE_MINIMO = 3.0;
+    /**
+     * Contraste mínimo entre as duas cores escolhidas. É só uma trava contra cores quase iguais,
+     * que deixariam a tela em branco para a pessoa; gosto e conforto de leitura ficam com ela.
+     */
+    public const CONTRASTE_MINIMO = 1.5;
 
     /** Como a conversa das tarefas é desenhada (Configurações → Aparência). O primeiro é o padrão. */
     public const MODOS_DE_CHAT = [

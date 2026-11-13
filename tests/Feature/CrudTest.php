@@ -443,6 +443,9 @@ class CrudTest extends TestCase
         $this->get('/tarefas')->assertSee('data-paleta="personalizada"', false)
             ->assertSee('--cor-fundo: #001b2e; --cor-texto: #7fdbff; color-scheme: dark;', false);
 
+        // Contraste moderado é escolha da pessoa: só cores quase iguais são barradas.
+        $this->put('/configuracoes/aparencia', ['paleta' => 'personalizada', 'cor_fundo' => '#846A59', 'cor_texto' => '#FDA85F'])->assertSessionHasNoErrors();
+
         // Fundo claro troca o esquema; voltar a outra paleta tira o estilo, mas as cores ficam guardadas.
         $this->put('/configuracoes/aparencia', ['paleta' => 'personalizada', 'cor_fundo' => '#fff8e7', 'cor_texto' => '#3b2f2f']);
         $this->get('/tarefas')->assertSee('color-scheme: light;', false);

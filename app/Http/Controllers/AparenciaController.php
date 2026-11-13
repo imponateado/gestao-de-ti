@@ -40,7 +40,7 @@ class AparenciaController extends Controller
 
         if ($personalizada && Pessoa::contraste($dados['cor_fundo'], $dados['cor_texto']) < Pessoa::CONTRASTE_MINIMO) {
             throw ValidationException::withMessages([
-                'cor_texto' => 'As duas cores são parecidas demais: o texto ficaria ilegível. Escolha cores com mais contraste.',
+                'cor_texto' => 'As duas cores são quase iguais: o texto sumiria no fundo. Escolha cores mais diferentes entre si.',
             ]);
         }
 
