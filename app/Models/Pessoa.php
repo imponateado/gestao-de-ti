@@ -37,6 +37,11 @@ class Pessoa extends Authenticatable implements PasskeyUser
         'verde-preto' => 'Verde no preto',
         'amarelo-preto' => 'Amarelo no preto',
         'vermelho-preto' => 'Vermelho no preto',
+        // Claras: o fundo é um branco-gelo, não o branco puro.
+        'preto-branco' => 'Preto no branco',
+        'verde-branco' => 'Verde no branco',
+        'amarelo-branco' => 'Amarelo no branco',
+        'vermelho-branco' => 'Vermelho no branco',
     ];
 
     /** Como a conversa das tarefas é desenhada (Configurações → Aparência). O primeiro é o padrão. */

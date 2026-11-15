@@ -450,6 +450,30 @@ dialog.confirmacao p { margin: 0; padding: 20px 16px; overflow-wrap: anywhere; }
   --texto: #ff4d4d; --texto-fraco: #d14a4a;
   --borda: #ff4d4d; --borda-fraca: #661f1f;
 }
+
+/* "X no branco": fundo branco-gelo (levemente azulado, não o #ffffff), com a cor do texto
+   escurecida o bastante para ler bem; todas passam do contraste 4.5:1, até o texto fraco. */
+[data-paleta$="-branco"] { color-scheme: light; }
+[data-paleta="preto-branco"] {
+  --fundo: #eef3f6; --fundo-alt: #e1e8ed;
+  --texto: #14181b; --texto-fraco: #56616b;
+  --borda: #14181b; --borda-fraca: #c2ccd4;
+}
+[data-paleta="verde-branco"] {
+  --fundo: #eef3f6; --fundo-alt: #dfeae4;
+  --texto: #0b6b2e; --texto-fraco: #3a7350;
+  --borda: #0b6b2e; --borda-fraca: #b3cfbd;
+}
+[data-paleta="amarelo-branco"] {
+  --fundo: #eef3f6; --fundo-alt: #ece6d3;
+  --texto: #7a5600; --texto-fraco: #7d6530;
+  --borda: #7a5600; --borda-fraca: #d6c592;
+}
+[data-paleta="vermelho-branco"] {
+  --fundo: #eef3f6; --fundo-alt: #efe0df;
+  --texto: #a8201a; --texto-fraco: #9a4a45;
+  --borda: #a8201a; --borda-fraca: #dfb3b0;
+}
 /* Aparência criada por um usuário: só fundo e texto (--cor-fundo e --cor-texto); o resto é mistura das duas. */
 [data-paleta="usuario"] {
   --fundo: var(--cor-fundo); --fundo-alt: color-mix(in srgb, var(--cor-texto) 8%, var(--cor-fundo));

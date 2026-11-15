@@ -213,7 +213,7 @@ class AutenticacaoTest extends TestCase
         $outra = $this->pessoa();
 
         $this->get('/configuracoes/aparencia')->assertOk()
-            ->assertSeeInOrder(['Branco no preto', 'Verde no preto', 'Amarelo no preto', 'Vermelho no preto', 'Automática']);
+            ->assertSeeInOrder(['Branco no preto', 'Verde no preto', 'Amarelo no preto', 'Vermelho no preto', 'Preto no branco', 'Verde no branco', 'Amarelo no branco', 'Vermelho no branco', 'Automática']);
         $this->get('/tarefas')->assertDontSee('data-paleta="verde-preto"', false);
 
         $this->put('/configuracoes/aparencia', ['paleta' => 'rosa-choque'])->assertSessionHasErrors('paleta');
@@ -221,6 +221,11 @@ class AutenticacaoTest extends TestCase
         $this->assertSame('verde-preto', $eu->fresh()->paleta);
         $this->assertNull($outra->fresh()->paleta);
         $this->get('/tarefas')->assertSee('data-paleta="verde-preto"', false);
+
+        // As claras ("X no branco") também valem.
+        $this->put('/configuracoes/aparencia', ['paleta' => 'amarelo-branco'])->assertSessionHasNoErrors();
+        $this->get('/tarefas')->assertSee('data-paleta="amarelo-branco"', false);
+        $this->put('/configuracoes/aparencia', ['paleta' => 'verde-preto']);
 
         // Voltar para a automática limpa a escolha.
         $this->put('/configuracoes/aparencia', ['paleta' => ''])->assertSessionHasNoErrors();
