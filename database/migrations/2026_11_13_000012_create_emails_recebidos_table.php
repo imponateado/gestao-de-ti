@@ -27,8 +27,6 @@ return new class extends Migration
             $table->longText('corpo');
             $table->json('anexos')->nullable();           // só os nomes
             $table->string('situacao', 12)->default('pendente');
-            $table->json('sugestao')->nullable();         // preenchimento sugerido pela IA, já conferido
-            $table->string('sugestao_erro')->nullable();
             $table->foreignId('tarefa_id')->nullable()->constrained('tarefas')->nullOnDelete();
             $table->timestamps();
 

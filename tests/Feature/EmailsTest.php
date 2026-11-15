@@ -9,11 +9,9 @@ use App\Models\Pessoa;
 use App\Models\Tarefa;
 use App\Services\LeitorDeEml;
 use App\Services\RecebimentoDeEmails;
-use App\Services\SugestorDeTarefa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Mockery\MockInterface;
 use Tests\TestCase;
 
 class EmailsTest extends TestCase
@@ -35,7 +33,6 @@ class EmailsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.anthropic.key' => null]);
         $this->eu = $this->entrarComo();
     }
 
@@ -321,62 +318,28 @@ class EmailsTest extends TestCase
         $this->assertSame(EmailRecebido::PENDENTE, $email->fresh()->situacao);
     }
 
-    public function test_aprovar_valida_os_campos_e_usa_a_sugestao_da_ia(): void
+    public function test_titulo_vem_do_assunto_e_aprovar_valida_os_campos(): void
     {
-        config(['services.anthropic.key' => 'chave-de-teste']);
-        $this->mock(SugestorDeTarefa::class, function (MockInterface $mock) {
-            $mock->shouldReceive('sugerir')->once()
-                ->withArgs(fn (array $email) => $email['assunto'] === 'Impressora parou' && str_contains($email['corpo'], 'não liga'))
-                ->andReturn([
-                    'titulo' => 'Impressora do 3º andar não liga',
-                    'status' => 'Inventado',      // fora da lista: vira "Aberta"
-                    'responsavel_id' => 999,       // pessoa inexistente: vira null
-                    'mensagens' => [
-                        ['autor_id' => null, 'autor_nome' => 'João', 'quando' => '2026-11-11T08:00', 'texto' => 'Ontem já estava estranha.'],
-                        ['autor_id' => 999, 'autor_nome' => 'João', 'quando' => 'sei lá', 'texto' => 'Hoje não liga.'],
-                        ['autor_id' => null, 'autor_nome' => 'Vazio', 'quando' => null, 'texto' => '   '],
-                    ],
-                ]);
-        });
-
         $conexao = $this->gmail();
-        $this->brutos['m1'] = $this->eml('m1@cliente', 'Impressora parou', 'A impressora não liga.');
-        $this->fingirGmail([['id' => 'm1', 'threadId' => 't1']]);
-        $this->buscar($conexao); // a fila é síncrona nos testes: a sugestão já fica pronta
-
-        $email = EmailRecebido::sole();
-        $this->assertSame(['titulo' => 'Impressora do 3º andar não liga', 'status' => 'Aberta', 'responsavel_id' => null], array_slice($email->sugestao, 0, 3));
-        $this->assertCount(2, $email->sugestao['mensagens']);
-        $this->get('/emails')->assertSee('Preenchido pela IA');
-
-        $this->from('/emails')->put("/emails/{$email->id}", ['titulo' => '', 'status' => 'Aberta'])
-            ->assertRedirect('/emails')->assertSessionHasErrors('titulo');
-        $this->assertSame(0, Tarefa::count());
-
-        $this->put("/emails/{$email->id}", ['titulo' => 'Impressora', 'status' => 'Aberta'])->assertRedirect('/emails');
-        $mensagens = Tarefa::sole()->mensagens()->orderBy('id')->get();
-        $this->assertSame(['Ontem já estava estranha.', 'Hoje não liga.', 'Tarefa aberta a partir de um e-mail.'], $mensagens->pluck('texto')->all());
-        // A impressão do e-mail fica na mensagem mais recente; a anterior veio citada dentro dele.
-        $this->assertSame([null, $email->impressao], [$mensagens[0]->impressao, $mensagens[1]->impressao]);
-        $this->assertSame('2026-11-11 08:00', $mensagens[0]->created_at->format('Y-m-d H:i'));
-    }
-
-    public function test_falha_da_ia_fica_anotada_e_o_email_continua_revisavel(): void
-    {
-        config(['services.anthropic.key' => 'chave-de-teste']);
-        $this->mock(SugestorDeTarefa::class, fn (MockInterface $mock) => $mock->shouldReceive('sugerir')->andThrow(new \RuntimeException('fora do ar')));
-
-        $conexao = $this->gmail();
-        $this->brutos['m1'] = $this->eml('m1@cliente', 'RE: Impressora parou', 'Socorro');
+        $this->brutos['m1'] = $this->eml('m1@cliente', 'RE: ENC: Impressora parou', "A impressora não liga.\n\n> Texto citado");
         $this->fingirGmail([['id' => 'm1', 'threadId' => 't1']]);
         $this->buscar($conexao);
 
         $email = EmailRecebido::sole();
-        $this->assertNull($email->sugestao);
-        $this->assertSame('A IA não conseguiu processar o e-mail: fora do ar', $email->sugestao_erro);
-        // Sem sugestão, o título vem do assunto sem o "RE:".
         $this->assertSame('Impressora parou', $email->tituloSugerido());
-        $this->get('/emails')->assertSee('fora do ar');
+        $this->assertSame('A preencher', (new EmailRecebido(['assunto' => ' RE: ']))->tituloSugerido());
+        $this->get('/emails')->assertSee('Impressora parou')->assertSee('Revisar');
+
+        $this->from('/emails')->put("/emails/{$email->id}", ['titulo' => '', 'status' => 'Aberta'])
+            ->assertRedirect('/emails')->assertSessionHasErrors('titulo');
+        $this->from('/emails')->put("/emails/{$email->id}", ['titulo' => 'x', 'status' => 'Inventado'])
+            ->assertSessionHasErrors('status');
+        $this->assertSame([0, EmailRecebido::PENDENTE], [Tarefa::count(), $email->fresh()->situacao]);
+
+        // Aprovado, o primeiro e-mail entra inteiro na conversa, com o trecho citado (é o contexto).
+        $this->put("/emails/{$email->id}", ['titulo' => 'Impressora', 'status' => 'Aberta'])->assertRedirect('/emails');
+        $mensagem = Tarefa::sole()->mensagens()->orderBy('id')->first();
+        $this->assertSame(["A impressora não liga.\n\n> Texto citado", $email->impressao], [str_replace("\r\n", "\n", $mensagem->texto), $mensagem->impressao]);
     }
 
     public function test_microsoft_acompanha_a_pasta_a_caixa_de_entrada_e_os_enviados(): void

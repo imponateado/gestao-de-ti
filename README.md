@@ -21,7 +21,7 @@ Visual propositalmente quadrado e monocromático, sem framework de CSS e sem bui
 - **Telefone**: abaixo de 720px de largura as abas rolam para o lado, as tabelas viram cartões (tocar no cartão abre o registro), os modais ocupam a tela toda e a ordenação vai para uma seleção "Ordenar por".
 - **Configurações**: aparência, passkeys e conexões, todas de cada pessoa. Em aparência escolhe-se uma das aparências fixas (quatro prontas e a automática) ou uma das aparências dos usuários, e o modo do chat (balões ou lista).
 - **Aparências dos usuários**: qualquer pessoa adiciona uma aparência com nome e duas cores (fundo e texto), e todos podem usá-la. Só quem criou ou um administrador edita e exclui; ao excluir, quem a usava volta para a automática.
-- **E-mails**: o sistema lê a pasta (no Gmail, o marcador) que cada pessoa escolheu na conta conectada e traz os e-mails para a aba E-mails. Lá cada um é aprovado (vira tarefa, com o formulário preenchido por uma LLM, o Claude, quando configurada) ou reprovado. Respostas de uma conversa que já virou tarefa entram direto na conversa dela, sem nova revisão; as de uma conversa reprovada ficam de fora. Cada e-mail é identificado pelo sha256 do Message-ID, então o mesmo e-mail nunca entra duas vezes, mesmo chegando pela caixa de duas pessoas.
+- **E-mails**: o sistema lê a pasta (no Gmail, o marcador) que cada pessoa escolheu na conta conectada e traz os e-mails para a aba E-mails. Lá cada um é aprovado (vira tarefa) ou reprovado. Respostas de uma conversa que já virou tarefa entram direto na conversa dela, sem nova revisão; as de uma conversa reprovada ficam de fora. Cada e-mail é identificado pelo sha256 do Message-ID, então o mesmo e-mail nunca entra duas vezes, mesmo chegando pela caixa de duas pessoas.
 
 ## Como rodar
 
@@ -89,18 +89,9 @@ A busca roda a cada 5 minutos pelo agendador do Laravel, que precisa ficar rodan
 php artisan schedule:work
 ```
 
-O mesmo agendador esvazia a fila (`QUEUE_CONNECTION=database`), onde ficam os pedidos de sugestão à IA. Sem ele, a aba E-mails ainda tem o botão "Buscar agora". Também dá para buscar pelo terminal com `php artisan gsti:buscar-emails`.
+Sem ele, a aba E-mails ainda tem o botão "Buscar agora". Também dá para buscar pelo terminal com `php artisan gsti:buscar-emails`.
 
-### Sugestão por IA
-
-Opcional. Defina no `.env`:
-
-```
-ANTHROPIC_API_KEY=sua-chave
-ANTHROPIC_MODEL=claude-opus-5-5
-```
-
-O texto de cada e-mail novo (cabeçalhos, corpo e nome dos anexos; o conteúdo dos anexos não) é enviado à API da Anthropic, que sugere o título, o status, o responsável e separa a conversa citada em mensagens. Sem a chave, tudo funciona do mesmo jeito: o título vem do assunto e a conversa é o e-mail inteiro.
+Ao revisar, o título da tarefa já vem com o assunto do e-mail (sem "RE:", "ENC:"...), ou "A preencher" quando não há assunto, e o e-mail inteiro entra como a primeira mensagem da conversa.
 
 ## Testes
 
@@ -112,7 +103,7 @@ php artisan test
 
 - `app/Http/Controllers` e `app/Models`: login, tarefas, pessoas, times, projetos, mensagens, papéis, aparência e e-mails recebidos.
 - `routes/web.php`: o que exige login e o que é só de administradores.
-- `app/Services`: clientes do Gmail e do Microsoft Graph (`Email/`), o destino de cada e-mail recebido (`RecebimentoDeEmails`), a leitura do e-mail bruto (`LeitorDeEml`) e a chamada à LLM (`SugestorDeTarefa`).
+- `app/Services`: clientes do Gmail e do Microsoft Graph (`Email/`), o destino de cada e-mail recebido (`RecebimentoDeEmails`) e a leitura do e-mail bruto (`LeitorDeEml`).
 - `resources/views`: telas em Blade.
 - `public/css/app.css` e `public/js`: estilo e comportamento dos modais, das listas (filtros e ordenação), da conversa e da revisão de e-mails.
 - `prototipo.html`: o protótipo estático que deu origem ao projeto.

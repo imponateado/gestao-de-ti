@@ -16,7 +16,7 @@ php artisan test tests/Feature/CrudTest.php
 php artisan migrate                        # apply new migrations to database/database.sqlite
 php artisan migrate --seed                 # example data (people, teams, projects, tasks)
 php artisan gsti:admin email@exemplo.com   # create/promote an admin and print a one-time access link
-php artisan schedule:work                  # runs gsti:buscar-emails every 5 min and drains the queue (LLM suggestions)
+php artisan schedule:work                  # runs gsti:buscar-emails every 5 min
 vendor/bin/pint                            # code style (Laravel preset, no pint.json)
 ```
 
@@ -71,14 +71,14 @@ Every screen extends `resources/views/layouts/app.blade.php` and is driven by a 
 There is no manual `.eml` import any more; mail comes in automatically.
 
 - `gsti:buscar-emails` (scheduled every 5 minutes in `routes/console.php`, also the "Buscar agora" button) calls `RecebimentoDeEmails::buscar()` for every `Conexao` with a `pasta`. Provider clients implement `App\Services\Email\CaixaDeEmail` (`Gmail` via `users.history`, `Outlook` via Graph delta on the folder + inbox + sentitems), use the `Http` facade, and return raw MIME that `LeitorDeEml::ler()` parses. The cursor only advances after the whole batch is stored, and a cache lock per connection prevents overlapping runs.
-- **Identity**: `EmailRecebido::impressao()` is the sha256 of the Message-ID (fallback: sender + date + parser body, never LLM output). `mensagens.impressao` holds it for messages that came from mail (unique per task), and `emails_recebidos.referencias` holds the hashes of In-Reply-To/References.
-- **Routing** (`RecebimentoDeEmails::destinar()`): impression already in a task → `adicionado`, no new message; same provider thread as an approved email, or references a message in a task → appended to that task with only the new text (`LeitorDeEml::textoNovo()` strips quoted replies, no LLM); same thread as a rejected one → `reprovado`; otherwise `pendente`, plus a queued `SugerirTarefaDoEmail` job. Messages outside the watched folder are only downloaded when their provider thread already has a task.
+- **Identity**: `EmailRecebido::impressao()` is the sha256 of the Message-ID (fallback: sender + date + whitespace-normalized body). `mensagens.impressao` holds it for messages that came from mail (unique per task), and `emails_recebidos.referencias` holds the hashes of In-Reply-To/References.
+- **Routing** (`RecebimentoDeEmails::destinar()`): impression already in a task → `adicionado`, no new message; same provider thread as an approved email, or references a message in a task → appended to that task with only the new text (`LeitorDeEml::textoNovo()` strips quoted replies with regexes); same thread as a rejected one → `reprovado`; otherwise `pendente`. Messages outside the watched folder are only downloaded when their provider thread already has a task.
 - **Review** is the E-mails tab (`EmailRecebidoController`). Each person only sees the emails of their own connections. `update` = approve (uses `TarefaController::regras()`, creates the task, then re-routes the other pending emails of the same conversation); `reprovar` also rejects the pending rest of the conversation; `restaurar` undoes it.
-- `SugestorDeTarefa` is the only class that calls the Claude API (`anthropic-ai/sdk`, JSON-schema output). The job stores its result after `EmailRecebido::conferirSugestao()` sanitizes it as untrusted data. Without `ANTHROPIC_API_KEY` nothing is queued: the title comes from the subject and the conversation is the whole body. It has never been run against the live API, and neither have the Gmail/Graph clients (tests fake them with `Http::fake`).
+- There is deliberately **no LLM**: the review form starts with the subject minus "RE:"/"ENC:" (`EmailRecebido::tituloSugerido()`, "A preencher" when empty) and the first email goes in whole as one message. The Gmail/Graph clients have never been run against the live APIs (tests fake them with `Http::fake`).
 
 ## Testing
 
-Feature tests only, in `tests/Feature`, using `RefreshDatabase`. `Tests\TestCase::entrarComo()` creates an admin ("Admin de Teste") and logs in; pass `['admin' => false]` for a regular person. Flash messages do not survive separate requests in tests, so use `followingRedirects()` to assert on them. External services are faked: `Socialite::fake`, `Storage::fake`, `Http::fake` for the Gmail/Graph APIs (see `EmailsTest`), and a mocked `SugestorDeTarefa`. The queue is `sync` in tests, so queued suggestions run inline.
+Feature tests only, in `tests/Feature`, using `RefreshDatabase`. `Tests\TestCase::entrarComo()` creates an admin ("Admin de Teste") and logs in; pass `['admin' => false]` for a regular person. Flash messages do not survive separate requests in tests, so use `followingRedirects()` to assert on them. External services are faked: `Socialite::fake`, `Storage::fake`, and `Http::fake` for the Gmail/Graph APIs (see `EmailsTest`).
 
 ## Things that bite
 

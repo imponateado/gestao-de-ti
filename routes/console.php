@@ -64,7 +64,5 @@ Artisan::command('gsti:buscar-emails', function (RecebimentoDeEmails $recebiment
     return 0;
 })->purpose('Busca e-mails novos nas contas conectadas');
 
-// Agenda (rode `php artisan schedule:work` ao lado do servidor). A fila processa as sugestões
-// da IA para os e-mails novos; sem um worker separado, é o próprio agendador que a esvazia.
+// Agenda: rode `php artisan schedule:work` ao lado do servidor.
 Schedule::command('gsti:buscar-emails')->everyFiveMinutes()->withoutOverlapping();
-Schedule::command('queue:work --stop-when-empty --max-time=240')->everyMinute()->withoutOverlapping();

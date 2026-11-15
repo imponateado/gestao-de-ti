@@ -11,7 +11,6 @@
   ];
   $buscando = $conexoes->filter->buscaEmails();
   $variasContas = $conexoes->count() > 1;
-  $iaConfigurada = filled(config('services.anthropic.key'));
   $nomes = $pessoas->pluck('nome', 'id');
 @endphp
 
@@ -76,29 +75,19 @@
                 <button class="botao" type="button" data-editar="{{ json_encode([
                   'id' => $email->id,
                   'titulo' => $email->tituloSugerido(),
-                  'status' => $email->sugestao['status'] ?? 'Aberta',
-                  'responsavel_id' => $email->sugestao['responsavel_id'] ?? '',
+                  'status' => 'Aberta',
+                  'responsavel_id' => '',
                   'triagem_id' => '',
                   'projeto_id' => '',
                   'sprint_id' => '',
                   'prazo' => '',
+                  // O que entra na conversa da tarefa ao aprovar: o e-mail inteiro, como uma mensagem.
                   'email' => [
-                    'de' => $email->de,
-                    'assunto' => $email->assunto,
+                    'autor' => $nomes[$email->autorId() ?? 0] ?? ($email->de ?: 'Remetente desconhecido'),
                     'recebido' => $email->recebido_em?->format('d/m/Y H:i'),
                     'anexos' => $email->anexos ?? [],
-                    'nota' => match (true) {
-                      $email->sugestao !== null => 'Preenchido pela IA. Revise antes de aprovar.',
-                      filled($email->sugestao_erro) => $email->sugestao_erro.' Preencha você mesmo.',
-                      ! $iaConfigurada => 'A IA não está configurada: o título veio do assunto e a conversa é o e-mail inteiro.',
-                      default => 'A IA ainda está lendo este e-mail. Recarregue a página em instantes ou preencha você mesmo.',
-                    },
+                    'texto' => \Illuminate\Support\Str::limit(trim($email->corpo) ?: '(e-mail sem texto)', EmailRecebido::MAXIMO_DE_TEXTO - 3, '...'),
                   ],
-                  'mensagens' => array_map(fn ($mensagem) => [
-                    'autor' => ($mensagem['autor_id'] ? $nomes[$mensagem['autor_id']] ?? null : null) ?? $mensagem['autor_nome'] ?? 'Autor desconhecido',
-                    'quando' => $mensagem['quando'] ? \Illuminate\Support\Carbon::parse($mensagem['quando'])->format('d/m/Y H:i') : null,
-                    'texto' => $mensagem['texto'],
-                  ], $email->mensagensParaATarefa()),
                 ]) }}">Revisar</button>
                 <form class="em-linha" method="post" action="{{ route('emails.reprovar', $email) }}"
                       data-confirmar="Reprovar o e-mail «{{ $email->assunto ?: '(sem assunto)' }}»? As próximas mensagens dessa conversa também ficam de fora." data-confirmar-acao="Reprovar">
@@ -147,8 +136,6 @@
           @endforeach
         </ul>
       @endif
-
-      <p class="nota-do-email" data-email-nota></p>
 
       <div class="campos">
         <label># do e-mail <input name="numero" disabled></label>

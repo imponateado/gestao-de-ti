@@ -13,9 +13,8 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Aba E-mails: os e-mails trazidos das caixas conectadas esperando revisão. Aprovar abre a
- * tarefa (com o formulário preenchido pela IA, quando ela está configurada); reprovar deixa
- * o e-mail e o resto da conversa de fora. Cada pessoa vê só os e-mails das próprias contas.
+ * Aba E-mails: os e-mails trazidos das caixas conectadas esperando revisão. Aprovar cria a
+ * tarefa com os campos revisados no modal; reprovar deixa o e-mail e o resto da conversa de fora. Cada pessoa vê só os e-mails das próprias contas.
  */
 class EmailRecebidoController extends Controller
 {

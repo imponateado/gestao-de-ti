@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Jobs\SugerirTarefaDoEmail;
 use App\Models\Conexao;
 use App\Models\EmailRecebido;
 use App\Models\Mensagem;
@@ -90,24 +89,8 @@ class RecebimentoDeEmails
         $tarefa = DB::transaction(function () use ($email, $dados) {
             $tarefa = Tarefa::create($dados + ['abertura' => today()]);
 
-            $mensagens = $email->mensagensParaATarefa();
-            $ultima = array_key_last($mensagens);
-            foreach ($mensagens as $posicao => $dadosDaMensagem) {
-                $mensagem = $tarefa->mensagens()->make([
-                    'tipo' => Mensagem::MENSAGEM,
-                    'autor_id' => $dadosDaMensagem['autor_id'],
-                    'autor_nome' => $dadosDaMensagem['autor_nome'],
-                    'texto' => $dadosDaMensagem['texto'],
-                    // A mais recente é o próprio e-mail; as anteriores vieram citadas dentro dele.
-                    'impressao' => $posicao === $ultima ? $email->impressao : null,
-                ]);
-                $quando = $dadosDaMensagem['quando'] ?? ($posicao === $ultima ? $email->recebido_em : null);
-                if ($quando) {
-                    $mensagem->created_at = $quando;
-                }
-                $mensagem->save();
-            }
-
+            // O primeiro e-mail entra inteiro, com o que veio citado nele: é o contexto da tarefa.
+            $this->gravarMensagem($email, $tarefa, $email->corpo);
             $tarefa->registrarEvento('Tarefa aberta a partir de um e-mail.');
             $email->update(['situacao' => EmailRecebido::APROVADO, 'tarefa_id' => $tarefa->id]);
 
@@ -135,7 +118,6 @@ class RecebimentoDeEmails
     public function restaurar(EmailRecebido $email): void
     {
         $email->update(['situacao' => EmailRecebido::PENDENTE]);
-        $this->pedirSugestao($email);
     }
 
     /**
@@ -165,7 +147,6 @@ class RecebimentoDeEmails
         }
 
         $email->fill(['situacao' => EmailRecebido::PENDENTE])->save();
-        $this->pedirSugestao($email);
     }
 
     /** @param  array{id: string, thread_id: ?string, na_pasta: bool}  $mensagem */
@@ -251,22 +232,25 @@ class RecebimentoDeEmails
     private function adicionar(EmailRecebido $email, Tarefa $tarefa): void
     {
         DB::transaction(function () use ($email, $tarefa) {
-            $texto = $this->leitor->textoNovo($email->corpo) ?: '(e-mail sem texto)';
-
-            $mensagem = $tarefa->mensagens()->make([
-                'tipo' => Mensagem::MENSAGEM,
-                'autor_id' => $email->autorId(),
-                'autor_nome' => $email->de ? Str::limit($email->de, 117, '...') : null,
-                'texto' => Str::limit($texto, EmailRecebido::MAXIMO_DE_TEXTO - 3, '...'),
-                'impressao' => $email->impressao,
-            ]);
-            if ($email->recebido_em) {
-                $mensagem->created_at = $email->recebido_em;
-            }
-            $mensagem->save();
-
+            $this->gravarMensagem($email, $tarefa, $this->leitor->textoNovo($email->corpo));
             $email->fill(['situacao' => EmailRecebido::ADICIONADO, 'tarefa_id' => $tarefa->id])->save();
         });
+    }
+
+    /** Grava o e-mail na conversa da tarefa, com o remetente, a data e a impressão dele. */
+    private function gravarMensagem(EmailRecebido $email, Tarefa $tarefa, string $texto): void
+    {
+        $mensagem = $tarefa->mensagens()->make([
+            'tipo' => Mensagem::MENSAGEM,
+            'autor_id' => $email->autorId(),
+            'autor_nome' => $email->de ? Str::limit($email->de, 117, '...') : null,
+            'texto' => Str::limit(trim($texto) ?: '(e-mail sem texto)', EmailRecebido::MAXIMO_DE_TEXTO - 3, '...'),
+            'impressao' => $email->impressao,
+        ]);
+        if ($email->recebido_em) {
+            $mensagem->created_at = $email->recebido_em;
+        }
+        $mensagem->save();
     }
 
     /**
@@ -290,12 +274,5 @@ class RecebimentoDeEmails
             ->orderBy('recebido_em')
             ->orderBy('id')
             ->get();
-    }
-
-    private function pedirSugestao(EmailRecebido $email): void
-    {
-        if (filled(config('services.anthropic.key')) && $email->sugestao === null) {
-            SugerirTarefaDoEmail::dispatch($email);
-        }
     }
 }
