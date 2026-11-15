@@ -12,16 +12,13 @@
 
   modal.addEventListener('modal:aberto', (evento) => {
     const { id, registro } = evento.detail;
-    const { mensagens = [], anexos = [], assunto = '' } = registro;
+    const { mensagens = [], assunto = '' } = registro;
 
     // O botão "Reprovar" do modal envia este formulário, que passa pela confirmação (data-confirmar).
     reprovar.action = `${modal.dataset.url}/${id}/reprovar`;
     reprovar.dataset.confirmar = `Reprovar a conversa «${assunto}»? As próximas mensagens dela também ficam de fora.`;
 
-    cabecalho.textContent = [
-      `Entra na conversa da tarefa (${mensagens.length} ${mensagens.length === 1 ? 'mensagem' : 'mensagens'})`,
-      anexos.length ? `anexos (não entram na tarefa): ${anexos.join(', ')}` : null,
-    ].filter(Boolean).join(' · ');
+    cabecalho.textContent = `Entra na conversa da tarefa (${mensagens.length} ${mensagens.length === 1 ? 'mensagem' : 'mensagens'})`;
 
     // Desenhado como a conversa das tarefas (chat.js): o mesmo modo, e as suas mensagens como "minhas".
     lista.replaceChildren(...mensagens.map((mensagem) => {
@@ -42,6 +39,13 @@
       corpo.className = 'texto';
       corpo.textContent = mensagem.texto;
       li.append(meta, corpo);
+      // Os anexos entram junto, presos a esta mensagem (repetidos na tarefa entram uma vez só).
+      if (mensagem.anexos?.length) {
+        const anexos = document.createElement('span');
+        anexos.className = 'meta';
+        anexos.textContent = `Anexos: ${mensagem.anexos.join(', ')}`;
+        li.append(anexos);
+      }
       return li;
     }));
   });

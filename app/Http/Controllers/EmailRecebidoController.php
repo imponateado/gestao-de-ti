@@ -151,10 +151,10 @@ class EmailRecebidoController extends Controller
                         // Como no chat das tarefas: as mensagens de quem está logado aparecem como "minhas".
                         'autor_id' => $pessoa($email)?->id,
                         'autor_avatar' => $pessoa($email)?->avatarUrl(),
+                        'anexos' => array_values(array_unique($email->anexos ?? [])),
                         'quando' => $email->recebido_em?->format('d/m/Y H:i'),
                         'texto' => Str::limit(trim($posicao === 0 ? $email->corpo : $leitor->textoNovo($email->corpo)) ?: '(e-mail sem texto)', EmailRecebido::MAXIMO_DE_TEXTO - 3, '...'),
                     ])->all(),
-                    'anexos' => $pendentes->flatMap(fn (EmailRecebido $email) => $email->anexos ?? [])->unique()->values()->all(),
                 ];
             })
             ->sortByDesc(fn (array $conversa) => $conversa['ultima']?->timestamp ?? 0)

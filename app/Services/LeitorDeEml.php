@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use DateTimeZone;
+use Illuminate\Support\Str;
 use ZBateson\MailMimeParser\Header\AddressHeader;
 use ZBateson\MailMimeParser\Header\DateHeader;
 use ZBateson\MailMimeParser\Message;
@@ -51,6 +52,29 @@ class LeitorDeEml
                 $email->getAllAttachmentParts(),
             ))),
         ];
+    }
+
+    /**
+     * Os arquivos anexados (inclusive as imagens coladas no corpo), já decodificados.
+     *
+     * @return list<array{nome: string, tipo: string, conteudo: string}>
+     */
+    public function arquivos(string $conteudo): array
+    {
+        $arquivos = [];
+        foreach (Message::from($conteudo, false)->getAllAttachmentParts() as $parte) {
+            $binario = $parte->getBinaryContentStream()?->getContents();
+            if ($binario === null || $binario === '') {
+                continue;
+            }
+            $arquivos[] = [
+                'nome' => trim((string) $parte->getFilename()) ?: 'anexo',
+                'tipo' => Str::lower($parte->getContentType('application/octet-stream')),
+                'conteudo' => $binario,
+            ];
+        }
+
+        return $arquivos;
     }
 
     /**

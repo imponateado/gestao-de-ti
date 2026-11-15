@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Anexo;
 use App\Models\Conexao;
 use App\Models\EmailRecebido;
 use App\Models\Mensagem;
@@ -9,13 +10,16 @@ use App\Models\Papel;
 use App\Models\Pessoa;
 use App\Models\Tarefa;
 use App\Services\Email\CaixaDeEmail;
+use finfo;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Traz os e-mails das caixas conectadas e decide o destino de cada um.
@@ -28,6 +32,14 @@ use Illuminate\Support\Str;
  */
 class RecebimentoDeEmails
 {
+    /**
+     * E-mails em formato bruto já em mãos, pela impressão: os anexos saem deles. Na busca, é o
+     * que acabou de ser baixado; na aprovação, o que foi baixado de novo antes de gravar.
+     *
+     * @var array<string, ?string>
+     */
+    private array $brutos = [];
+
     public function __construct(private LeitorDeEml $leitor) {}
 
     /** Lê as novidades de uma conexão. Devolve quantos e-mails novos foram registrados. */
@@ -95,6 +107,14 @@ class RecebimentoDeEmails
             ->sortBy(fn (EmailRecebido $item) => [$item->recebido_em?->timestamp ?? PHP_INT_MAX, $item->id])
             ->values();
         $primeiro = $conversa->shift();
+
+        // Os anexos não ficam guardados enquanto o e-mail espera revisão: baixa de novo, antes de
+        // abrir a transação, só os e-mails que têm algum.
+        foreach ($conversa->concat([$primeiro]) as $item) {
+            if (! empty($item->anexos) && ! array_key_exists($item->impressao, $this->brutos)) {
+                $this->brutos[$item->impressao] = $this->baixar($item);
+            }
+        }
 
         return DB::transaction(function () use ($primeiro, $conversa, $dados) {
             $tarefa = Tarefa::create($dados + ['abertura' => today()]);
@@ -209,10 +229,13 @@ class RecebimentoDeEmails
         ]);
         $email->setRelation('conexao', $conexao);
 
+        $this->brutos[$impressao] = $bruto; // se entrar direto numa tarefa, os anexos saem daqui
         try {
             $this->destinar($email);
         } catch (UniqueConstraintViolationException) {
             return false; // outra busca registrou o mesmo e-mail enquanto este era baixado
+        } finally {
+            unset($this->brutos[$impressao]);
         }
 
         return true;
@@ -302,7 +325,70 @@ class RecebimentoDeEmails
         }
         $mensagem->save();
 
+        $this->anexarArquivos($email, $mensagem, $tarefa);
         $this->solicitarAdicao($email, $tarefa);
+    }
+
+    /**
+     * Os arquivos do e-mail viram anexos da mensagem, como os enviados pelo chat. Um arquivo
+     * idêntico a outro que já está na tarefa (a mesma imagem reanexada no histórico de cada
+     * resposta) não entra de novo.
+     */
+    private function anexarArquivos(EmailRecebido $email, Mensagem $mensagem, Tarefa $tarefa): void
+    {
+        if (empty($email->anexos)) {
+            return;
+        }
+
+        $bruto = array_key_exists($email->impressao, $this->brutos) ? $this->brutos[$email->impressao] : $this->baixar($email);
+        if ($bruto === null) {
+            $tarefa->registrarEvento('Os anexos do e-mail de '.($email->de ?: 'remetente desconhecido')
+                .($email->recebido_em ? ' de '.$email->recebido_em->format('d/m/Y H:i') : '').' não puderam ser baixados.');
+
+            return;
+        }
+
+        $naTarefa = Anexo::whereIn('mensagem_id', $tarefa->mensagens()->select('id'))
+            ->whereNotNull('impressao')->pluck('impressao')->flip();
+
+        foreach ($this->leitor->arquivos($bruto) as $arquivo) {
+            $impressao = hash('sha256', $arquivo['conteudo']);
+            if ($naTarefa->has($impressao)) {
+                continue;
+            }
+            $naTarefa[$impressao] = true;
+
+            // No disco, nome sorteado e sem extensão, como os anexos do chat.
+            $caminho = Anexo::pastaDaTarefa($tarefa->id).'/'.Str::random(40);
+            Storage::disk(Anexo::DISCO)->put($caminho, $arquivo['conteudo']);
+
+            $mensagem->anexos()->create([
+                'nome' => Str::limit($arquivo['nome'], 200, ''),
+                'caminho' => $caminho,
+                // Tipo detectado pelo conteúdo, não o declarado no e-mail (que pode mentir).
+                'tipo' => Str::limit((new finfo(FILEINFO_MIME_TYPE))->buffer($arquivo['conteudo']) ?: 'application/octet-stream', 100, ''),
+                'tamanho' => strlen($arquivo['conteudo']),
+                'impressao' => $impressao,
+            ]);
+        }
+    }
+
+    /** O e-mail em formato bruto, baixado de novo da caixa; null se não der (acesso vencido, apagado). */
+    private function baixar(EmailRecebido $email): ?string
+    {
+        $conexao = $email->conexao;
+        $token = $conexao?->tokenDeAcesso();
+        if ($token === null) {
+            return null;
+        }
+
+        try {
+            return $conexao->caixa()->bruto($token, $email->id_externo);
+        } catch (Throwable $erro) {
+            report($erro);
+
+            return null;
+        }
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Anexo;
 use App\Models\Conexao;
 use App\Models\EmailRecebido;
 use App\Models\Mensagem;
@@ -12,6 +13,7 @@ use App\Services\RecebimentoDeEmails;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class EmailsTest extends TestCase
@@ -69,7 +71,20 @@ class EmailsTest extends TestCase
             $texto .= "{$nome}: {$valor}\r\n";
         }
 
-        return $texto."MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n".str_replace("\n", "\r\n", $corpo)."\r\n";
+        $corpo = str_replace("\n", "\r\n", $corpo);
+        if (empty($extra['anexos'])) {
+            return $texto."MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n{$corpo}\r\n";
+        }
+
+        // Com anexos: multipart/mixed, cada arquivo em base64.
+        $mime = $texto."MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"limite\"\r\n\r\n"
+            ."--limite\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n{$corpo}\r\n";
+        foreach ($extra['anexos'] as [$nome, $tipo, $conteudo]) {
+            $mime .= "--limite\r\nContent-Type: {$tipo}; name=\"{$nome}\"\r\nContent-Disposition: attachment; filename=\"{$nome}\"\r\n"
+                ."Content-Transfer-Encoding: base64\r\n\r\n".chunk_split(base64_encode($conteudo))."\r\n";
+        }
+
+        return $mime."--limite--\r\n";
     }
 
     private function gmail(array $extra = []): Conexao
@@ -626,5 +641,74 @@ class EmailsTest extends TestCase
             'solto@x.com' => null,
             'ana@x.com' => 'do RH',
         ], $email->participantes());
+    }
+
+    private const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+    public function test_anexos_dos_emails_aprovados_entram_na_conversa_da_tarefa(): void
+    {
+        Storage::fake('local');
+        $print = base64_decode(self::PNG);
+        $outroPrint = $print."\0"; // outro arquivo (bytes diferentes)
+
+        $conexao = $this->gmail();
+        $this->brutos = [
+            'm1' => $this->eml('m1@cliente', 'Nota fiscal', 'Segue a nota e o print.', ['date' => 'Thu, 12 Nov 2026 10:00:00 +0000', 'anexos' => [
+                ['image.png', 'image/png', $print],
+                ['nota.pdf', 'application/octet-stream', "%PDF-1.4\n%nota\n"], // tipo declarado errado
+            ]]),
+            // A resposta reanexa o mesmo print (histórico citado) e traz um novo.
+            'm2' => $this->eml('m2@cliente', 'Re: Nota fiscal', "Mais um print.\n\n> Segue a nota e o print.", ['responde' => 'm1@cliente', 'date' => 'Thu, 12 Nov 2026 11:00:00 +0000', 'anexos' => [
+                ['image.png', 'image/png', $print],
+                ['image.png', 'image/png', $outroPrint],
+            ]]),
+        ];
+        $this->fingirGmail([['id' => 'm1', 'threadId' => 't1'], ['id' => 'm2', 'threadId' => 't1']]);
+        $this->buscar($conexao);
+        $this->assertSame(['image.png', 'nota.pdf'], EmailRecebido::where('id_externo', 'm1')->value('anexos'));
+
+        $this->baixados = [];
+        $primeiro = EmailRecebido::where('id_externo', 'm1')->sole();
+        $this->put("/emails/{$primeiro->id}", ['titulo' => 'Nota', 'status' => 'Aberta'])->assertRedirect('/emails');
+
+        // Na aprovação, só os e-mails com anexo são baixados de novo, uma vez cada.
+        $this->assertSame(['m1', 'm2'], collect($this->baixados)->sort()->values()->all());
+
+        $tarefa = Tarefa::sole();
+        [$m1, $m2] = $tarefa->mensagens()->where('tipo', Mensagem::MENSAGEM)->orderBy('id')->with('anexos')->get();
+        $this->assertSame([['image.png', 'image/png'], ['nota.pdf', 'application/pdf']], $m1->anexos->map(fn ($anexo) => [$anexo->nome, $anexo->tipo])->all());
+        $this->assertSame(['image.png'], $m2->anexos->pluck('nome')->all()); // o print repetido ficou de fora
+        $this->assertSame($outroPrint, Storage::disk('local')->get($m2->anexos->first()->caminho));
+        $this->assertStringStartsWith("anexos/{$tarefa->id}/", $m1->anexos->first()->caminho);
+
+        // E aparecem no chat da tarefa, como os anexos enviados por lá.
+        $this->getJson("/tarefas/{$tarefa->id}/mensagens")->assertJsonPath('0.anexos.1.nome', 'nota.pdf')->assertJsonPath('0.anexos.0.imagem', true);
+
+        // Resposta que chega depois entra com os anexos do próprio download da busca.
+        $this->brutos['m3'] = $this->eml('m3@cliente', 'Re: Nota fiscal', 'Corrigida.', ['responde' => 'm2@cliente', 'anexos' => [['nota-corrigida.pdf', 'application/pdf', "%PDF-1.4\n%corrigida\n"]]]);
+        $this->fingirGmail(historico: ['history' => [['messagesAdded' => [['message' => ['id' => 'm3', 'threadId' => 't1', 'labelIds' => ['INBOX']]]]]]]);
+        $conexao->update(['cursor' => '100']);
+        $this->baixados = [];
+        $this->buscar($conexao);
+        $this->assertSame(['m3'], $this->baixados);
+        $this->assertSame(['nota-corrigida.pdf'], $tarefa->mensagens()->latest('id')->first()->anexos->pluck('nome')->all());
+    }
+
+    public function test_falha_ao_baixar_os_anexos_fica_registrada_na_tarefa(): void
+    {
+        Storage::fake('local');
+        $conexao = $this->gmail();
+        $this->brutos['m1'] = $this->eml('m1@cliente', 'Print', 'Veja o print.', ['anexos' => [['image.png', 'image/png', base64_decode(self::PNG)]]]);
+        $this->fingirGmail([['id' => 'm1', 'threadId' => 't1']]);
+        $this->buscar($conexao);
+
+        unset($this->brutos['m1']); // apagado da caixa antes da aprovação
+        $email = EmailRecebido::sole();
+        $this->put("/emails/{$email->id}", ['titulo' => 'Print', 'status' => 'Aberta'])->assertRedirect('/emails');
+
+        $tarefa = Tarefa::sole();
+        $this->assertSame(0, Anexo::count());
+        $this->assertTrue($tarefa->mensagens()->where('tipo', Mensagem::EVENTO)->where('texto', 'like', 'Os anexos do e-mail de João Cliente%não puderam ser baixados.')->exists());
+        $this->assertSame('Veja o print.', trim($tarefa->mensagens()->where('tipo', Mensagem::MENSAGEM)->value('texto')));
     }
 }

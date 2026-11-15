@@ -85,7 +85,6 @@
                   'prazo' => '',
                   'assunto' => $conversa['assunto'],
                   'mensagens' => $conversa['mensagens'],
-                  'anexos' => $conversa['anexos'],
                 ]) }}">Revisar</button>
               @elseif ($conversa['situacao'] === EmailRecebido::REPROVADO)
                 <form class="em-linha" method="post" action="{{ route('emails.restaurar', $email) }}">

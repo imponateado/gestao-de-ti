@@ -11,7 +11,7 @@ use Illuminate\Http\UploadedFile;
  * Arquivo anexado a uma mensagem da conversa de uma tarefa.
  * Fica no disco privado (storage/app/private) e só sai pelo AnexoController, para quem está logado.
  */
-#[Fillable(['nome', 'caminho', 'tipo', 'tamanho'])]
+#[Fillable(['nome', 'caminho', 'tipo', 'tamanho', 'impressao'])]
 class Anexo extends Model
 {
     public const DISCO = 'local';
