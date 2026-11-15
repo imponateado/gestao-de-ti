@@ -485,13 +485,18 @@ class CrudTest extends TestCase
 
     public function test_triagem_e_um_crud_e_a_tarefa_mostra_so_a_cor(): void
     {
-        $this->get('/triagens')->assertOk()->assertSee('Nenhuma triagem cadastrada');
+        // Todo banco começa com as três triagens padrão.
+        $this->assertSame(
+            ['Emergência' => '#d32f2f', 'Não urgente' => '#388e3c', 'Urgência' => '#f9a825'],
+            Triagem::emOrdemAlfabetica()->pluck('cor', 'titulo')->all(),
+        );
+        $this->get('/triagens')->assertOk()->assertSeeInOrder(['Emergência', 'Não urgente', 'Urgência']);
 
         $this->post('/triagens', ['titulo' => ' Urgente ', 'cor' => '#D32F2F'])->assertRedirect('/triagens');
         $this->post('/triagens', ['titulo' => 'Urgente', 'cor' => '#000000'])->assertSessionHasErrors('titulo');
         $this->post('/triagens', ['titulo' => 'Sem cor'])->assertSessionHasErrors('cor');
         $this->post('/triagens', ['titulo' => 'Cor torta', 'cor' => 'vermelho'])->assertSessionHasErrors('cor');
-        $urgente = Triagem::sole();
+        $urgente = Triagem::where('titulo', 'Urgente')->sole();
         $this->assertSame(['Urgente', '#d32f2f'], [$urgente->titulo, $urgente->cor]);
 
         $this->put("/triagens/{$urgente->id}", ['titulo' => 'Crítica', 'cor' => '#b71c1c'])->assertRedirect('/triagens');

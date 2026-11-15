@@ -17,7 +17,7 @@ Visual propositalmente quadrado e monocromático, sem framework de CSS e sem bui
 - **Projetos**: igual aos times, mas separado: um cadastro de projetos, e cada pessoa pode estar em nenhum, um ou vários.
 - **Filtros e ordenação**: toda lista tem uma barra de filtro: à esquerda escolhe-se a coluna e à direita aparecem, em abas, os valores dela (começando por "Todos"). Na mesma barra há uma busca, que procura em todas as colunas. Clicar no nome de uma coluna ordena por ela.
 - **Sprints**: períodos de trabalho com nome, objetivo, início e fim. A situação (Planejada, Em andamento, Encerrada) sai das datas, e a lista mostra quantas tarefas de cada sprint estão concluídas. Cada tarefa pode pertencer a uma sprint.
-- **Triagem**: cadastro de classificações com título e cor (só administradores alteram). Cada tarefa pode ter uma; na lista de tarefas aparece só a cor.
+- **Triagem**: cadastro de classificações com título e cor (só administradores alteram). Todo banco começa com "Emergência" (vermelho), "Urgência" (amarelo) e "Não urgente" (verde). Cada tarefa pode ter uma; na lista de tarefas aparece só a cor.
 - **Papéis**: cadastro dos papéis que uma pessoa pode ter (Analista, Gestor...). Todos veem a lista, só administradores alteram.
 - **Telefone**: abaixo de 720px de largura as abas rolam para o lado, as tabelas viram cartões (tocar no cartão abre o registro), os modais ocupam a tela toda e a ordenação vai para uma seleção "Ordenar por".
 - **Configurações**: aparência, passkeys e conexões, todas de cada pessoa. Em aparência escolhe-se uma das aparências fixas (oito prontas: quatro "X no preto", escuras, e quatro "X no branco", claras sobre um branco-gelo; e a automática) ou uma das aparências dos usuários, e o modo do chat (balões ou lista).
