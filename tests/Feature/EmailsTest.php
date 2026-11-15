@@ -28,6 +28,11 @@ class EmailsTest extends TestCase
     /** Ids cujo download foi pedido. */
     private array $baixados = [];
 
+    /** O que a caixa falsa do Gmail responde agora (ver fingirGmail). */
+    private array $gmailFalso = [];
+
+    private bool $gmailFingido = false;
+
     /** Conversas (threads) da caixa falsa do Gmail: id da conversa => mensagens dela. */
     private array $conversas = [];
 
@@ -46,11 +51,14 @@ class EmailsTest extends TestCase
     {
         $cabecalhos = [
             'From' => $extra['from'] ?? '=?UTF-8?Q?Jo=C3=A3o_Cliente?= <joao@cliente.com>',
-            'To' => 'Admin <admin@teste.com>',
+            'To' => $extra['to'] ?? 'Admin <admin@teste.com>',
             'Subject' => $assunto,
             'Date' => $extra['date'] ?? 'Thu, 12 Nov 2026 12:30:00 +0000',
             'Message-ID' => "<{$messageId}>",
         ];
+        if (isset($extra['cc'])) {
+            $cabecalhos['Cc'] = $extra['cc'];
+        }
         if (isset($extra['responde'])) {
             $cabecalhos['In-Reply-To'] = "<{$extra['responde']}>";
             $cabecalhos['References'] = implode(' ', array_map(fn ($id) => "<{$id}>", (array) ($extra['referencias'] ?? $extra['responde'])));
@@ -78,7 +86,15 @@ class EmailsTest extends TestCase
      */
     private function fingirGmail(array $listagem = [], ?array $historico = null, string $historyId = '500'): void
     {
-        Http::fake(function (Request $request) use ($listagem, $historico, $historyId) {
+        // A caixa falsa lê estes valores a cada pedido: chamar de novo troca o que ela responde.
+        $this->gmailFalso = compact('listagem', 'historico', 'historyId');
+        if ($this->gmailFingido) {
+            return;
+        }
+        $this->gmailFingido = true;
+
+        Http::fake(function (Request $request) {
+            ['listagem' => $listagem, 'historico' => $historico, 'historyId' => $historyId] = $this->gmailFalso;
             $url = $request->url();
             if (str_starts_with($url, self::GMAIL.'/profile')) {
                 return Http::response(['historyId' => $historyId]);
@@ -540,5 +556,75 @@ class EmailsTest extends TestCase
         $this->assertSame(2, $this->buscar($conexao));
         $this->assertSame(['E', 'L'], EmailRecebido::orderBy('recebido_em')->pluck('id_externo')->all());
         $this->assertSame(EmailRecebido::orderBy('recebido_em')->first()->autorId(), $this->eu->id);
+    }
+
+    public function test_participantes_de_fora_viram_solicitacao_de_adicao_quando_a_conversa_e_aprovada(): void
+    {
+        $colega = Pessoa::create(['nome' => 'Colega', 'email' => 'Colega@Teste.com', 'papel' => 'Analista']);
+
+        $conexao = $this->gmail();
+        $this->brutos = [
+            'm1' => $this->eml('m1@luis', 'Nota fiscal', 'Segue a nota.', [
+                'from' => 'Luis Cruz <Luis@Cliente.com>',
+                'to' => 'Eu <eu@gmail.com>, financeiro@cliente.com',
+                'cc' => '"Colega" <colega@teste.com>, Admin <admin@teste.com>',
+                'date' => 'Thu, 12 Nov 2026 10:00:00 +0000',
+            ]),
+        ];
+        $this->fingirGmail([['id' => 'm1', 'threadId' => 't1']]);
+        $this->buscar($conexao);
+
+        // Na busca, ninguém vira solicitação: só ao aprovar.
+        $this->assertSame(0, Pessoa::where('situacao', Pessoa::PENDENTE)->count());
+
+        $email = EmailRecebido::sole();
+        $this->put("/emails/{$email->id}", ['titulo' => 'Nota', 'status' => 'Aberta'])->assertRedirect('/emails');
+        $tarefa = Tarefa::sole();
+
+        // Entram o remetente e quem estava em Para/Cc; o dono da caixa e quem já existe, não.
+        $solicitacoes = Pessoa::where('situacao', Pessoa::PENDENTE)->orderBy('email')->get();
+        $this->assertSame(['financeiro@cliente.com', 'luis@cliente.com'], $solicitacoes->pluck('email')->all());
+        $this->assertSame(['financeiro', 'Luis Cruz'], $solicitacoes->pluck('nome')->all());
+        $this->assertSame(['Analista'], $solicitacoes->pluck('papel')->unique()->values()->all());
+        $origem = 'E-mail da tarefa '.str_pad($tarefa->id, 4, '0', STR_PAD_LEFT);
+        $this->assertSame([$origem], $solicitacoes->pluck('origem')->unique()->values()->all());
+        $this->assertSame(Pessoa::ATIVA, $colega->fresh()->situacao);
+        $this->get('/pessoas')->assertSee('Luis Cruz')->assertSee($origem);
+
+        // Aprovada a solicitação, a mensagem antiga dele passa a ser dele.
+        $luis = $solicitacoes->firstWhere('email', 'luis@cliente.com');
+        $this->post("/pessoas/{$luis->id}/aprovar")->assertRedirect();
+        $this->assertSame($luis->id, $tarefa->mensagens()->where('tipo', Mensagem::MENSAGEM)->value('autor_id'));
+
+        // Recusada, a solicitação volta quando a pessoa aparece de novo numa tarefa.
+        $financeiro = $solicitacoes->firstWhere('email', 'financeiro@cliente.com');
+        $this->delete("/pessoas/{$financeiro->id}")->assertRedirect();
+        $this->brutos['m2'] = $this->eml('m2@luis', 'Re: Nota fiscal', "Corrigida.\n\n> Segue a nota.", [
+            'from' => 'Luis Cruz <luis@cliente.com>', 'to' => 'financeiro@cliente.com', 'responde' => 'm1@luis',
+        ]);
+        $this->fingirGmail(historico: ['history' => [
+            ['messagesAdded' => [['message' => ['id' => 'm2', 'threadId' => 't1', 'labelIds' => ['INBOX']]]]],
+        ]]);
+        $conexao->update(['cursor' => '100']);
+        $this->buscar($conexao);
+        $this->assertSame(['financeiro@cliente.com'], Pessoa::where('situacao', Pessoa::PENDENTE)->pluck('email')->all());
+        // A resposta do Luis, já aprovado, entra com ele como autor.
+        $this->assertSame($luis->id, $tarefa->mensagens()->where('tipo', Mensagem::MENSAGEM)->latest('id')->value('autor_id'));
+    }
+
+    public function test_participantes_sao_lidos_de_de_para_e_cc(): void
+    {
+        $email = new EmailRecebido([
+            'de' => 'Luis Cruz <Luis@Cliente.com>',
+            'para' => 'Eu <eu@gmail.com>, solto@x.com, quebrado',
+            'cc' => '"Ana, do RH" <ana@x.com>, luis@cliente.com',
+        ]);
+
+        $this->assertSame([
+            'luis@cliente.com' => 'Luis Cruz',
+            'eu@gmail.com' => 'Eu',
+            'solto@x.com' => null,
+            'ana@x.com' => 'do RH',
+        ], $email->participantes());
     }
 }

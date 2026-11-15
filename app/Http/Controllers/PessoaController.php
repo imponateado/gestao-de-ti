@@ -53,6 +53,7 @@ class PessoaController extends Controller
         $pessoa = Pessoa::create($dados);
         $pessoa->times()->sync($times);
         $pessoa->projetos()->sync($projetos);
+        $pessoa->assumirMensagensDeEmail();
 
         // Sem senha, a pessoa nova entra pelo link de acesso, onde cadastra a passkey dela.
         return redirect()->route('pessoas.index')
@@ -83,6 +84,7 @@ class PessoaController extends Controller
         abort_unless($pessoa->situacao === Pessoa::PENDENTE, 404);
 
         $pessoa->update(['situacao' => Pessoa::ATIVA]);
+        $pessoa->assumirMensagensDeEmail();
 
         $resposta = redirect()->route('pessoas.index')
             ->with('aviso', "Solicitação aprovada: {$pessoa->nome} agora faz parte do sistema.");

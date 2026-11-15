@@ -125,7 +125,7 @@
             <td @class(['fraco' => $solicitacao->times->isEmpty()]) data-valores="{{ $solicitacao->times->pluck('nome')->join('|') ?: 'nenhum' }}">{{ $solicitacao->times->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
             <td @class(['fraco' => $solicitacao->projetos->isEmpty()]) data-valores="{{ $solicitacao->projetos->pluck('nome')->join('|') ?: 'nenhum' }}">{{ $solicitacao->projetos->pluck('nome')->join(', ') ?: 'nenhum' }}</td>
             <td><span class="status pausada">{{ $solicitacao->papel }}</span></td>
-            <td class="fraco">{{ $solicitacao->created_at->format('d/m/Y H:i') }}</td>
+            <td class="fraco">{{ $solicitacao->created_at->format('d/m/Y H:i') }}@if ($solicitacao->origem)<br>{{ $solicitacao->origem }}@endif</td>
             <td @class(['fraco' => ! $solicitacao->passkeys_count])>{{ $solicitacao->passkeys_count ?: 'nenhuma' }}</td>
             @can('administrar')
               <td>

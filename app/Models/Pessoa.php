@@ -19,7 +19,7 @@ use Laravel\Passkeys\Passkeys;
  * Pessoa é o usuário do sistema: entra com passkey (não existe senha), pode ser responsável
  * por tarefas e escrever nas conversas. Administradores têm `admin` ligado.
  */
-#[Fillable(['nome', 'email', 'papel', 'situacao', 'admin', 'paleta', 'modo_chat', 'aparencia_id'])]
+#[Fillable(['nome', 'email', 'papel', 'situacao', 'admin', 'paleta', 'modo_chat', 'aparencia_id', 'origem'])]
 #[Hidden(['remember_token', 'convite_hash'])]
 class Pessoa extends Authenticatable implements PasskeyUser
 {
@@ -75,6 +75,26 @@ class Pessoa extends Authenticatable implements PasskeyUser
         return ($consulta ?? static::query()->where('situacao', self::ATIVA))->get()
             ->sortBy(fn (self $pessoa) => Str::lower(Str::ascii($pessoa->nome)).' '.$pessoa->id, SORT_NATURAL)
             ->values();
+    }
+
+    /**
+     * Mensagens que vieram de e-mails escritos por esta pessoa antes de ela estar no sistema
+     * (gravadas só com o nome do remetente) passam a ser dela, com nome e avatar.
+     * Devolve quantas mensagens mudaram.
+     */
+    public function assumirMensagensDeEmail(): int
+    {
+        $email = Str::lower(trim($this->email));
+        if ($email === '' || $this->situacao !== self::ATIVA) {
+            return 0;
+        }
+
+        return Mensagem::whereNull('autor_id')
+            ->where('tipo', Mensagem::MENSAGEM)
+            ->whereNotNull('impressao') // só as que vieram de e-mail
+            ->where(fn ($consulta) => $consulta->whereRaw('lower(autor_nome) = ?', [$email])
+                ->orWhereRaw('lower(autor_nome) like ?', ['%<'.$email.'>%']))
+            ->update(['autor_id' => $this->id]);
     }
 
     /**

@@ -95,6 +95,29 @@ class EmailRecebido extends Model
     }
 
     /**
+     * Todos os endereços do e-mail (De, Para e Cc), sem repetir.
+     *
+     * @return array<string, ?string> e-mail em minúsculas => nome que aparece no e-mail (ou null)
+     */
+    public function participantes(): array
+    {
+        $participantes = [];
+        foreach ([$this->de, $this->para, $this->cc] as $campo) {
+            // Cada endereço vem como "Nome <email>" ou só "email", separados por vírgula.
+            preg_match_all('/(?:([^,<>]*?)\s*<([^<>\s]+)>)|([^\s,<>]+@[^\s,<>]+)/u', (string) $campo, $achados, PREG_SET_ORDER);
+            foreach ($achados as $achado) {
+                $email = Str::lower(trim($achado[2] ?? '') ?: trim($achado[3] ?? ''));
+                if (filter_var($email, FILTER_VALIDATE_EMAIL) && ! array_key_exists($email, $participantes)) {
+                    $nome = trim($achado[1] ?? '', " \t\"'");
+                    $participantes[$email] = $nome !== '' ? $nome : null;
+                }
+            }
+        }
+
+        return $participantes;
+    }
+
+    /**
      * Quem mandou, se for alguém do sistema: o dono da caixa (quando é resposta que ele mesmo
      * enviou) ou uma pessoa ativa com aquele e-mail.
      */

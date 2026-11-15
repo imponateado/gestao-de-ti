@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Conexao;
 use App\Models\EmailRecebido;
 use App\Models\Mensagem;
+use App\Models\Papel;
+use App\Models\Pessoa;
 use App\Models\Tarefa;
 use App\Services\Email\CaixaDeEmail;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -299,6 +301,44 @@ class RecebimentoDeEmails
             $mensagem->created_at = $email->recebido_em;
         }
         $mensagem->save();
+
+        $this->solicitarAdicao($email, $tarefa);
+    }
+
+    /**
+     * Quem participa de uma conversa que virou tarefa (De, Para e Cc) e ainda não está no sistema
+     * vira uma solicitação de adição na aba Pessoas, para um administrador aprovar ou recusar.
+     * Recusada, a solicitação é apagada e volta se a pessoa aparecer de novo numa tarefa.
+     */
+    private function solicitarAdicao(EmailRecebido $email, Tarefa $tarefa): void
+    {
+        $papel = Papel::emOrdemAlfabetica()->first()?->nome;
+        if ($papel === null) {
+            return; // sem papéis cadastrados não dá para criar a solicitação
+        }
+
+        // O dono da caixa já está no sistema, mesmo que o e-mail da conta seja outro.
+        $donos = array_filter([Str::lower((string) $email->conexao?->email), Str::lower((string) $email->conexao?->pessoa?->email)]);
+
+        foreach ($email->participantes() as $endereco => $nome) {
+            if (in_array($endereco, $donos, true) || mb_strlen($endereco) > 255
+                || Pessoa::whereRaw('lower(email) = ?', [$endereco])->exists()) {
+                continue;
+            }
+
+            try {
+                Pessoa::create([
+                    'nome' => Str::limit($nome ?: Str::before($endereco, '@'), 120, ''),
+                    'email' => $endereco,
+                    'papel' => $papel,
+                    'situacao' => Pessoa::PENDENTE,
+                    'admin' => false,
+                    'origem' => 'E-mail da tarefa '.str_pad($tarefa->id, 4, '0', STR_PAD_LEFT),
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                // criada ao mesmo tempo por outra busca
+            }
+        }
     }
 
     /**
