@@ -31,10 +31,11 @@ Requisitos: PHP 8.3+ com as extensões `pdo_sqlite`, `sqlite3`, `iconv` e `intl`
 composer install
 cp .env.example .env
 php artisan key:generate
-touch database/database.sqlite
 php artisan migrate --seed
 php artisan serve
 ```
+
+O banco (`database/database.sqlite`) não precisa ser criado à mão: se o arquivo não existir, o sistema o cria e aplica as migrations sozinho ao iniciar. O `migrate --seed` continua ali só pelos dados de exemplo; sem ele o banco começa vazio.
 
 Depois abra http://localhost:8000 (use `localhost`, não `127.0.0.1`: as passkeys ficam presas ao endereço).
 
