@@ -1,8 +1,11 @@
 <?php
 
+use App\Models\Conexao;
 use App\Models\Papel;
 use App\Models\Pessoa;
+use App\Services\RecebimentoDeEmails;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Validator;
 
 // Cria um administrador (ou promove uma pessoa existente) e mostra um link de acesso
@@ -44,3 +47,22 @@ Artisan::command('gsti:admin {email? : E-mail de quem será administrador} {--no
 
     return 0;
 })->purpose('Cria ou promove um administrador e gera o link de acesso dele');
+
+// Lê as caixas de e-mail conectadas (só as que têm uma pasta escolhida) e registra o que chegou:
+// e-mail novo vai para a revisão na aba E-mails; resposta de conversa que já é tarefa entra nela.
+Artisan::command('gsti:buscar-emails', function (RecebimentoDeEmails $recebimento) {
+    $conexoes = Conexao::whereNotNull('pasta')->with('pessoa')->get()->filter->buscaEmails();
+
+    foreach ($conexoes as $conexao) {
+        $novos = $recebimento->buscar($conexao);
+        $conta = Conexao::PROVEDORES[$conexao->provedor].' de '.$conexao->pessoa->nome;
+        $conexao->erro_de_busca
+            ? $this->warn("{$conta}: {$conexao->erro_de_busca}")
+            : $this->line("{$conta}: {$novos} e-mail(s) novo(s).");
+    }
+
+    return 0;
+})->purpose('Busca e-mails novos nas contas conectadas');
+
+// Agenda: rode `php artisan schedule:work` ao lado do servidor.
+Schedule::command('gsti:buscar-emails')->everyFiveMinutes()->withoutOverlapping();

@@ -105,15 +105,6 @@
           </ul>
         @endif
 
-        {{-- Só em "Nova tarefa": a IA lê um .eml e sugere o preenchimento, conversa incluída. --}}
-        <fieldset class="importar" hidden>
-          <legend>Importar de e-mail</legend>
-          <input type="file" accept=".eml,message/rfc822" aria-label="Arquivo .eml" data-importar-arquivo>
-          <button class="botao" type="button" data-importar>Preencher com IA</button>
-          <p class="importar-estado" role="status" hidden></p>
-        </fieldset>
-        <input type="hidden" name="mensagens_importadas">
-
         <div class="campos">
           <label># <input name="numero" disabled></label>
           <label>Título <input name="titulo" required maxlength="200" autocomplete="off"></label>
@@ -160,14 +151,6 @@
           <label>Abertura <input name="abertura" disabled></label>
           <label>Prazo (opcional) <x-campo-data nome="prazo" /></label>
         </div>
-        <section class="importadas" hidden>
-          <h3>
-            <span data-importadas-titulo></span>
-            <button class="botao" type="button" data-descartar>Descartar</button>
-          </h3>
-          <ol class="mensagens"></ol>
-        </section>
-
         <div class="modal-acoes">
           <button class="botao" type="button" data-cancelar>Fechar</button>
           <button class="botao cheio" type="submit">Salvar</button>
@@ -197,6 +180,4 @@
 @endsection
 
 @push('scripts')
-  <script src="{{ asset('js/chat.js') }}?v={{ filemtime(public_path('js/chat.js')) }}"></script>
-  <script src="{{ asset('js/importar.js') }}?v={{ filemtime(public_path('js/importar.js')) }}"></script>
-@endpush
+  <script src="{{ asset('js/chat.js') }}?v={{ filemtime(public_path('js/chat.js')) }}"></script>@endpush

@@ -333,43 +333,11 @@ dialog[data-aba="dados"] .chat { display: none; }
 .chat-acoes { display: flex; justify-content: flex-end; }
 .botao:disabled { opacity: 0.5; cursor: default; }
 
-/* "Nova tarefa": importar de e-mail e prévia da conversa importada */
-.importar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 16px 16px 0;
-  padding: 10px 12px 12px;
-  border: 1px dashed var(--borda);
-}
-.importar[hidden], .importadas[hidden], .importar-estado[hidden] { display: none; }
-.importar legend {
-  padding: 0 6px;
-  font-size: 12px;
-  text-transform: uppercase;
-  color: var(--texto-fraco);
-}
-.importar input[type="file"] { font: inherit; font-size: 12px; flex: 1; min-width: 0; color: var(--texto); }
-.importar input[type="file"]::file-selector-button {
-  font: inherit;
-  color: var(--texto);
-  background: var(--fundo);
-  border: 1px solid var(--borda);
-  padding: 4px 8px;
-  margin-right: 8px;
-  cursor: pointer;
-}
-.importar-estado { flex-basis: 100%; margin: 0; font-size: 12px; }
-.importar-estado.erro { font-weight: 700; }
-
-dialog.com-importadas { width: min(720px, calc(100vw - 32px)); }
-.importadas { border-top: 1px solid var(--borda); }
-.importadas h3 {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
+/* Aba E-mails: contas vigiadas e prévia do e-mail que entra na tarefa ao aprovar */
+.contas-vigiadas { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; font-size: 12px; color: var(--texto-fraco); }
+dialog.largo { width: min(720px, calc(100vw - 32px)); }
+.previa { border-top: 1px solid var(--borda); }
+.previa h3 {
   margin: 0;
   padding: 6px 12px;
   font-size: 12px;
@@ -378,9 +346,9 @@ dialog.com-importadas { width: min(720px, calc(100vw - 32px)); }
   color: var(--texto-fraco);
   background: var(--fundo-alt);
   border-bottom: 1px solid var(--borda);
+  overflow-wrap: anywhere;
 }
-.importadas h3 .botao { padding: 2px 8px; font-size: 12px; }
-.importadas .mensagens { max-height: 260px; }
+.previa .mensagens { max-height: 260px; }
 
 /* X de fechar, no canto da barra de título de todo modal */
 dialog h2 { padding-right: 48px; overflow-wrap: anywhere; }
@@ -898,7 +866,7 @@ td.objetivo { white-space: normal; min-width: 200px; max-width: 420px; }
 .campos input, .campos select, .campo-solto,
 .chat-envio textarea, .chat-envio select,
 .barra.filtros select, .barra.filtros input[type="search"], .ordenar-movel select,
-.rolagem, .aviso, .cartao, .paleta, .convite, .importar,
+.rolagem, .aviso, .cartao, .paleta, .convite,
 .campos fieldset.opcoes, .mensagem, .anexo-imagem, .anexo-arquivo, .anexo-pendente,
 dialog, .avatar, .triagem-cor { border-radius: var(--raio); }
 

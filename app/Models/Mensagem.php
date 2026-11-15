@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['autor_id', 'autor_nome', 'tipo', 'texto'])]
+#[Fillable(['autor_id', 'autor_nome', 'tipo', 'texto', 'impressao'])]
 class Mensagem extends Model
 {
     public const MENSAGEM = 'mensagem';

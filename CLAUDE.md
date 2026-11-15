@@ -16,6 +16,7 @@ php artisan test tests/Feature/CrudTest.php
 php artisan migrate                        # apply new migrations to database/database.sqlite
 php artisan migrate --seed                 # example data (people, teams, projects, tasks)
 php artisan gsti:admin email@exemplo.com   # create/promote an admin and print a one-time access link
+php artisan schedule:work                  # runs gsti:buscar-emails every 5 min
 vendor/bin/pint                            # code style (Laravel preset, no pint.json)
 ```
 
@@ -34,7 +35,8 @@ PHP needs the `pdo_sqlite`, `sqlite3`, `iconv` and `intl` extensions. Open the a
 - `Sprint` (name, optional goal, start and end dates) has many `Tarefa`; its `situacao()` is computed from the dates, like `atrasada()`.
 - Date fields use `<x-campo-data nome="...">` (always dd/mm/yyyy, because native date inputs follow the browser locale) and controllers call `datasParaOBanco()` before validating.
 - Lookup tables with their own CRUD tab: `Time`, `Projeto` (both many-to-many with `Pessoa`; `Projeto` also has many `Tarefa`), `Papel`, `Triagem` (title + color). `pessoas.papel` stores the role **name**, so renaming a `Papel` updates people and deleting one in use is refused; the others are FK-based and deletion just detaches.
-- `Conexao` is an OAuth2-linked Google/Microsoft mailbox per person (tokens stored with the `encrypted` cast, refreshed by `Conexao::tokenDeAcesso()`). It is **not** a login method. Receiving/sending mail through it is not implemented yet.
+- `Conexao` is an OAuth2-linked Google/Microsoft mailbox per person (tokens stored with the `encrypted` cast, refreshed by `Conexao::tokenDeAcesso()`). It is **not** a login method. Each one may watch one `pasta` (a Gmail label or an Outlook folder) and keeps a `cursor` (Gmail `historyId`, or Graph deltaLinks as JSON). Sending mail is not implemented yet.
+- `EmailRecebido` is a message fetched from a watched mailbox (see "E-mail fetching" below). `situacao` is `pendente` (awaiting review), `aprovado` (became a task), `adicionado` (went straight into an existing task) or `reprovado`.
 
 Models use PHP attributes (`#[Fillable]`, `#[Hidden]`). Alphabetical ordering is done in PHP (`emOrdemAlfabetica()`), not SQL, because SQLite compares bytes and would mis-sort accents.
 
@@ -54,7 +56,7 @@ There are no passwords anywhere (`Pessoa::getAuthPassword()` returns null). Logi
 
 Every screen extends `resources/views/layouts/app.blade.php` and is driven by a few generic scripts rather than per-page code:
 
-- **One `<dialog id="modal">` per screen** serves both add and edit. `public/js/app.js` fills it from `data-novo` / `data-editar` (JSON on the row's button) / `data-padrao`, and reopens it with `data-reabrir` after a server validation error. Array values tick checkboxes named `campo[]`. It dispatches `modal:aberto`, which page-specific scripts listen to (`chat.js` for the task conversation and attachments, `importar.js` for `.eml` import).
+- **One `<dialog id="modal">` per screen** serves both add and edit. `public/js/app.js` fills it from `data-novo` / `data-editar` (JSON on the row's button) / `data-padrao`, and reopens it with `data-reabrir` after a server validation error. Array values tick checkboxes named `campo[]`. It dispatches `modal:aberto`, which page-specific scripts listen to (`chat.js` for the task conversation and attachments, `emails.js` for the e-mail review preview).
 - **Destructive forms** use `data-confirmar` / `data-confirmar-acao` and go through the shared `<dialog id="confirmacao">`; never use `window.confirm`.
 - **Lists** (`public/js/listas.js`): any table in `<main>` gets click-to-sort headers automatically. `<x-filtros padrao="Coluna" />` placed before a table adds the column picker, a search box and value tabs, all built client-side from the table itself. Cell hints: `data-valores="A|B"` (filter values when a cell holds several or shows something non-textual), `data-ordem` (sort key), and on headers `data-sem-filtro` and `data-abas` (fixed tab order). Filter and sort state persists in `sessionStorage` per path.
 - **Phone layout** is CSS-only below 720px (tables become cards using `data-rotulo`, which `listas.js` sets from the headers; modals go full screen). Give a row's headline cell the `titulo` or `manchete` class.
@@ -64,13 +66,19 @@ Every screen extends `resources/views/layouts/app.blade.php` and is driven by a 
 
 `lang/pt_BR/validation.php` contains **only the rules in use**. When a controller starts using a new rule or field, add its message and its attribute name there, or the user sees an English key.
 
-### LLM import
+### E-mail fetching
 
-`ImportacaoController` receives a `.eml`, `LeitorDeEml` parses it, and `SugestorDeTarefa` (the only class that calls the Claude API, via the `anthropic-ai/sdk` PHP package with a JSON-schema output) suggests how to fill the "Nova tarefa" modal. Nothing is saved until the user submits the form, and the LLM output is sanitized as untrusted data. It is disabled (503) without `ANTHROPIC_API_KEY`, and has never been run against the live API.
+There is no manual `.eml` import any more; mail comes in automatically.
+
+- `gsti:buscar-emails` (scheduled every 5 minutes in `routes/console.php`, also the "Buscar agora" button) calls `RecebimentoDeEmails::buscar()` for every `Conexao` with a `pasta`. Provider clients implement `App\Services\Email\CaixaDeEmail` (`Gmail` via `users.history`, `Outlook` via Graph delta on the folder + inbox + sentitems), use the `Http` facade, and return raw MIME that `LeitorDeEml::ler()` parses. The cursor only advances after the whole batch is stored, and a cache lock per connection prevents overlapping runs.
+- **Identity**: `EmailRecebido::impressao()` is the sha256 of the Message-ID (fallback: sender + date + whitespace-normalized body). `mensagens.impressao` holds it for messages that came from mail (unique per task), and `emails_recebidos.referencias` holds the hashes of In-Reply-To/References.
+- **Routing** (`RecebimentoDeEmails::destinar()`): impression already in a task → `adicionado`, no new message; same provider thread as an approved email, or references a message in a task → appended to that task with only the new text (`LeitorDeEml::textoNovo()` strips quoted replies with regexes); same thread as a rejected one → `reprovado`; otherwise `pendente`. Messages outside the watched folder are only downloaded when their provider thread already has a task.
+- **Review** is the E-mails tab (`EmailRecebidoController`). Each person only sees the emails of their own connections. `update` = approve (uses `TarefaController::regras()`, creates the task, then re-routes the other pending emails of the same conversation); `reprovar` also rejects the pending rest of the conversation; `restaurar` undoes it.
+- There is deliberately **no LLM**: the review form starts with the subject minus "RE:"/"ENC:" (`EmailRecebido::tituloSugerido()`, "A preencher" when empty) and the first email goes in whole as one message. The Gmail/Graph clients have never been run against the live APIs (tests fake them with `Http::fake`).
 
 ## Testing
 
-Feature tests only, in `tests/Feature`, using `RefreshDatabase`. `Tests\TestCase::entrarComo()` creates an admin ("Admin de Teste") and logs in; pass `['admin' => false]` for a regular person. Flash messages do not survive separate requests in tests, so use `followingRedirects()` to assert on them. External services are faked: `Socialite::fake`, `Storage::fake`, and a mocked `SugestorDeTarefa`.
+Feature tests only, in `tests/Feature`, using `RefreshDatabase`. `Tests\TestCase::entrarComo()` creates an admin ("Admin de Teste") and logs in; pass `['admin' => false]` for a regular person. Flash messages do not survive separate requests in tests, so use `followingRedirects()` to assert on them. External services are faked: `Socialite::fake`, `Storage::fake`, and `Http::fake` for the Gmail/Graph APIs (see `EmailsTest`).
 
 ## Things that bite
 

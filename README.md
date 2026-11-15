@@ -21,7 +21,7 @@ Visual propositalmente quadrado e monocromático, sem framework de CSS e sem bui
 - **Telefone**: abaixo de 720px de largura as abas rolam para o lado, as tabelas viram cartões (tocar no cartão abre o registro), os modais ocupam a tela toda e a ordenação vai para uma seleção "Ordenar por".
 - **Configurações**: aparência, passkeys e conexões, todas de cada pessoa. Em aparência escolhe-se uma das aparências fixas (quatro prontas e a automática) ou uma das aparências dos usuários, e o modo do chat (balões ou lista).
 - **Aparências dos usuários**: qualquer pessoa adiciona uma aparência com nome e duas cores (fundo e texto), e todos podem usá-la. Só quem criou ou um administrador edita e exclui; ao excluir, quem a usava volta para a automática.
-- **Importar de e-mail**: em "Nova tarefa", um arquivo `.eml` é lido e enviado a uma LLM (Claude), que sugere o preenchimento da tarefa e da conversa. Nada é gravado antes de você revisar e salvar.
+- **E-mails**: o sistema lê a pasta (no Gmail, o marcador) que cada pessoa escolheu na conta conectada e traz os e-mails para a aba E-mails. Lá cada um é aprovado (vira tarefa) ou reprovado. Respostas de uma conversa que já virou tarefa entram direto na conversa dela, sem nova revisão; as de uma conversa reprovada ficam de fora. Cada e-mail é identificado pelo sha256 do Message-ID, então o mesmo e-mail nunca entra duas vezes, mesmo chegando pela caixa de duas pessoas.
 
 ## Como rodar
 
@@ -80,16 +80,19 @@ MICROSOFT_TENANT=common
 
 As credenciais vêm de um aplicativo OAuth criado no Google Cloud Console e no portal do Azure (Microsoft Entra). O endereço de retorno a cadastrar lá aparece, para administradores, na própria tela de Conexões. As permissões pedidas são as de identificar a conta, ler e-mails e enviar e-mails. Os tokens recebidos ficam cifrados no banco com a chave do app (`APP_KEY`).
 
-### Importação por IA
+### Busca de e-mails
 
-Opcional. Defina no `.env`:
+Depois de conectar a conta, clique em "Escolher marcador" (Gmail) ou "Escolher pasta" (Microsoft) na tela de Conexões. Na primeira busca vêm os e-mails dos últimos 7 dias daquela pasta; depois, só o que chegar. No Gmail, o jeito mais simples é criar um marcador (por exemplo, «GSTI») e um filtro que o aplique, ou marcar à mão os e-mails que devem virar tarefa.
 
+A busca roda a cada 5 minutos pelo agendador do Laravel, que precisa ficar rodando ao lado do servidor:
+
+```sh
+php artisan schedule:work
 ```
-ANTHROPIC_API_KEY=sua-chave
-ANTHROPIC_MODEL=claude-opus-5-5
-```
 
-O texto do e-mail (cabeçalhos, corpo e nome dos anexos; o conteúdo dos anexos não) é enviado à API da Anthropic. Sem a chave, o resto do sistema funciona normalmente e o botão "Preencher com IA" avisa que a importação não está configurada.
+Sem ele, a aba E-mails ainda tem o botão "Buscar agora". Também dá para buscar pelo terminal com `php artisan gsti:buscar-emails`.
+
+Ao revisar, o título da tarefa já vem com o assunto do e-mail (sem "RE:", "ENC:"...), ou "A preencher" quando não há assunto, e o e-mail inteiro entra como a primeira mensagem da conversa.
 
 ## Testes
 
@@ -99,9 +102,9 @@ php artisan test
 
 ## Onde está cada coisa
 
-- `app/Http/Controllers` e `app/Models`: login, tarefas, pessoas, times, projetos, mensagens, papéis, aparência e importação.
+- `app/Http/Controllers` e `app/Models`: login, tarefas, pessoas, times, projetos, mensagens, papéis, aparência e e-mails recebidos.
 - `routes/web.php`: o que exige login e o que é só de administradores.
-- `app/Services`: leitura do `.eml` (`LeitorDeEml`) e chamada à LLM (`SugestorDeTarefa`).
+- `app/Services`: clientes do Gmail e do Microsoft Graph (`Email/`), o destino de cada e-mail recebido (`RecebimentoDeEmails`) e a leitura do e-mail bruto (`LeitorDeEml`).
 - `resources/views`: telas em Blade.
-- `public/css/app.css` e `public/js`: estilo e comportamento dos modais, das listas (filtros e ordenação), da conversa e da importação.
+- `public/css/app.css` e `public/js`: estilo e comportamento dos modais, das listas (filtros e ordenação), da conversa e da revisão de e-mails.
 - `prototipo.html`: o protótipo estático que deu origem ao projeto.

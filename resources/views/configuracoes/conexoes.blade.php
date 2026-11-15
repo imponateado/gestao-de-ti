@@ -16,6 +16,7 @@
           <th>Provedor</th>
           <th>Conta</th>
           <th>Conectada em</th>
+          <th>Vira tarefa</th>
           <th>Ações</th>
         </tr>
       </thead>
@@ -29,7 +30,15 @@
                 @unless ($provedor['conexao']->podeUsarEmail()) <span class="status atrasada">Sem permissão de e-mail</span> @endunless
               </td>
               <td class="fraco">{{ $provedor['conexao']->updated_at->format('d/m/Y H:i') }}</td>
+              {{-- A pasta (no Gmail, o marcador) cujos e-mails vão para a revisão na aba E-mails --}}
+              <td @class(['fraco' => ! $provedor['conexao']->pasta])>
+                {{ $provedor['conexao']->pasta ? '«'.$provedor['conexao']->pasta_nome.'»' : 'nenhuma pasta' }}
+                @if ($provedor['conexao']->erro_de_busca) <span class="status atrasada">{{ $provedor['conexao']->erro_de_busca }}</span> @endif
+              </td>
               <td>
+                @if ($provedor['conexao']->podeUsarEmail())
+                  <a class="botao" href="{{ route('configuracoes.conexoes.pasta', $chave) }}">{{ $chave === 'google' ? 'Escolher marcador' : 'Escolher pasta' }}</a>
+                @endif
                 <form class="em-linha" method="post" action="{{ route('configuracoes.conexoes.destroy', $chave) }}"
                       data-confirmar="Desconectar a conta {{ $provedor['nome'] }}?" data-confirmar-acao="Desconectar">
                   @csrf
@@ -43,9 +52,11 @@
             @elseif ($provedor['configurado'])
               <td class="fraco">nenhuma</td>
               <td class="fraco">—</td>
+              <td class="fraco">—</td>
               <td><a class="botao" href="{{ route('configuracoes.conexoes.conectar', $chave) }}">Entrar com a conta {{ $provedor['nome'] }}</a></td>
             @else
               <td class="fraco">nenhuma</td>
+              <td class="fraco">—</td>
               <td class="fraco">—</td>
               <td class="fraco">não configurado</td>
             @endif
