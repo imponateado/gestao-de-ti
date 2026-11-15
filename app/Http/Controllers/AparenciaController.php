@@ -11,7 +11,7 @@ use Illuminate\View\View;
 
 /**
  * Configurações → Aparência: cada pessoa escolhe a própria aparência (uma das fixas, a
- * automática ou uma das criadas pelos usuários) e o modo do chat.
+ * automática ou uma das criadas pelos usuários), o estilo visual e o modo do chat.
  */
 class AparenciaController extends Controller
 {
@@ -27,6 +27,8 @@ class AparenciaController extends Controller
             'aparencias' => Aparencia::emOrdemAlfabetica(),
             'atual' => $pessoa->aparencia_id ? self::PREFIXO.$pessoa->aparencia_id : $pessoa->paleta,
             'prefixo' => self::PREFIXO,
+            'estilos' => Pessoa::ESTILOS,
+            'estilo' => $pessoa->estiloEscolhido(),
             'modosDeChat' => Pessoa::MODOS_DE_CHAT,
             'modoDeChat' => $pessoa->modoDeChat(),
         ]);
@@ -40,6 +42,7 @@ class AparenciaController extends Controller
                 ...Aparencia::pluck('id')->map(fn (int $id) => self::PREFIXO.$id),
             ])],
             'modo_chat' => ['nullable', 'string', Rule::in(array_keys(Pessoa::MODOS_DE_CHAT))],
+            'estilo' => ['nullable', 'string', Rule::in(array_keys(Pessoa::ESTILOS))],
         ]);
 
         $escolha = $dados['paleta'] ?? null;
@@ -51,6 +54,7 @@ class AparenciaController extends Controller
             'aparencia_id' => $deUsuario ? (int) substr($escolha, strlen(self::PREFIXO)) : null,
             // Formulário antigo ou incompleto não apaga a escolha do modo de chat.
             'modo_chat' => $dados['modo_chat'] ?? $pessoa->modo_chat,
+            'estilo' => $dados['estilo'] ?? $pessoa->estilo,
         ]);
         $pessoa->unsetRelation('aparencia');
 

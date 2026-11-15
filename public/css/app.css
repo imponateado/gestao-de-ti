@@ -49,7 +49,7 @@ nav {
   border-bottom: 1px solid var(--borda);
   background: var(--fundo-alt);
 }
-nav a:first-child { border-left: 1px solid var(--borda); }
+nav a:first-of-type { border-left: 1px solid var(--borda); }
 nav a {
   color: var(--texto-fraco);
   text-decoration: none;
@@ -61,6 +61,10 @@ nav a[aria-current="page"] {
   color: var(--fundo);
   font-weight: 700;
 }
+
+/* Marca, frase da tela de entrada, títulos dos grupos do menu e ícones: só o estilo DevBoard
+   (public/css/devboard.css) os mostra. */
+.marca, .marca-frase, .nav-grupo, .icone { display: none; }
 
 /* Tela da aba */
 main { padding: 16px; }
@@ -506,6 +510,62 @@ dialog.confirmacao p { margin: 0; padding: 20px 16px; overflow-wrap: anywhere; }
 .paleta-fraco { font-size: 12px; color: var(--texto-fraco); }
 form > .barra-acoes { margin-top: 12px; }
 
+/* Primeira seção da tela, logo abaixo do título, e a nota sobre aparência no estilo DevBoard. */
+.barra.secao.primeira { margin-top: 0; }
+.paleta strong .paleta-fraco { text-transform: none; font-weight: 400; }
+.aparencia-nota { margin: -4px 0 12px; max-width: 80ch; }
+
+/* Miniaturas dos estilos em Configurações → Aparência. Têm cores fixas de propósito (como a cor da
+   triagem): mostram cada estilo como ele é, qualquer que seja o estilo e a aparência em uso. */
+.amostra-estilo {
+  display: grid;
+  height: 104px;
+  overflow: hidden;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1.2;
+  text-transform: none;
+  color-scheme: light;
+}
+.amostra-estilo i { font-style: normal; }
+.ae-corpo { display: grid; align-content: start; gap: 10px; padding: 10px 12px; }
+.ae-corpo b { font-size: 14px; }
+.ae-linha { display: flex; align-items: center; gap: 6px; overflow: hidden; }
+.ae-botao, .ae-status { display: inline-block; white-space: nowrap; }
+
+.amostra-devboard {
+  grid-template-columns: 30% 1fr;
+  background: #ffffff;
+  color: #172b3d;
+  border: 1px solid #d5d8dd;
+  font-family: "Roboto", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+}
+.amostra-devboard .ae-menu { display: grid; align-content: start; gap: 5px; padding: 10px 6px; background: #f4f5f7; border-right: 1px solid #e4e7eb; }
+.amostra-devboard .ae-menu i { height: 9px; border-radius: 2px; background: #d5d8dd; }
+.amostra-devboard .ae-menu i:first-child { width: 14px; height: 14px; margin-bottom: 4px; border-radius: 4px; background: #4686bc; }
+.amostra-devboard .ae-menu i.ae-ativo { background: #d0dae2; box-shadow: inset 3px 0 #4686bc; }
+.amostra-devboard .ae-corpo b { font-weight: 500; }
+.amostra-devboard .ae-linha { flex-wrap: wrap; }
+.amostra-devboard .ae-botao { padding: 4px 7px; border-radius: 3px; background: #1b354b; color: #ffffff; font-weight: 500; }
+.amostra-devboard .ae-status { padding: 3px 5px; border-radius: 3px; background: #dde8f2; color: #2c5a82; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+
+.amostra-classico {
+  grid-template-rows: auto auto 1fr;
+  background: #ffffff;
+  color: #111111;
+  border: 1px solid #111111;
+  font-family: ui-monospace, "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+}
+.amostra-classico .ae-topo { padding: 4px; text-align: center; font-weight: 700; border-bottom: 1px solid #111111; }
+.amostra-classico .ae-abas { display: flex; justify-content: center; background: #f2f2f2; border-bottom: 1px solid #111111; }
+.amostra-classico .ae-abas i { padding: 2px 8px; color: #666666; border-left: 1px solid #111111; }
+.amostra-classico .ae-abas i:last-child { border-right: 1px solid #111111; }
+.amostra-classico .ae-abas i.ae-ativo { background: #111111; color: #ffffff; font-weight: 700; }
+.amostra-classico .ae-corpo { gap: 6px; padding: 6px 10px; }
+.amostra-classico .ae-corpo b { font-size: 11px; text-transform: uppercase; }
+.amostra-classico .ae-botao { padding: 2px 6px; border: 1px solid #111111; border-radius: 3px; }
+.amostra-classico .ae-status { padding: 1px 6px; border: 1px solid #111111; border-radius: 3px; background: #111111; color: #ffffff; font-size: 9px; text-transform: uppercase; }
+
 /* Passkeys: campo solto ao lado do botão e a entrada alternativa na tela de login */
 .campo-solto {
   font: inherit;
@@ -757,7 +817,7 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
   nav::-webkit-scrollbar { display: none; }
   nav a { padding: 13px 18px; flex: none; }
   nav.sub a { padding: 12px 16px; }
-  nav a:first-child { border-left: 0; }
+  nav a:first-of-type { border-left: 0; }
 
   /* Alvos de toque e campos: 44px de altura, e fonte de 16px para o iPhone não dar zoom ao focar. */
   .botao { min-height: 44px; padding: 10px 14px; }

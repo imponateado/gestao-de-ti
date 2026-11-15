@@ -47,6 +47,7 @@ return [
         'anexos' => 'anexos',
         'anexos.*' => 'anexo',
         'modo_chat' => 'modo do chat',
+        'estilo' => 'estilo',
         'paleta' => 'paleta',
         'cor_fundo' => 'cor do fundo',
         'cor_texto' => 'cor do texto',

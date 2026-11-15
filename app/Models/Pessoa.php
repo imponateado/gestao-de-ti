@@ -19,7 +19,7 @@ use Laravel\Passkeys\Passkeys;
  * Pessoa é o usuário do sistema: entra com passkey (não existe senha), pode ser responsável
  * por tarefas e escrever nas conversas. Administradores têm `admin` ligado.
  */
-#[Fillable(['nome', 'email', 'papel', 'situacao', 'admin', 'paleta', 'modo_chat', 'aparencia_id', 'origem'])]
+#[Fillable(['nome', 'email', 'papel', 'situacao', 'admin', 'paleta', 'modo_chat', 'estilo', 'aparencia_id', 'origem'])]
 #[Hidden(['remember_token', 'convite_hash'])]
 class Pessoa extends Authenticatable implements PasskeyUser
 {
@@ -48,6 +48,15 @@ class Pessoa extends Authenticatable implements PasskeyUser
     public const MODOS_DE_CHAT = [
         'baloes' => 'Balões',
         'lista' => 'Lista',
+    ];
+
+    /**
+     * Estilos visuais de Configurações → Aparência (public/css/app.css é o clássico; o DevBoard
+     * vem por cima, em public/css/devboard.css). Quem não escolheu usa o de config('gsti.estilo').
+     */
+    public const ESTILOS = [
+        'devboard' => 'DevBoard',
+        'classico' => 'Clássico',
     ];
 
     protected $table = 'pessoas';
@@ -128,6 +137,36 @@ class Pessoa extends Authenticatable implements PasskeyUser
     public function modoDeChat(): string
     {
         return isset(self::MODOS_DE_CHAT[$this->modo_chat ?? '']) ? $this->modo_chat : array_key_first(self::MODOS_DE_CHAT);
+    }
+
+    /** O estilo padrão do sistema; um valor inválido no .env cai no primeiro da lista. */
+    public static function estiloPadrao(): string
+    {
+        $padrao = (string) config('gsti.estilo');
+
+        return isset(self::ESTILOS[$padrao]) ? $padrao : array_key_first(self::ESTILOS);
+    }
+
+    /** O estilo que a pessoa escolheu ou, se ela não escolheu nenhum, o padrão do sistema. */
+    public function estiloEscolhido(): string
+    {
+        return isset(self::ESTILOS[$this->estilo ?? '']) ? $this->estilo : self::estiloPadrao();
+    }
+
+    /**
+     * Claro ou escuro, conforme a aparência escolhida; nulo na automática (segue o sistema).
+     * O estilo DevBoard tem cores próprias e só usa isto da aparência.
+     */
+    public function tema(): ?string
+    {
+        if ($this->aparencia) {
+            return $this->aparencia->clara() ? 'claro' : 'escuro';
+        }
+        if ($this->paleta) {
+            return str_ends_with($this->paleta, '-branco') ? 'claro' : 'escuro';
+        }
+
+        return null;
     }
 
     /** Não há senha: o login é só por passkey. */

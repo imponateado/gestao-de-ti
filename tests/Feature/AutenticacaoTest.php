@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Aparencia;
 use App\Models\Pessoa;
 use App\Models\Tarefa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -230,6 +231,48 @@ class AutenticacaoTest extends TestCase
         // Voltar para a automática limpa a escolha.
         $this->put('/configuracoes/aparencia', ['paleta' => ''])->assertSessionHasNoErrors();
         $this->assertNull($eu->fresh()->paleta);
+    }
+
+    public function test_estilo_vem_do_sistema_ate_a_pessoa_escolher(): void
+    {
+        config(['gsti.estilo' => 'devboard']);
+        $this->get('/entrar')->assertOk()->assertSee('data-estilo="devboard"', false)->assertSee('css/devboard.css', false);
+
+        $eu = $this->entrarComo();
+        $this->get('/tarefas')->assertSee('data-estilo="devboard"', false)->assertSee('fonts.googleapis.com', false);
+        $this->get('/configuracoes/aparencia')->assertOk()->assertSeeInOrder(['Estilo', 'DevBoard', 'Clássico', 'Aparências fixas']);
+
+        $this->put('/configuracoes/aparencia', ['estilo' => 'neon'])->assertSessionHasErrors('estilo');
+        $this->put('/configuracoes/aparencia', ['estilo' => 'classico'])->assertRedirect('/configuracoes/aparencia');
+        $this->assertSame('classico', $eu->fresh()->estilo);
+        $this->get('/tarefas')->assertSee('data-estilo="classico"', false)->assertDontSee('fonts.googleapis.com', false);
+
+        // Formulário sem o campo não apaga a escolha.
+        $this->put('/configuracoes/aparencia', ['paleta' => 'verde-preto']);
+        $this->assertSame('classico', $eu->fresh()->estilo);
+
+        // Quem não escolheu segue o padrão do .env; um valor inválido lá cai no primeiro estilo.
+        $outra = $this->pessoa();
+        config(['gsti.estilo' => 'classico']);
+        $this->assertSame('classico', $outra->estiloEscolhido());
+        config(['gsti.estilo' => 'inexistente']);
+        $this->assertSame('devboard', $outra->estiloEscolhido());
+    }
+
+    public function test_aparencia_decide_claro_ou_escuro_no_estilo_devboard(): void
+    {
+        $eu = $this->entrarComo();
+        $this->get('/tarefas')->assertDontSee('data-tema=', false);
+
+        $this->put('/configuracoes/aparencia', ['paleta' => 'verde-branco']);
+        $this->get('/tarefas')->assertSee('data-tema="claro"', false);
+
+        $this->put('/configuracoes/aparencia', ['paleta' => 'amarelo-preto']);
+        $this->get('/tarefas')->assertSee('data-tema="escuro"', false);
+
+        $clara = Aparencia::create(['nome' => 'Papel', 'cor_fundo' => '#fdf6e3', 'cor_texto' => '#073642', 'pessoa_id' => $eu->id]);
+        $this->put('/configuracoes/aparencia', ['paleta' => 'usuario-'.$clara->id]);
+        $this->get('/tarefas')->assertSee('data-tema="claro"', false);
     }
 
     public function test_passkeys_de_quem_esta_logado(): void

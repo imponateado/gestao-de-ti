@@ -58,9 +58,15 @@ class Aparencia extends Model
     public function estilo(): string
     {
         // Fundo claro pede campos e barras de rolagem claros; fundo escuro, escuros.
-        $esquema = self::luminancia($this->cor_fundo) > 0.4 ? 'light' : 'dark';
+        $esquema = $this->clara() ? 'light' : 'dark';
 
         return "--cor-fundo: {$this->cor_fundo}; --cor-texto: {$this->cor_texto}; color-scheme: {$esquema};";
+    }
+
+    /** Se o fundo é claro (pede campos e barras claros, e o tema claro no estilo DevBoard). */
+    public function clara(): bool
+    {
+        return self::luminancia($this->cor_fundo) > 0.4;
     }
 
     /** Contraste entre duas cores #rrggbb, de 1 (iguais) a 21 (preto e branco), pela fórmula da WCAG. */

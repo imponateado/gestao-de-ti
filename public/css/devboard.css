@@ -1,0 +1,825 @@
+/*
+ * Estilo "DevBoard" (Configurações → Aparência → Estilo), trazido do Design System do DevBoard:
+ * Roboto, primária azul #4686BC, secundária cinza-azulada, cores de status, cantos de 3px, menu lateral
+ * e a anatomia de quadro/lista do Jira. Vale só com data-estilo="devboard" no <html>; o clássico é o
+ * app.css puro. Tudo aqui vem por cima do app.css, sem mexer nas telas nem nos scripts.
+ *
+ * Parâmetros: a escala --p-* (primária) e --s-* (secundária) definem a marca; os papéis (--bg, --fg,
+ * --accent, --btn...) derivam delas, em claro e em escuro. Para mudar a cor da marca, troque a escala
+ * primária. As variáveis do app.css (--fundo, --texto, --borda...) também são apontadas para os papéis,
+ * então o que não foi redesenhado aqui acompanha as cores certas.
+ *
+ * Claro ou escuro: data-tema="claro"/"escuro" no <html> (vem da aparência escolhida); sem ele, segue o
+ * sistema.
+ */
+[data-estilo="devboard"] {
+  /* Primária */
+  --p-100: #eff3f5; --p-200: #d0dae2; --p-400: #819bb1; --p-500: #4686bc; --p-600: #366a96; --p-700: #295070; --p-800: #1b354b; --p-900: #0e1b25;
+  /* Secundária */
+  --s-100: #f1f2f4; --s-200: #d5d8dd; --s-300: #b9bfc6; --s-400: #8f98a3; --s-500: #667e99; --s-600: #52657a; --s-700: #3d4b5c; --s-800: #29323d; --s-900: #14191f;
+  /* Status */
+  --ok-100: #f0f6ee; --ok-500: #50e41b; --ok-600: #40b616; --ok-700: #308910; --ok-800: #205b0b;
+  --er-100: #f6efef; --er-500: #c43b3b; --er-600: #9d2f2f; --er-700: #762323;
+  --wa-100: #f6f5ee; --wa-500: #ffcc00; --wa-600: #cca300; --wa-700: #997a00;
+
+  /* Papéis, tema claro */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f4f5f7;
+  --hover: rgba(9, 30, 66, 0.06);
+  --active: rgba(9, 30, 66, 0.10);
+  --fg: #172b3d;
+  --fg-2: var(--s-600);
+  --fg-3: var(--s-400);
+  --line: rgba(9, 30, 66, 0.08);
+  --line-2: rgba(9, 30, 66, 0.14);
+  --accent: var(--p-500);
+  --accent-soft: var(--p-100);
+  --accent-fg: var(--p-700);
+  --btn: var(--p-800);
+  --btn-hover: var(--p-900);
+  --btn-press: var(--p-700);
+  --ok: var(--ok-700); --ok-soft: var(--ok-100);
+  --er: var(--er-500); --er-soft: var(--er-100);
+  --wa: var(--wa-700); --wa-soft: var(--wa-100);
+  --avatar-papel: var(--p-200);
+  --avatar-traco: var(--p-800);
+  --shadow-1: 0 1px 2px rgba(14, 27, 37, 0.06), 0 1px 1px rgba(14, 27, 37, 0.04);
+  --shadow-2: 0 6px 16px -4px rgba(14, 27, 37, 0.12), 0 2px 4px rgba(14, 27, 37, 0.06);
+  --shadow-3: 0 24px 48px -12px rgba(14, 27, 37, 0.28), 0 4px 12px rgba(14, 27, 37, 0.08);
+  --shadow-card: 0 1px 1px rgba(9, 30, 66, .25), 0 0 1px rgba(9, 30, 66, .31);
+  color-scheme: light;
+
+  /* Tipografia, cantos e movimento */
+  --font: "Roboto", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --r-md: 6px; --r-sm: 3px;
+  --raio: var(--r-sm); /* o arredondado do app.css passa a ser o do Design System */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-fast: 140ms; --t-mid: 180ms; --t-slow: 220ms;
+
+  /* Medidas do menu lateral */
+  --menu: 240px;
+  --marca-altura: 72px;
+  --usuario-altura: 60px;
+  --margem: 40px;
+
+  /* As variáveis do app.css apontam para os papéis do DevBoard */
+  --fundo: var(--surface);
+  --fundo-alt: var(--surface-2);
+  --texto: var(--fg);
+  --texto-fraco: var(--fg-2);
+  --borda: var(--line-2);
+  --borda-fraca: var(--line);
+}
+
+/* Papéis, tema escuro: pelo sistema (sem tema escolhido) ou pela aparência escolhida */
+@media (prefers-color-scheme: dark) {
+  [data-estilo="devboard"]:not([data-tema="claro"]) {
+    --bg: #0f1a24; --surface: #16232f; --surface-2: #1b2b3a;
+    --hover: rgba(255, 255, 255, 0.06); --active: rgba(255, 255, 255, 0.10);
+    --fg: #e6eaee; --fg-2: var(--s-300); --fg-3: var(--s-400);
+    --line: rgba(255, 255, 255, 0.08); --line-2: rgba(255, 255, 255, 0.14);
+    --accent: #6aa3d3; --accent-soft: rgba(70, 134, 188, 0.18); --accent-fg: #a9cbe8;
+    --btn: var(--p-600); --btn-hover: var(--p-700); --btn-press: var(--p-700);
+    --ok: #7bd25a; --ok-soft: rgba(80, 228, 27, 0.12); --er: #e07070; --er-soft: rgba(196, 59, 59, 0.16);
+    --wa: #e6c24a; --wa-soft: rgba(255, 204, 0, 0.12);
+    --avatar-papel: var(--p-700); --avatar-traco: var(--p-100);
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4); --shadow-2: 0 8px 20px -6px rgba(0, 0, 0, 0.5); --shadow-3: 0 24px 48px -12px rgba(0, 0, 0, 0.7);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .06);
+    color-scheme: dark;
+  }
+}
+[data-estilo="devboard"][data-tema="escuro"] {
+  --bg: #0f1a24; --surface: #16232f; --surface-2: #1b2b3a;
+  --hover: rgba(255, 255, 255, 0.06); --active: rgba(255, 255, 255, 0.10);
+  --fg: #e6eaee; --fg-2: var(--s-300); --fg-3: var(--s-400);
+  --line: rgba(255, 255, 255, 0.08); --line-2: rgba(255, 255, 255, 0.14);
+  --accent: #6aa3d3; --accent-soft: rgba(70, 134, 188, 0.18); --accent-fg: #a9cbe8;
+  --btn: var(--p-600); --btn-hover: var(--p-700); --btn-press: var(--p-700);
+  --ok: #7bd25a; --ok-soft: rgba(80, 228, 27, 0.12); --er: #e07070; --er-soft: rgba(196, 59, 59, 0.16);
+  --wa: #e6c24a; --wa-soft: rgba(255, 204, 0, 0.12);
+  --avatar-papel: var(--p-700); --avatar-traco: var(--p-100);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4); --shadow-2: 0 8px 20px -6px rgba(0, 0, 0, 0.5); --shadow-3: 0 24px 48px -12px rgba(0, 0, 0, 0.7);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .06);
+  color-scheme: dark;
+}
+
+[data-estilo="devboard"] {
+
+  /* ------------------------------------------------------------ base */
+  scrollbar-color: var(--s-300) transparent;
+  accent-color: var(--accent);
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 400 14px/1.5 var(--font);
+    -webkit-font-smoothing: antialiased;
+    caret-color: var(--accent);
+  }
+  ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); color: var(--fg); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  a { color: var(--accent-fg); }
+
+  .icone { display: block; width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Marca: o quadrado azul com as três barras */
+  .marca { width: 32px; height: 32px; flex: none; border-radius: 8px; background: var(--p-500); display: inline-flex; align-items: flex-end; justify-content: center; padding-bottom: 9px; gap: 3px; }
+  .marca i { display: block; width: 4px; border-radius: 2px; background: #ffffff; }
+  .marca i:nth-child(1) { height: 9px; }
+  .marca i:nth-child(2) { height: 14px; }
+  .marca i:nth-child(3) { height: 6px; }
+
+  /* ------------------------------------------------------------ cabeçalho e menu */
+  header {
+    border-bottom: 0;
+    text-align: left;
+    padding: 0;
+  }
+  h1 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font: 600 15px/1.25 var(--font);
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--fg);
+  }
+
+  .usuario {
+    font-size: 14px;
+    color: var(--fg);
+    gap: 10px;
+  }
+  .usuario > span:not(.avatar) { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .usuario .botao {
+    width: 32px;
+    min-height: 32px;
+    padding: 0;
+    background: transparent;
+    color: var(--fg-2);
+  }
+  .usuario .botao:hover { background: var(--hover); color: var(--fg); }
+  .usuario .botao > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 0;
+    border-radius: var(--r-sm);
+    color: var(--fg);
+    font-size: 14px;
+    transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  }
+  nav a .icone { width: 20px; height: 20px; color: var(--fg-2); }
+  nav a:hover { background: var(--hover); color: var(--fg); }
+  nav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent-fg); font-weight: 500; }
+  nav a[aria-current="page"] .icone { color: var(--accent-fg); }
+
+  /* Menu lateral fixo, com a marca no alto e quem está logado embaixo (telas largas) */
+  @media (min-width: 721px) {
+    body.com-menu { padding-left: var(--menu); }
+    body.com-menu > header {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 6;
+      width: var(--menu);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--surface-2);
+      border-right: 1px solid var(--line);
+    }
+    body.com-menu > header h1 {
+      height: var(--marca-altura);
+      padding: 0 16px;
+      overflow: hidden;
+    }
+    body.com-menu .usuario {
+      position: static;
+      transform: none;
+      margin: 0;
+      height: var(--usuario-altura);
+      padding: 0 12px;
+      border-top: 1px solid var(--line);
+    }
+    body.com-menu .usuario .avatar { width: 32px; height: 32px; }
+    body.com-menu > nav:not(.sub) {
+      position: fixed;
+      top: var(--marca-altura);
+      bottom: var(--usuario-altura);
+      left: 0;
+      z-index: 7;
+      width: var(--menu);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 2px;
+      padding: 0 8px 16px;
+      overflow-y: auto;
+      background: transparent;
+      border: 0;
+    }
+    body.com-menu > nav:not(.sub) a { min-height: 38px; padding: 0 12px; }
+    .nav-grupo {
+      display: block;
+      margin: 16px 12px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--fg-3);
+    }
+    .nav-grupo:first-child { margin-top: 4px; }
+  }
+
+  /* Telas médias: o menu vira uma faixa só com os ícones (o nome aparece ao passar o mouse) */
+  @media (min-width: 721px) and (max-width: 1279px) {
+    --menu: 64px;
+    --usuario-altura: 100px;
+    --margem: 28px;
+
+    body.com-menu > header h1 { justify-content: center; padding: 0; font-size: 0; }
+    body.com-menu .usuario { flex-direction: column; justify-content: center; gap: 8px; padding: 0; }
+    body.com-menu .usuario > span:not(.avatar) { display: none; }
+    body.com-menu > nav:not(.sub) { padding: 0 10px 16px; }
+    body.com-menu > nav:not(.sub) a { justify-content: center; min-height: 44px; padding: 0; font-size: 0; }
+    .nav-grupo { margin: 10px 0 6px; height: 1px; overflow: hidden; font-size: 0; background: var(--line-2); }
+    .nav-grupo:first-child { display: none; }
+
+    td.titulo { min-width: 160px; }
+
+    /* Botões da linha um embaixo do outro, para a tabela caber */
+    td:last-child:has(> .botao) { width: 1%; }
+    td:last-child > .botao, td:last-child > form.em-linha { display: flex; width: 100%; }
+    td:last-child > form.em-linha { margin-top: 4px; }
+    td:last-child > form.em-linha .botao { flex: 1; margin: 0; }
+  }
+
+  /* Sub-abas (Configurações): abas sublinhadas, no alto da área de trabalho */
+  nav.sub {
+    justify-content: flex-start;
+    gap: 4px;
+    margin: 20px var(--margem) 0;
+    padding: 0;
+    background: transparent;
+    border-bottom: 1px solid var(--line-2);
+  }
+  nav.sub a {
+    position: relative;
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: var(--r-sm) var(--r-sm) 0 0;
+    color: var(--fg-2);
+    font-size: 14px;
+    font-weight: 500;
+    text-transform: none;
+  }
+  nav.sub a[aria-current="page"] { background: transparent; color: var(--fg); }
+  nav.sub a[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--accent);
+  }
+
+  /* ------------------------------------------------------------ área de trabalho */
+  main { padding: 24px var(--margem) 64px; }
+
+  .barra { margin-bottom: 20px; align-items: flex-start; }
+  .barra h2 {
+    font-size: clamp(22px, 1vw + 14px, 26px);
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    color: var(--fg);
+  }
+  .barra.secao { margin-top: 36px; margin-bottom: 12px; }
+  .barra.secao h2 { font-size: 16px; font-weight: 600; letter-spacing: 0; }
+  .rodape { margin-top: 10px; color: var(--fg-3); font-size: 12px; }
+
+  /* ------------------------------------------------------------ botões: primário do DS, secundário cinza */
+  .botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: var(--hover);
+    color: var(--fg);
+    font: 500 14px/1 var(--font);
+    white-space: nowrap;
+    transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+  }
+  .botao:hover { background: var(--active); color: var(--fg); }
+  .botao:active { transform: scale(0.97); }
+  .botao.cheio { background: var(--btn); color: #ffffff; }
+  .botao.cheio:hover { background: var(--btn-hover); color: #ffffff; }
+  .botao.cheio:active { background: var(--btn-press); }
+  .botao:disabled { opacity: 1; background: var(--s-200); color: var(--s-500); transform: none; cursor: not-allowed; }
+  .botao:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Excluir e recusar na linha da tabela ficam vermelhos ao passar o mouse; a confirmação é vermelha */
+  form[data-confirmar] .botao:hover { background: var(--er-soft); color: var(--er); }
+  [data-confirmacao-sim].botao.cheio { background: var(--er-500); }
+  [data-confirmacao-sim].botao.cheio:hover { background: var(--er-700); }
+
+  /* ------------------------------------------------------------ tabelas */
+  .rolagem {
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+  }
+  /* Com o menu lateral sobra menos largura: as colunas de texto quebram linha; números, datas,
+     etiquetas e botões não */
+  table { white-space: normal; }
+  th, td.fraco, td:last-child, td:has(> .avatar) { white-space: nowrap; }
+  th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th:first-child, td:first-child { padding-left: 14px; }
+  th:last-child, td:last-child { padding-right: 14px; }
+  th {
+    background: transparent;
+    border-bottom: 2px solid var(--line-2);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: none;
+    color: var(--fg-2);
+  }
+  th[data-ordenavel]:hover { color: var(--fg); background: var(--hover); }
+  tbody tr { transition: background-color var(--t-fast) var(--ease); }
+  tbody tr:hover { background: var(--surface-2); }
+  td.titulo { color: var(--fg); min-width: 220px; }
+  td.fraco { color: var(--fg-2); }
+  td.vazio { color: var(--fg-3); padding: 40px 12px; }
+  td .botao { min-height: 28px; padding: 0 10px; font-size: 13px; }
+  td form.em-linha .botao { margin-left: 2px; }
+  .relacoes { color: var(--fg-3); }
+
+  /* Etiquetas de status: fundo suave na cor do status e texto em caixa alta */
+  .status {
+    --c: var(--s-500);
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: color-mix(in srgb, var(--c) 16%, var(--surface));
+    color: color-mix(in srgb, var(--c) 72%, var(--fg));
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .status.andamento { --c: var(--p-500); }
+  .status.pausada { --c: var(--wa-600); }
+  .status.concluida { --c: var(--ok-700); }
+  .status.atrasada { --c: var(--er-500); }
+
+  /* Cor da triagem: uma bolinha, com um contorno leve para cores claras não sumirem */
+  .triagem-cor {
+    width: 12px;
+    height: 12px;
+    border: 0;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba(9, 30, 66, .18);
+    vertical-align: -1px;
+  }
+
+  /* Foto de perfil: redonda, nas cores da marca */
+  .avatar {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--avatar-traco);
+    color: var(--avatar-papel);
+    vertical-align: middle;
+  }
+  .avatar::before { border-radius: 50%; }
+  .avatar-grande { width: 160px; height: 160px; box-shadow: var(--shadow-3); }
+
+  /* ------------------------------------------------------------ filtros das listas */
+  .barra.filtros { gap: 12px; margin-bottom: 16px; }
+  .barra.filtros select,
+  .barra.filtros input[type="search"],
+  .ordenar-movel select {
+    min-height: 36px;
+    padding: 0 10px;
+    border: 2px solid transparent;
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    color: var(--fg);
+    font: 400 14px var(--font);
+    transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .barra.filtros select:hover,
+  .barra.filtros input[type="search"]:hover { background: var(--active); }
+  .barra.filtros select:focus,
+  .barra.filtros input[type="search"]:focus { outline: none; background: var(--surface); border-color: var(--accent); }
+  .barra.filtros input[type="search"]::placeholder { color: var(--fg-3); }
+
+  /* Valores da coluna: controle segmentado */
+  .filtro-abas {
+    align-self: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--r-sm);
+    background: var(--hover);
+  }
+  .filtro-abas button {
+    min-height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: var(--fg);
+    font: 500 12px var(--font);
+    text-transform: none;
+    transition: background-color var(--t-fast) var(--ease);
+  }
+  .filtro-abas button:hover { background: var(--hover); color: var(--fg); }
+  .filtro-abas button[aria-pressed="true"] { background: var(--btn); color: #ffffff; font-weight: 500; }
+
+  /* ------------------------------------------------------------ janelas (modais) */
+  dialog {
+    border: 0;
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--fg);
+    box-shadow: var(--shadow-3), 0 0 0 1px var(--line);
+  }
+  dialog[open] { animation: db-surge var(--t-slow) var(--ease); }
+  dialog::backdrop { background: rgba(14, 27, 37, .42); animation: db-aparece var(--t-mid) var(--ease); }
+  dialog h2 {
+    padding: 22px 56px 6px 24px;
+    background: transparent;
+    color: var(--fg);
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-transform: none;
+  }
+  .modal-x {
+    top: 14px;
+    right: 14px;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--r-sm);
+    color: var(--fg-2);
+    font: 400 22px/1 var(--font);
+    transition: background-color var(--t-fast) var(--ease);
+  }
+  .modal-x:hover, .modal-x:focus-visible { background: var(--surface-2); color: var(--fg); }
+  .modal-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+
+  .campos { gap: 16px; padding: 16px 24px; }
+  .campos label,
+  .chat-envio label {
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: none;
+    color: var(--fg-2);
+  }
+  .campos input:not([type="checkbox"], [type="radio"], [type="color"], [type="date"]),
+  .campos select,
+  .chat-envio select,
+  .chat-envio textarea,
+  .campo-solto {
+    min-height: 40px;
+    padding: 0 12px;
+    border: 2px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    color: var(--fg);
+    font: 400 14px var(--font);
+    color-scheme: inherit;
+    transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .chat-envio textarea { padding: 9px 12px; line-height: 1.5; }
+  .campos input:not([type="checkbox"], [type="radio"], [type="color"], [type="date"]):hover,
+  .campos select:hover,
+  .chat-envio textarea:hover,
+  .campo-solto:hover { background: var(--active); }
+  .campos input:focus,
+  .campos select:focus,
+  .chat-envio select:focus,
+  .chat-envio textarea:focus,
+  .campo-solto:focus { outline: none; background: var(--surface); border-color: var(--accent); }
+  .campos input:disabled,
+  .chat-envio textarea:disabled { background: transparent; color: var(--fg-3); border-color: var(--line); border-style: dashed; }
+  .campos input::placeholder, .chat-envio textarea::placeholder, .campo-solto::placeholder { color: var(--fg-3); }
+  .campos input[type="color"] { border: 2px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
+  .campos label.em-linha-campo { font-size: 14px; font-weight: 400; color: var(--fg); }
+  .campo-data .botao { width: 40px; min-height: 40px; padding: 0; }
+
+  .campos fieldset.opcoes {
+    padding: 10px 12px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-sm);
+    font-size: 14px;
+  }
+  .campos fieldset.opcoes legend { font-size: 12px; font-weight: 500; text-transform: none; color: var(--fg-2); }
+
+  .modal-acoes {
+    gap: 8px;
+    padding: 16px 24px 20px;
+    border-top: 0;
+    background: transparent;
+  }
+  .erros {
+    margin: 8px 24px 0;
+    padding: 10px 16px 10px 32px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: var(--er-soft);
+    color: var(--er);
+    font-weight: 500;
+  }
+  main > .erros { margin: 0 0 16px; }
+  .chat-erro { color: var(--er); font-weight: 500; }
+  dialog.confirmacao p { padding: 8px 24px 4px; color: var(--fg-2); }
+
+  /* Abas Conversa e Informações: sublinhadas */
+  .modal-abas {
+    justify-content: flex-start;
+    gap: 4px;
+    margin: 8px 24px 0;
+    background: transparent;
+    border-bottom: 1px solid var(--line-2);
+  }
+  .modal-abas button {
+    position: relative;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--r-sm) var(--r-sm) 0 0;
+    color: var(--fg-2);
+    font-weight: 500;
+  }
+  .modal-abas button:hover { background: var(--hover); color: var(--fg); }
+  .modal-abas button[aria-selected="true"] { background: transparent; color: var(--fg); font-weight: 500; }
+  .modal-abas button[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--accent);
+  }
+
+  /* Tarefas relacionadas: etiquetas */
+  .relacionadas-lista li { border: 0; border-radius: var(--r-sm); background: var(--hover); }
+  .relacionadas-lista button { background: transparent; color: var(--fg); font: 400 13px var(--font); padding: 3px 8px; }
+  .relacionada-tirar:hover { background: var(--er-soft); color: var(--er); }
+
+  /* ------------------------------------------------------------ conversa da tarefa */
+  .chat h3,
+  .previa h3 {
+    padding: 10px 24px;
+    background: transparent;
+    border-bottom: 1px solid var(--line);
+    color: var(--fg-2);
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: none;
+  }
+  .mensagens { gap: 10px; padding: 16px 24px; }
+  .mensagem {
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 2px var(--r-md) var(--r-md) var(--r-md);
+    background: var(--surface-2);
+    line-height: 1.5;
+  }
+  .mensagem.minha {
+    border-radius: var(--r-md) 2px var(--r-md) var(--r-md);
+    background: var(--accent-soft);
+    color: var(--fg);
+  }
+  .mensagem .meta {
+    margin-bottom: 2px;
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: none;
+    color: var(--fg-2);
+    opacity: 1;
+  }
+  .mensagem .meta .avatar { width: 20px; height: 20px; vertical-align: -5px; margin-right: 2px; }
+  .mensagens[data-chat="lista"] .mensagem .meta .avatar { width: 28px; height: 28px; margin: 0; color: var(--avatar-papel); }
+  .mensagens[data-chat="lista"] .mensagem:hover { background: var(--hover); }
+  .evento { font-size: 12px; color: var(--fg-3); }
+  .mencao { color: var(--accent-fg); font-weight: 500; text-decoration-color: color-mix(in srgb, var(--accent-fg) 45%, transparent); text-underline-offset: 2px; }
+  .chat-envio { gap: 10px; padding: 12px 24px 16px; border-top: 1px solid var(--line); background: var(--surface); }
+
+  .anexo-imagem { border: 1px solid var(--line-2); border-radius: var(--r-sm); }
+  .anexo-arquivo { border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--surface); color: var(--fg); padding: 6px 10px; }
+  .anexo-pendente { border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--surface); }
+  .anexo-pendente img { border: 0; }
+  .anexo-pendente .botao { min-height: 24px; padding: 0 8px; }
+
+  /* ------------------------------------------------------------ aviso (toast) */
+  .aviso {
+    padding: 12px 16px;
+    border: 0;
+    border-radius: var(--r-md);
+    background: var(--p-800);
+    color: #ffffff;
+    box-shadow: var(--shadow-3);
+  }
+
+  /* ------------------------------------------------------------ Configurações */
+  .paleta {
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: var(--r-sm);
+    transition: box-shadow var(--t-fast) var(--ease);
+  }
+  .paleta:not([data-paleta]) { border-color: var(--line-2); background: var(--surface); }
+  .paleta:not([data-paleta]):hover { box-shadow: var(--shadow-2); }
+  .paleta:has(input:checked) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .paleta strong { font-size: 14px; font-weight: 600; text-transform: none; }
+  .paleta input { accent-color: var(--accent); }
+  /* As amostras das aparências mostram as cores delas, como no estilo clássico */
+  .paleta[data-paleta] .status { height: auto; padding: 1px 8px; border: 1px solid var(--borda); background: transparent; color: var(--texto); font-weight: 400; }
+  .paleta[data-paleta] .status.andamento { background: var(--texto); color: var(--fundo); }
+  .paleta[data-paleta] strong { font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; text-transform: uppercase; font-size: 13px; }
+  .paleta-acoes .botao { min-height: 28px; font-size: 12px; }
+
+  .convite {
+    padding: 12px 16px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: var(--accent-soft);
+    color: var(--fg);
+  }
+  .campo-solto { min-height: 36px; }
+  .contas-vigiadas { color: var(--fg-2); }
+
+  /* ------------------------------------------------------------ telas sem login: marca à esquerda, cartão à direita */
+  body:not(.com-menu) {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  body:not(.com-menu) > header {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 32px;
+    padding: 48px 32px;
+    background: var(--p-800);
+    color: #ffffff;
+  }
+  body:not(.com-menu) > header h1 { color: #ffffff; font-size: 18px; }
+  .marca-frase {
+    display: block;
+    margin: 0 0 25vh;
+    max-width: 14ch;
+    font-size: clamp(28px, 2vw + 12px, 40px);
+    font-weight: 500;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  body:not(.com-menu) > main { display: grid; place-items: center; padding: 48px 16px; }
+
+  .cartao {
+    width: min(440px, 100%);
+    margin: 0;
+    border: 0;
+  }
+  .cartao > h2 {
+    padding: 0 0 8px;
+    background: transparent;
+    color: var(--fg);
+    font-size: 24px;
+    font-weight: 500;
+    text-transform: none;
+  }
+  .cartao .campos { padding: 16px 0; }
+  .cartao .erros { margin: 8px 0 0; }
+  .cartao-texto { color: var(--fg-2); font-size: 14px; }
+  .cartao-nota { padding: 0 0 16px; color: var(--fg-3); }
+  .cartao .modal-acoes { padding: 8px 0 0; }
+  .cartao .botao { min-height: 40px; padding: 0 16px; }
+  .cartao .campos > .botao.cheio { width: 100%; }
+  .cartao-alternativa { padding: 16px 0; border-top: 1px solid var(--line); }
+
+  /* ------------------------------------------------------------ telefone */
+  @media (max-width: 720px) {
+    --margem: 16px;
+
+    body.com-menu > header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 12px 8px 16px;
+      background: var(--surface-2);
+    }
+    body.com-menu > header h1 { min-width: 0; font-size: 14px; }
+    .usuario { margin: 0; justify-content: flex-end; flex: none; }
+    .usuario > span:not(.avatar) { display: none; }
+    .usuario .botao { width: 44px; min-height: 44px; }
+
+    /* Menu e sub-abas: uma linha que rola, com a aba atual sublinhada */
+    nav {
+      gap: 0;
+      padding: 0 8px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line-2);
+    }
+    nav a {
+      position: relative;
+      gap: 8px;
+      min-height: 48px;
+      padding: 0 12px;
+      border-radius: 0;
+      color: var(--fg-2);
+    }
+    nav a .icone { width: 18px; height: 18px; }
+    nav a[aria-current="page"] { background: transparent; color: var(--fg); }
+    nav a[aria-current="page"]::after {
+      content: "";
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 0;
+      height: 2px;
+      border-radius: 2px 2px 0 0;
+      background: var(--accent);
+    }
+    nav.sub { margin: 0; padding: 0 8px; border-bottom: 1px solid var(--line-2); }
+    nav.sub a { min-height: 44px; padding: 0 12px; }
+
+    main { padding: 16px var(--margem) 48px; }
+
+    .botao { min-height: 44px; padding: 0 14px; }
+    .barra.filtros select,
+    .barra.filtros input[type="search"],
+    .ordenar-movel select { min-height: 44px; font-size: 16px; }
+    .campos input:not([type="checkbox"], [type="radio"], [type="color"], [type="date"]),
+    .campos select,
+    .chat-envio textarea,
+    .campo-solto { min-height: 44px; font-size: 16px; }
+    .filtro-abas { align-self: stretch; }
+    .filtro-abas button { min-height: 40px; }
+    .ordenar-movel { text-transform: none; font-size: 12px; font-weight: 500; }
+
+    /* Linhas da tabela viram cartões */
+    .rolagem { border: 0; background: transparent; }
+    td, td:first-child, td:last-child { padding: 4px 0; border: 0; white-space: normal; }
+    td.titulo, td.manchete { padding-bottom: 6px; }
+    td[data-rotulo="Ações"] { padding-top: 10px; }
+    tbody tr:hover { background: var(--surface); }
+    tbody tr {
+      border: 0;
+      border-radius: var(--r-sm);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      padding: 10px 14px;
+    }
+    td::before { font-size: 12px; font-weight: 500; text-transform: none; color: var(--fg-3); }
+    td.titulo, td.manchete { font-size: 15px; font-weight: 500; }
+    td[data-rotulo="Ações"] { border-top: 1px solid var(--line); }
+
+    dialog h2 { padding: 16px 60px 6px 16px; }
+    .modal-x { top: 6px; right: 6px; }
+    .campos { padding: 16px; }
+    .modal-abas { margin: 4px 16px 0; }
+    .modal-acoes { padding: 12px 16px 16px; }
+    .erros { margin: 8px 16px 0; }
+    .mensagens { padding: 12px 16px; }
+    .chat h3, .previa h3 { padding: 8px 16px; }
+    .chat-envio { padding: 8px 16px 12px; }
+
+    /* Sem login: a marca vira uma faixa no alto */
+    body:not(.com-menu) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    body:not(.com-menu) > header { gap: 12px; padding: 20px 16px; }
+    .marca-frase { margin: 0; max-width: none; font-size: 20px; }
+    body:not(.com-menu) > main { place-items: start center; padding: 24px 16px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    dialog[open], dialog::backdrop { animation: none; }
+    .botao:active { transform: none; }
+  }
+}
+
+@keyframes db-surge { from { opacity: 0; transform: scale(.96); } }
+@keyframes db-aparece { from { opacity: 0; } }

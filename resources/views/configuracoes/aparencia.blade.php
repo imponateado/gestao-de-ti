@@ -6,7 +6,7 @@
 
 @section('conteudo')
   <div class="barra">
-    <h2>Aparências fixas</h2>
+    <h2>Aparência</h2>
   </div>
 
   {{-- Os erros do modal de aparência aparecem dentro dele; aqui ficam só os do formulário principal. --}}
@@ -33,6 +33,39 @@
   <form method="post" action="{{ route('configuracoes.aparencia.update') }}">
     @csrf
     @method('PUT')
+
+    <div class="barra secao primeira">
+      <h2>Estilo</h2>
+    </div>
+
+    <div class="paletas">
+      {{-- Cada cartão traz uma miniatura do estilo, com cores fixas (não dependem do estilo em uso). --}}
+      @foreach ($estilos as $chave => $nome)
+        <label class="paleta">
+          <input type="radio" name="estilo" value="{{ $chave }}" @checked($estilo === $chave)>
+          <strong>{{ $nome }}@if ($chave === \App\Models\Pessoa::estiloPadrao()) <span class="paleta-fraco">(padrão do sistema)</span>@endif</strong>
+          @if ($chave === 'devboard')
+            <span class="amostra-estilo amostra-devboard" aria-hidden="true">
+              <span class="ae-menu"><i></i><i class="ae-ativo"></i><i></i><i></i></span>
+              <span class="ae-corpo"><b>Tarefas</b><span class="ae-linha"><span class="ae-botao">+ Nova tarefa</span><span class="ae-status">Em andamento</span></span></span>
+            </span>
+            <span class="paleta-fraco">Menu lateral, fonte Roboto e azul do Design System do DevBoard</span>
+          @else
+            <span class="amostra-estilo amostra-classico" aria-hidden="true">
+              <span class="ae-topo">GSTI</span>
+              <span class="ae-abas"><i class="ae-ativo">Tarefas</i><i>E-mails</i></span>
+              <span class="ae-corpo"><b>Tarefas</b><span class="ae-linha"><span class="ae-botao">+ Nova tarefa</span><span class="ae-status">Aberta</span></span></span>
+            </span>
+            <span class="paleta-fraco">Abas no alto, letra monoespaçada e as cores da aparência escolhida</span>
+          @endif
+        </label>
+      @endforeach
+    </div>
+
+    <div class="barra secao">
+      <h2>Aparências fixas</h2>
+    </div>
+    <p class="rodape aparencia-nota">No estilo DevBoard, as cores são as do DevBoard: a aparência escolhida só decide entre claro (as "no branco" e as de fundo claro) e escuro (as "no preto" e as de fundo escuro). A automática segue o sistema.</p>
 
     <div class="paletas">
       {{-- Cada cartão usa as cores da própria paleta (o data-paleta redefine as variáveis ali dentro). --}}
