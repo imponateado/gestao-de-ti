@@ -24,10 +24,7 @@ return [
     ],
     'file' => 'O campo :attribute deve ser um arquivo.',
     'uploaded' => 'O envio do arquivo falhou. Ele pode ser grande demais.',
-    'extensions' => 'O arquivo deve ter a extensão :values.',
     'array' => 'O campo :attribute está em formato inválido.',
-    'list' => 'O campo :attribute está em formato inválido.',
-    'date' => 'O campo :attribute deve ser uma data válida.',
 
     'attributes' => [
         'titulo' => 'título',
@@ -58,8 +55,8 @@ return [
         'papel' => 'papel',
         'texto' => 'mensagem',
         'autor_id' => 'autor',
-        'arquivo' => 'arquivo',
         'admin' => 'administrador',
+        'pasta' => 'pasta',
         'paleta' => 'paleta',
     ],
 ];

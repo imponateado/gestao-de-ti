@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Services\Email;
+
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+/**
+ * Caixa do Gmail pela API REST. As novidades vêm do histórico da caixa (users.history), que
+ * cobre a caixa inteira de uma vez: e-mails que chegaram, que a pessoa enviou e que ganharam
+ * o marcador escolhido depois de chegar.
+ */
+class Gmail implements CaixaDeEmail
+{
+    private const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
+
+    /** Mensagens com estes marcadores nunca viram tarefa. */
+    private const IGNORADOS = ['DRAFT', 'SPAM', 'TRASH'];
+
+    /** Teto da primeira leitura, para uma pasta cheia não travar a busca. */
+    private const LIMITE_NA_PRIMEIRA_BUSCA = 200;
+
+    public function pastas(string $token): array
+    {
+        return collect($this->api($token)->get(self::API.'/labels')->throw()->json('labels') ?? [])
+            ->filter(fn (array $marcador) => ($marcador['type'] ?? null) === 'user')
+            ->sortBy(fn (array $marcador) => Str::lower(Str::ascii($marcador['name'])))
+            ->mapWithKeys(fn (array $marcador) => [$marcador['id'] => $marcador['name']])
+            ->all();
+    }
+
+    public function novidades(string $token, string $pasta, ?string $cursor): array
+    {
+        if ($cursor !== null) {
+            $resultado = $this->historico($token, $pasta, $cursor);
+            if ($resultado !== null) {
+                return $resultado;
+            }
+        }
+
+        return $this->primeiraBusca($token, $pasta);
+    }
+
+    public function bruto(string $token, string $id): ?string
+    {
+        $resposta = $this->api($token)->get(self::API.'/messages/'.rawurlencode($id), ['format' => 'raw']);
+        if ($resposta->notFound()) {
+            return null;
+        }
+
+        return base64_decode(strtr((string) $resposta->throw()->json('raw'), '-_', '+/'));
+    }
+
+    /** @return array{cursor: string, mensagens: list<array{id: string, thread_id: ?string, na_pasta: bool}>} */
+    private function primeiraBusca(string $token, string $pasta): array
+    {
+        // O ponto de partida é pego antes de listar, para não perder o que chegar no meio.
+        $cursor = (string) $this->api($token)->get(self::API.'/profile')->throw()->json('historyId');
+
+        $mensagens = [];
+        $pagina = null;
+        do {
+            $resposta = $this->api($token)->get(self::API.'/messages', array_filter([
+                'labelIds' => $pasta,
+                'q' => 'newer_than:'.self::DIAS_NA_PRIMEIRA_BUSCA.'d',
+                'maxResults' => 100,
+                'pageToken' => $pagina,
+            ]))->throw();
+
+            foreach ($resposta->json('messages') ?? [] as $mensagem) {
+                $mensagens[] = ['id' => $mensagem['id'], 'thread_id' => $mensagem['threadId'] ?? null, 'na_pasta' => true];
+            }
+            $pagina = $resposta->json('nextPageToken');
+        } while ($pagina && count($mensagens) < self::LIMITE_NA_PRIMEIRA_BUSCA);
+
+        return ['cursor' => $cursor, 'mensagens' => $mensagens];
+    }
+
+    /**
+     * Devolve null quando o Gmail não tem mais o histórico desde o cursor (ele guarda cerca de
+     * uma semana): aí a busca recomeça como se fosse a primeira.
+     *
+     * @return array{cursor: string, mensagens: list<array{id: string, thread_id: ?string, na_pasta: bool}>}|null
+     */
+    private function historico(string $token, string $pasta, string $cursor): ?array
+    {
+        $mensagens = [];
+        $pagina = null;
+        $novoCursor = $cursor;
+
+        $anotar = function (array $mensagem) use (&$mensagens, $pasta) {
+            $marcadores = $mensagem['labelIds'] ?? [];
+            if (array_intersect($marcadores, self::IGNORADOS) !== []) {
+                return;
+            }
+            $id = $mensagem['id'];
+            $mensagens[$id] = [
+                'id' => $id,
+                'thread_id' => $mensagem['threadId'] ?? null,
+                'na_pasta' => ($mensagens[$id]['na_pasta'] ?? false) || in_array($pasta, $marcadores, true),
+            ];
+        };
+
+        do {
+            $resposta = $this->api($token)->get(self::API.'/history', array_filter([
+                'startHistoryId' => $cursor,
+                'maxResults' => 500,
+                'pageToken' => $pagina,
+            ]));
+            if ($resposta->notFound()) {
+                return null;
+            }
+            $resposta->throw();
+
+            foreach ($resposta->json('history') ?? [] as $registro) {
+                foreach ($registro['messagesAdded'] ?? [] as $item) {
+                    $anotar($item['message']);
+                }
+                // Marcador posto depois: é o jeito mais comum de mandar um e-mail antigo para a pasta.
+                foreach ($registro['labelsAdded'] ?? [] as $item) {
+                    if (in_array($pasta, $item['labelIds'] ?? [], true)) {
+                        $anotar($item['message']);
+                    }
+                }
+            }
+
+            $novoCursor = (string) ($resposta->json('historyId') ?? $novoCursor);
+            $pagina = $resposta->json('nextPageToken');
+        } while ($pagina);
+
+        return ['cursor' => $novoCursor, 'mensagens' => array_values($mensagens)];
+    }
+
+    private function api(string $token): PendingRequest
+    {
+        return Http::withToken($token)->acceptJson()->timeout(30);
+    }
+}

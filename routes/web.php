@@ -6,7 +6,7 @@ use App\Http\Controllers\AparenciaDosUsuariosController;
 use App\Http\Controllers\AutenticacaoController;
 use App\Http\Controllers\ConexaoController;
 use App\Http\Controllers\ConviteController;
-use App\Http\Controllers\ImportacaoController;
+use App\Http\Controllers\EmailRecebidoController;
 use App\Http\Controllers\MensagemController;
 use App\Http\Controllers\PapelController;
 use App\Http\Controllers\PedidoDeAcessoController;
@@ -44,10 +44,17 @@ Route::middleware('auth')->group(function () {
         ->only(['index', 'store', 'update', 'destroy'])
         ->parameters(['tarefas' => 'tarefa']);
 
-    Route::post('tarefas/importar', [ImportacaoController::class, 'store'])->name('tarefas.importar');
     Route::get('tarefas/{tarefa}/mensagens', [MensagemController::class, 'index'])->name('tarefas.mensagens.index');
     Route::post('tarefas/{tarefa}/mensagens', [MensagemController::class, 'store'])->name('tarefas.mensagens.store');
     Route::get('anexos/{anexo}', [AnexoController::class, 'show'])->name('anexos.show');
+
+    // E-mails trazidos das contas conectadas, esperando revisão. Cada pessoa vê e revisa só os das
+    // próprias contas (o controller confere): aprovar cria a tarefa, reprovar deixa a conversa de fora.
+    Route::get('emails', [EmailRecebidoController::class, 'index'])->name('emails.index');
+    Route::post('emails/buscar', [EmailRecebidoController::class, 'buscar'])->middleware('throttle:6,1')->name('emails.buscar');
+    Route::put('emails/{email}', [EmailRecebidoController::class, 'update'])->name('emails.update');
+    Route::post('emails/{email}/reprovar', [EmailRecebidoController::class, 'reprovar'])->name('emails.reprovar');
+    Route::post('emails/{email}/restaurar', [EmailRecebidoController::class, 'restaurar'])->name('emails.restaurar');
 
     // Ver pessoas e solicitar adição: todos. O controller rebaixa a criação direta de quem não é administrador.
     Route::get('pessoas', [PessoaController::class, 'index'])->name('pessoas.index');
@@ -82,6 +89,8 @@ Route::middleware('auth')->group(function () {
             Route::get('{provedor}/conectar', [ConexaoController::class, 'conectar'])->name('conectar');
             Route::get('{provedor}/retorno', [ConexaoController::class, 'retorno'])->name('retorno');
             Route::delete('{provedor}', [ConexaoController::class, 'destroy'])->name('destroy');
+            Route::get('{provedor}/pasta', [ConexaoController::class, 'pasta'])->name('pasta');
+            Route::put('{provedor}/pasta', [ConexaoController::class, 'salvarPasta'])->name('pasta.update');
         });
     });
 

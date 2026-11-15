@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Conexao;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
@@ -84,7 +85,8 @@ class ConexaoController extends Controller
             'token_de_renovacao' => $conta->refreshToken ?? $anterior?->token_de_renovacao,
             'expira_em' => isset($conta->expiresIn) ? now()->addSeconds((int) $conta->expiresIn) : null,
             'escopos' => $conta->approvedScopes ?? null,
-        ]);
+            // Outra conta do mesmo provedor: a pasta e o ponto de leitura da anterior não valem nela.
+        ] + ($anterior && $anterior->id_externo !== $idExterno ? ['pasta' => null, 'pasta_nome' => null, 'cursor' => null] : []));
 
         $conexao = $pessoa->conexoes()->where('provedor', $provedor)->first();
 
@@ -98,6 +100,71 @@ class ConexaoController extends Controller
         $request->user()->conexoes()->where('provedor', $provedor)->delete();
 
         return $this->voltar('Conta '.Conexao::PROVEDORES[$provedor].' desconectada.');
+    }
+
+    /** Escolher a pasta (marcador, no Gmail) de onde os e-mails vão para a aba E-mails. */
+    public function pasta(Request $request, string $provedor): View|RedirectResponse
+    {
+        $conexao = $request->user()->conexoes()->where('provedor', $provedor)->first();
+        $pastas = $conexao ? $this->pastasDa($conexao) : null;
+        if (! is_array($pastas)) {
+            return $this->voltar($pastas ?? 'Conecte a conta '.Conexao::PROVEDORES[$provedor].' primeiro.');
+        }
+
+        return view('configuracoes.pasta', [
+            'provedor' => $provedor,
+            'nome' => Conexao::PROVEDORES[$provedor],
+            'conexao' => $conexao,
+            'pastas' => $pastas,
+        ]);
+    }
+
+    public function salvarPasta(Request $request, string $provedor): RedirectResponse
+    {
+        $conexao = $request->user()->conexoes()->where('provedor', $provedor)->first();
+        $pastas = $conexao ? $this->pastasDa($conexao) : null;
+        if (! is_array($pastas)) {
+            return $this->voltar($pastas ?? 'Conecte a conta '.Conexao::PROVEDORES[$provedor].' primeiro.');
+        }
+
+        $pasta = $request->validate([
+            'pasta' => ['nullable', 'string', Rule::in(array_map('strval', array_keys($pastas)))],
+        ])['pasta'] ?? null;
+
+        // Pasta nova: a próxima busca começa do zero e traz os últimos dias dela.
+        if ($pasta !== $conexao->pasta) {
+            $conexao->update(['pasta' => $pasta, 'pasta_nome' => $pasta ? $pastas[$pasta] : null, 'cursor' => null, 'erro_de_busca' => null]);
+        }
+
+        return $this->voltar($pasta
+            ? "Os e-mails de «{$pastas[$pasta]}» vão aparecer na aba E-mails."
+            : 'Busca de e-mails desligada para a conta '.Conexao::PROVEDORES[$provedor].'.');
+    }
+
+    /**
+     * As pastas da conta, ou o motivo de não dar para listar.
+     *
+     * @return array<string, string>|string
+     */
+    private function pastasDa(Conexao $conexao): array|string
+    {
+        $nome = Conexao::PROVEDORES[$conexao->provedor];
+        if (! $conexao->podeUsarEmail()) {
+            return "A conta {$nome} está conectada sem a permissão de e-mail. Conecte de novo e aceite as permissões pedidas.";
+        }
+
+        $token = $conexao->tokenDeAcesso();
+        if ($token === null) {
+            return "O acesso à conta {$nome} venceu. Conecte a conta de novo.";
+        }
+
+        try {
+            return $conexao->caixa()->pastas($token);
+        } catch (Throwable $erro) {
+            report($erro);
+
+            return "Não foi possível listar as pastas da conta {$nome}. Tente de novo em instantes.";
+        }
     }
 
     private function driver(string $provedor)

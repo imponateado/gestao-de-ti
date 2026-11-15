@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use App\Services\Email\CaixaDeEmail;
+use App\Services\Email\Gmail;
+use App\Services\Email\Outlook;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Laravel\Socialite\Facades\Socialite;
 use Throwable;
 
@@ -13,8 +17,8 @@ use Throwable;
  * Conta de e-mail que uma pessoa conectou em Configurações → Conexões, autorizando o sistema
  * a receber e enviar e-mails em nome dela. Não é forma de login: quem entra é sempre a passkey.
  */
-#[Fillable(['provedor', 'id_externo', 'nome', 'email', 'token', 'token_de_renovacao', 'expira_em', 'escopos'])]
-#[Hidden(['token', 'token_de_renovacao'])]
+#[Fillable(['provedor', 'id_externo', 'nome', 'email', 'token', 'token_de_renovacao', 'expira_em', 'escopos', 'pasta', 'pasta_nome', 'cursor', 'buscado_em', 'erro_de_busca'])]
+#[Hidden(['token', 'token_de_renovacao', 'cursor'])]
 class Conexao extends Model
 {
     /**
@@ -52,6 +56,7 @@ class Conexao extends Model
             'token_de_renovacao' => 'encrypted',
             'expira_em' => 'datetime',
             'escopos' => 'array',
+            'buscado_em' => 'datetime',
         ];
     }
 
@@ -59,6 +64,27 @@ class Conexao extends Model
     public function pessoa(): BelongsTo
     {
         return $this->belongsTo(Pessoa::class);
+    }
+
+    /** @return HasMany<EmailRecebido, $this> */
+    public function emailsRecebidos(): HasMany
+    {
+        return $this->hasMany(EmailRecebido::class);
+    }
+
+    /** O cliente da API de e-mail do provedor desta conexão. */
+    public function caixa(): CaixaDeEmail
+    {
+        return app(match ($this->provedor) {
+            'google' => Gmail::class,
+            'microsoft' => Outlook::class,
+        });
+    }
+
+    /** Só busca e-mails a conexão com permissão de leitura e com uma pasta escolhida. */
+    public function buscaEmails(): bool
+    {
+        return $this->podeUsarEmail() && filled($this->pasta);
     }
 
     /** O provedor só aparece como conectável quando as credenciais do aplicativo estão no .env. */
