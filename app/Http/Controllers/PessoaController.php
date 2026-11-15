@@ -9,6 +9,7 @@ use App\Models\Time;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -101,11 +102,24 @@ class PessoaController extends Controller
             return redirect()->route('pessoas.index')->with('aviso', 'Você não pode excluir a si mesmo.');
         }
 
-        $eraSolicitacao = $pessoa->situacao === Pessoa::PENDENTE;
-        $pessoa->delete();
+        // Solicitação recusada é apagada de verdade: nunca foi alguém do sistema, e assim pode
+        // voltar a ser sugerida (por um e-mail, por exemplo).
+        if ($pessoa->situacao === Pessoa::PENDENTE) {
+            $pessoa->forceDelete();
 
-        return redirect()->route('pessoas.index')
-            ->with('aviso', $eraSolicitacao ? 'Solicitação recusada.' : 'Pessoa excluída.');
+            return redirect()->route('pessoas.index')->with('aviso', 'Solicitação recusada.');
+        }
+
+        // Pessoa do sistema: exclusão lógica (o nome continua nas mensagens dela), mas as credenciais
+        // são destruídas de verdade, para ninguém mais entrar nem ler e-mails em nome dela.
+        DB::transaction(function () use ($pessoa) {
+            $pessoa->passkeys()->delete();
+            $pessoa->conexoes()->delete();
+            $pessoa->forceFill(['convite_hash' => null, 'convite_expira_em' => null, 'remember_token' => null])->save();
+            $pessoa->delete();
+        });
+
+        return redirect()->route('pessoas.index')->with('aviso', 'Pessoa excluída.');
     }
 
     /** @return array<string, mixed> */
@@ -113,12 +127,12 @@ class PessoaController extends Controller
     {
         $dados = $request->validate([
             'nome' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('pessoas', 'email')->ignore($pessoa)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('pessoas', 'email')->withoutTrashed()->ignore($pessoa)],
             'times' => ['nullable', 'array'],
-            'times.*' => ['integer', 'distinct', Rule::exists('times', 'id')],
+            'times.*' => ['integer', 'distinct', Rule::exists('times', 'id')->withoutTrashed()],
             'projetos' => ['nullable', 'array'],
-            'projetos.*' => ['integer', 'distinct', Rule::exists('projetos', 'id')],
-            'papel' => ['required', 'string', Rule::exists('papeis', 'nome')],
+            'projetos.*' => ['integer', 'distinct', Rule::exists('projetos', 'id')->withoutTrashed()],
+            'papel' => ['required', 'string', Rule::exists('papeis', 'nome')->withoutTrashed()],
             'admin' => ['nullable', 'boolean'],
         ]);
 

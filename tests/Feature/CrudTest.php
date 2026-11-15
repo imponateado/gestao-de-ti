@@ -140,13 +140,16 @@ class CrudTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['texto']);
 
-        // Excluir o autor mantém a mensagem; excluir a tarefa leva a conversa junto.
+        // Excluir o autor (exclusão lógica) mantém a mensagem assinada por ele.
         $this->actingAs($this->admin)->delete("/pessoas/{$autor->id}")->assertRedirect('/pessoas');
         $this->getJson("/tarefas/{$tarefa->id}/mensagens")
-            ->assertJsonCount(1)->assertJsonPath('0.autor', null)->assertJsonPath('0.texto', 'Olá');
+            ->assertJsonCount(1)->assertJsonPath('0.autor', 'Fulano')->assertJsonPath('0.texto', 'Olá');
 
+        // Excluir a tarefa guarda a conversa e registra a exclusão nela; a tarefa some da lista.
         $this->delete("/tarefas/{$tarefa->id}");
-        $this->assertSame(0, Mensagem::count());
+        $this->assertSame(['Olá', 'Tarefa excluída.'], Mensagem::where('tarefa_id', $tarefa->id)->orderBy('id')->pluck('texto')->all());
+        $this->get('/tarefas')->assertDontSee('Tarefa '.$tarefa->titulo);
+        $this->getJson("/tarefas/{$tarefa->id}/mensagens")->assertNotFound();
     }
 
     public function test_cria_edita_e_exclui_pessoa(): void
@@ -164,7 +167,8 @@ class CrudTest extends TestCase
         $this->assertTrue($pessoa->admin);
 
         $this->delete("/pessoas/{$pessoa->id}")->assertRedirect('/pessoas');
-        $this->assertNull($pessoa->fresh());
+        $this->assertSoftDeleted($pessoa);
+        $this->assertNull(Pessoa::find($pessoa->id));
     }
 
     public function test_email_de_pessoa_nao_pode_repetir(): void
@@ -184,7 +188,8 @@ class CrudTest extends TestCase
 
         $this->delete("/pessoas/{$pessoa->id}")->assertRedirect('/pessoas');
 
-        $this->assertNull($tarefa->refresh()->responsavel_id);
+        // A tarefa guarda quem era, mas a pessoa excluída não aparece mais como responsável.
+        $this->assertNull($tarefa->refresh()->responsavel);
         $this->get('/tarefas')->assertOk()->assertSee('Órfã');
     }
 
@@ -258,7 +263,7 @@ class CrudTest extends TestCase
 
         $ana->delete();
         $this->delete("/papeis/{$papel->id}")->assertRedirect('/papeis');
-        $this->assertNull($papel->fresh());
+        $this->assertSoftDeleted($papel);
     }
 
     public function test_times_sao_um_crud_e_uma_pessoa_pode_estar_em_varios(): void
@@ -290,7 +295,7 @@ class CrudTest extends TestCase
         $this->put("/times/{$infra->id}", ['nome' => 'Infraestrutura'])->assertRedirect('/times');
         $this->assertSame(['Infraestrutura'], $ana->refresh()->times->pluck('nome')->all());
         $this->delete("/times/{$infra->id}")->assertRedirect('/times');
-        $this->assertNull($infra->fresh());
+        $this->assertSoftDeleted($infra);
         $this->assertCount(0, $ana->refresh()->times);
 
         // Quem não é administrador vê a lista, mas não mexe nela.
@@ -330,7 +335,7 @@ class CrudTest extends TestCase
         $this->put("/projetos/{$migracao->id}", ['nome' => 'Migração de dados'])->assertRedirect('/projetos');
         $this->assertSame(['Migração de dados'], $ana->refresh()->projetos->pluck('nome')->all());
         $this->delete("/projetos/{$migracao->id}")->assertRedirect('/projetos');
-        $this->assertNull($migracao->fresh());
+        $this->assertSoftDeleted($migracao);
         $this->assertCount(0, $ana->refresh()->projetos);
 
         // Quem não é administrador vê a lista, mas não mexe nela.
@@ -410,10 +415,11 @@ class CrudTest extends TestCase
         $this->assertStringStartsWith('attachment', $baixado->headers->get('Content-Disposition'));
         $this->assertSame('application/octet-stream', $baixado->headers->get('Content-Type'));
 
-        // Excluir a tarefa leva os arquivos junto.
+        // Excluir a tarefa (exclusão lógica) guarda os arquivos e os registros deles.
         $this->delete("/tarefas/{$tarefa->id}");
-        Storage::disk(Anexo::DISCO)->assertMissing([$imagem->caminho, $pagina->caminho]);
-        $this->assertSame(0, Anexo::count());
+        $this->assertSoftDeleted($tarefa);
+        Storage::disk(Anexo::DISCO)->assertExists([$imagem->caminho, $pagina->caminho]);
+        $this->assertSame(2, Anexo::count());
 
         auth()->logout();
         $this->get("/anexos/{$imagem->id}")->assertRedirect('/entrar');
@@ -479,7 +485,7 @@ class CrudTest extends TestCase
         $this->actingAs($admin);
         $this->put("/configuracoes/aparencias/{$papel->id}", ['nome' => 'Papel', 'cor_fundo' => '#fff8e7', 'cor_texto' => '#000000'])->assertSessionHasNoErrors();
         $this->delete("/configuracoes/aparencias/{$papel->id}")->assertRedirect('/configuracoes/aparencia');
-        $this->assertSame([null, null], [$comum->fresh()->paleta, $comum->fresh()->aparencia_id]);
+        $this->assertSame([null, null], [$comum->fresh()->paleta, $comum->fresh()->aparencia]);
         $this->assertSame(['Terra'], Aparencia::pluck('nome')->all());
     }
 
@@ -557,7 +563,7 @@ class CrudTest extends TestCase
 
         // Excluir a sprint não apaga as tarefas dela.
         $this->delete("/sprints/{$sprint->id}")->assertRedirect('/sprints');
-        $this->assertSame([null, null], Tarefa::orderBy('id')->pluck('sprint_id')->all());
+        $this->assertSame([null, null], Tarefa::orderBy('id')->with('sprint')->get()->pluck('sprint')->all());
 
         // Quem não é administrador vê a lista, mas não mexe nela.
         $this->entrarComo(['nome' => 'Comum', 'email' => 'comum@teste.com', 'admin' => false]);

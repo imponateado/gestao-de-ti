@@ -48,7 +48,7 @@ class SprintController extends Controller
         $this->datasParaOBanco($request, 'inicio', 'fim');
 
         return $request->validate([
-            'nome' => ['required', 'string', 'max:60', Rule::unique('sprints', 'nome')->ignore($sprint)],
+            'nome' => ['required', 'string', 'max:60', Rule::unique('sprints', 'nome')->withoutTrashed()->ignore($sprint)],
             'objetivo' => ['nullable', 'string', 'max:500'],
             'inicio' => ['required', 'date_format:Y-m-d'],
             'fim' => ['required', 'date_format:Y-m-d', 'after_or_equal:inicio'],

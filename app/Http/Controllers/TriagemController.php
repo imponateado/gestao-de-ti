@@ -50,7 +50,7 @@ class TriagemController extends Controller
         ]);
 
         return $request->validate([
-            'titulo' => ['required', 'string', 'max:60', Rule::unique('triagens', 'titulo')->ignore($triagem)],
+            'titulo' => ['required', 'string', 'max:60', Rule::unique('triagens', 'titulo')->withoutTrashed()->ignore($triagem)],
             'cor' => ['required', 'string', 'regex:/^#[0-9a-f]{6}$/'],
         ]);
     }

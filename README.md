@@ -24,6 +24,12 @@ Visual propositalmente quadrado e monocromático, sem framework de CSS e sem bui
 - **Aparências dos usuários**: qualquer pessoa adiciona uma aparência com nome e duas cores (fundo e texto), e todos podem usá-la. Só quem criou ou um administrador edita e exclui; ao excluir, quem a usava volta para a automática.
 - **E-mails**: o sistema lê a pasta (no Gmail, o marcador) que cada pessoa escolheu na conta conectada e traz os e-mails para a aba E-mails. Lá eles aparecem agrupados por conversa, já com as suas respostas que ficam nos Enviados, e cada conversa é aprovada (vira uma tarefa, com a conversa inteira em ordem e os anexos de cada e-mail presos à mensagem dele; um arquivo repetido no histórico das respostas entra uma vez só) ou reprovada. Quem participa de uma conversa aprovada (De, Para ou Cc) e ainda não está no sistema vira uma solicitação de adição na aba Pessoas; aprovada, as mensagens antigas dela nas tarefas passam a ser dela. Respostas de uma conversa que já virou tarefa entram direto na conversa dela, sem nova revisão; as de uma conversa reprovada ficam de fora. Cada e-mail é identificado pelo sha256 do Message-ID, então o mesmo e-mail nunca entra duas vezes, mesmo chegando pela caixa de duas pessoas.
 
+### Excluir não apaga
+
+Tarefas, pessoas, times, projetos, sprints, triagens, papéis e aparências têm exclusão lógica: excluir esconde o registro de todas as telas, mas ele continua no banco com a data e quem excluiu (`deleted_at` e `excluido_por_id`), junto com a conversa e os anexos de uma tarefa. O nome de algo excluído fica livre para um cadastro novo. Por enquanto não há tela de lixeira; restaurar é pelo banco (`restore()`).
+
+O que é apagado de verdade: passkeys, contas de e-mail conectadas e links de acesso (ao excluir uma pessoa, as dela também), e solicitações de adição recusadas, que assim podem voltar a ser sugeridas.
+
 ## Como rodar
 
 Requisitos: PHP 8.3+ com as extensões `pdo_sqlite`, `sqlite3`, `iconv` e `intl`, e Composer.

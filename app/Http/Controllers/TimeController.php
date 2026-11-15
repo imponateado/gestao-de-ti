@@ -47,7 +47,7 @@ class TimeController extends Controller
         $request->merge(['nome' => trim((string) $request->input('nome'))]);
 
         return $request->validate([
-            'nome' => ['required', 'string', 'max:60', Rule::unique('times', 'nome')->ignore($time)],
+            'nome' => ['required', 'string', 'max:60', Rule::unique('times', 'nome')->withoutTrashed()->ignore($time)],
         ]);
     }
 }

@@ -60,7 +60,7 @@
                 'relacionadas' => $relacionadas->pluck('id')->all(),
               ]) }}">Interagir</button>
               <form class="em-linha" method="post" action="{{ route('tarefas.destroy', $tarefa) }}"
-                    data-confirmar="Excluir a tarefa {{ str_pad($tarefa->id, 4, '0', STR_PAD_LEFT) }}? A conversa dela também é apagada." data-confirmar-acao="Excluir">
+                    data-confirmar="Excluir a tarefa {{ str_pad($tarefa->id, 4, '0', STR_PAD_LEFT) }}? Ela sai da lista; a conversa e os anexos ficam guardados." data-confirmar-acao="Excluir">
                 @csrf
                 @method('DELETE')
                 <button class="botao" type="submit">Excluir</button>

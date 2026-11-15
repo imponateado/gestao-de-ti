@@ -47,7 +47,7 @@ class ProjetoController extends Controller
         $request->merge(['nome' => trim((string) $request->input('nome'))]);
 
         return $request->validate([
-            'nome' => ['required', 'string', 'max:60', Rule::unique('projetos', 'nome')->ignore($projeto)],
+            'nome' => ['required', 'string', 'max:60', Rule::unique('projetos', 'nome')->withoutTrashed()->ignore($projeto)],
         ]);
     }
 }

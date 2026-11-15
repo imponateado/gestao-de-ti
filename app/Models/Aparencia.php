@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ExclusaoLogica;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -17,6 +18,8 @@ use Illuminate\Support\Str;
 #[Fillable(['nome', 'cor_fundo', 'cor_texto', 'pessoa_id'])]
 class Aparencia extends Model
 {
+    use ExclusaoLogica;
+
     protected $table = 'aparencias';
 
     /**

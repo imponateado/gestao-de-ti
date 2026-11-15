@@ -158,8 +158,8 @@ class RecebimentoDeEmails
     public function destinar(EmailRecebido $email): void
     {
         // Já está numa tarefa: chegou por outra caixa, ou veio citado dentro de um e-mail aprovado.
-        $tarefaId = Mensagem::where('impressao', $email->impressao)->value('tarefa_id')
-            ?? EmailRecebido::whereNotNull('tarefa_id')->where('referencias', 'like', '%'.$email->impressao.'%')->value('tarefa_id');
+        $tarefaId = Mensagem::where('impressao', $email->impressao)->whereHas('tarefa')->value('tarefa_id')
+            ?? EmailRecebido::whereHas('tarefa')->where('referencias', 'like', '%'.$email->impressao.'%')->value('tarefa_id');
         if ($tarefaId) {
             $email->fill(['situacao' => EmailRecebido::ADICIONADO, 'tarefa_id' => $tarefaId])->save();
 
@@ -193,7 +193,7 @@ class RecebimentoDeEmails
         if (! $mensagem['na_pasta']) {
             $daConversa = filled($mensagem['thread_id']) && $conexao->emailsRecebidos()
                 ->where('thread_id', $mensagem['thread_id'])
-                ->where(fn ($consulta) => $consulta->where('situacao', EmailRecebido::PENDENTE)->orWhereNotNull('tarefa_id'))
+                ->where(fn ($consulta) => $consulta->where('situacao', EmailRecebido::PENDENTE)->orWhereHas('tarefa'))
                 ->exists();
             if (! $daConversa) {
                 return false;
@@ -274,14 +274,14 @@ class RecebimentoDeEmails
         if (filled($email->thread_id)) {
             $tarefaId = EmailRecebido::where('conexao_id', $email->conexao_id)
                 ->where('thread_id', $email->thread_id)
-                ->whereNotNull('tarefa_id')
+                ->whereHas('tarefa') // tarefa excluída não puxa mais a conversa
                 ->value('tarefa_id');
         }
 
         $referencias = $email->referencias ?? [];
         if (! $tarefaId && $referencias !== []) {
-            $tarefaId = Mensagem::whereIn('impressao', $referencias)->value('tarefa_id')
-                ?? EmailRecebido::whereIn('impressao', $referencias)->whereNotNull('tarefa_id')->value('tarefa_id');
+            $tarefaId = Mensagem::whereIn('impressao', $referencias)->whereHas('tarefa')->value('tarefa_id')
+                ?? EmailRecebido::whereIn('impressao', $referencias)->whereHas('tarefa')->value('tarefa_id');
         }
 
         return $tarefaId ? Tarefa::find($tarefaId) : null;

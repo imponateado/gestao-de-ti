@@ -37,7 +37,7 @@ class AparenciaDosUsuariosController extends Controller
     {
         abort_unless($aparencia->podeSerAlteradaPor($request->user()), 403);
 
-        // Quem a estava usando volta para a automática (a chave estrangeira fica nula).
+        // Quem a estava usando volta para a automática (a aparência excluída deixa de ser encontrada).
         $aparencia->delete();
 
         return $this->voltar('Aparência excluída.');

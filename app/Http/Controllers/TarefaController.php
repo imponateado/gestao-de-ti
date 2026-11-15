@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Anexo;
 use App\Models\Pessoa;
 use App\Models\Projeto;
 use App\Models\Sprint;
@@ -11,7 +10,6 @@ use App\Models\Triagem;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -50,10 +48,12 @@ class TarefaController extends Controller
     {
         $antes = $tarefa->only(['titulo', 'status']);
         $prazoAntes = $tarefa->prazo?->format('d/m/Y');
-        $responsavelAntes = $tarefa->responsavel?->nome;
-        $projetoAntes = $tarefa->projeto?->nome;
-        $triagemAntes = $tarefa->triagem?->titulo;
-        $sprintAntes = $tarefa->sprint?->nome;
+        // Com withTrashed: se o responsável, o projeto, a triagem ou a sprint foram excluídos, o
+        // registro de alteração ainda mostra de onde a tarefa saiu.
+        $responsavelAntes = $tarefa->responsavel()->withTrashed()->first()?->nome;
+        $projetoAntes = $tarefa->projeto()->withTrashed()->first()?->nome;
+        $triagemAntes = $tarefa->triagem()->withTrashed()->first()?->titulo;
+        $sprintAntes = $tarefa->sprint()->withTrashed()->first()?->nome;
 
         $dados = $this->validar($request);
         $relacionadas = $this->relacionadasDoFormulario($request);
@@ -95,9 +95,10 @@ class TarefaController extends Controller
 
     public function destroy(Tarefa $tarefa): RedirectResponse
     {
+        // Exclusão lógica: a tarefa some da lista, mas a conversa, os anexos e as relações ficam
+        // guardados (e voltam se ela for restaurada).
+        $tarefa->registrarEvento('Tarefa excluída.');
         $tarefa->delete();
-        // As mensagens e os registros dos anexos somem junto no banco; os arquivos, aqui.
-        Storage::disk(Anexo::DISCO)->deleteDirectory(Anexo::pastaDaTarefa($tarefa->id));
 
         return redirect()->route('tarefas.index')->with('aviso', 'Tarefa excluída.');
     }
@@ -124,7 +125,7 @@ class TarefaController extends Controller
 
         $request->validate([
             'relacionadas' => ['nullable', 'array'],
-            'relacionadas.*' => ['integer', Rule::exists('tarefas', 'id')],
+            'relacionadas.*' => ['integer', Rule::exists('tarefas', 'id')->withoutTrashed()],
         ]);
 
         return array_values(array_unique(array_map('intval', $request->input('relacionadas', []))));
@@ -155,10 +156,10 @@ class TarefaController extends Controller
         return [
             'titulo' => ['required', 'string', 'max:200'],
             'status' => ['required', Rule::in(Tarefa::STATUS)],
-            'responsavel_id' => ['nullable', 'integer', Rule::exists('pessoas', 'id')->where('situacao', Pessoa::ATIVA)],
-            'projeto_id' => ['nullable', 'integer', Rule::exists('projetos', 'id')],
-            'triagem_id' => ['nullable', 'integer', Rule::exists('triagens', 'id')],
-            'sprint_id' => ['nullable', 'integer', Rule::exists('sprints', 'id')],
+            'responsavel_id' => ['nullable', 'integer', Rule::exists('pessoas', 'id')->withoutTrashed()->where('situacao', Pessoa::ATIVA)],
+            'projeto_id' => ['nullable', 'integer', Rule::exists('projetos', 'id')->withoutTrashed()],
+            'triagem_id' => ['nullable', 'integer', Rule::exists('triagens', 'id')->withoutTrashed()],
+            'sprint_id' => ['nullable', 'integer', Rule::exists('sprints', 'id')->withoutTrashed()],
             'prazo' => ['nullable', 'date_format:Y-m-d'],
         ];
     }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ExclusaoLogica;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,6 +24,7 @@ use Laravel\Passkeys\Passkeys;
 #[Hidden(['remember_token', 'convite_hash'])]
 class Pessoa extends Authenticatable implements PasskeyUser
 {
+    use ExclusaoLogica;
     use PasskeyAuthenticatable;
 
     /** Pessoa do sistema: consegue entrar, ser responsável por tarefas e escrever nas conversas. */

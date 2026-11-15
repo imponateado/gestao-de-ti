@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ExclusaoLogica;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,8 @@ use Illuminate\Support\Str;
 #[Fillable(['nome'])]
 class Papel extends Model
 {
+    use ExclusaoLogica;
+
     protected $table = 'papeis';
 
     /** @return Collection<int, self> */

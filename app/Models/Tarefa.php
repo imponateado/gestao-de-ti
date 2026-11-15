@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ExclusaoLogica;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\DB;
 #[Fillable(['titulo', 'status', 'responsavel_id', 'abertura', 'prazo', 'projeto_id', 'triagem_id', 'sprint_id'])]
 class Tarefa extends Model
 {
+    use ExclusaoLogica;
+
     public const STATUS = ['Aberta', 'Em andamento', 'Pausada', 'Concluída'];
 
     /** Ordem em que os status aparecem na lista: o que está sendo feito primeiro, o que acabou por último. */

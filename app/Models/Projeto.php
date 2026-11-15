@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ExclusaoLogica;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +17,8 @@ use Illuminate\Support\Str;
 #[Fillable(['nome'])]
 class Projeto extends Model
 {
+    use ExclusaoLogica;
+
     protected $table = 'projetos';
 
     /** @return BelongsToMany<Pessoa, $this> */

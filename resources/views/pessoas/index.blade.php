@@ -75,7 +75,7 @@
                 </form>
                 @unless ($pessoa->is(auth()->user()))
                   <form class="em-linha" method="post" action="{{ route('pessoas.destroy', $pessoa) }}"
-                        data-confirmar="Excluir {{ $pessoa->nome }}?{{ $pessoa->tarefas_count ? ' As tarefas dessa pessoa ficam sem responsável.' : '' }}"
+                        data-confirmar="Excluir {{ $pessoa->nome }}?{{ $pessoa->tarefas_count ? ' As tarefas dessa pessoa ficam sem responsável.' : '' }} As mensagens continuam com o nome dela; as passkeys e as contas de e-mail conectadas são removidas."
                         data-confirmar-acao="Excluir">
                     @csrf
                     @method('DELETE')

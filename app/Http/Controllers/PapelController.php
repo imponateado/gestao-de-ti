@@ -67,7 +67,7 @@ class PapelController extends Controller
         $request->merge(['nome' => trim((string) $request->input('nome'))]);
 
         return $request->validate([
-            'nome' => ['required', 'string', 'max:60', Rule::unique('papeis', 'nome')->ignore($papel)],
+            'nome' => ['required', 'string', 'max:60', Rule::unique('papeis', 'nome')->withoutTrashed()->ignore($papel)],
         ]);
     }
 }

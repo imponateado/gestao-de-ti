@@ -31,6 +31,7 @@ class Mensagem extends Model
     /** @return BelongsTo<Pessoa, $this> */
     public function autor(): BelongsTo
     {
-        return $this->belongsTo(Pessoa::class, 'autor_id');
+        // Pessoa excluída (exclusão lógica) continua assinando as mensagens que escreveu.
+        return $this->belongsTo(Pessoa::class, 'autor_id')->withTrashed();
     }
 }

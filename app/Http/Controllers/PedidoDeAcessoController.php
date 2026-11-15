@@ -28,12 +28,12 @@ class PedidoDeAcessoController extends Controller
     {
         $dados = $request->validate([
             'nome' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('pessoas', 'email')],
+            'email' => ['required', 'email', 'max:255', Rule::unique('pessoas', 'email')->withoutTrashed()],
             'times' => ['nullable', 'array'],
-            'times.*' => ['integer', 'distinct', Rule::exists('times', 'id')],
+            'times.*' => ['integer', 'distinct', Rule::exists('times', 'id')->withoutTrashed()],
             'projetos' => ['nullable', 'array'],
-            'projetos.*' => ['integer', 'distinct', Rule::exists('projetos', 'id')],
-            'papel' => ['required', 'string', Rule::exists('papeis', 'nome')],
+            'projetos.*' => ['integer', 'distinct', Rule::exists('projetos', 'id')->withoutTrashed()],
+            'papel' => ['required', 'string', Rule::exists('papeis', 'nome')->withoutTrashed()],
         ]);
 
         $times = Arr::pull($dados, 'times') ?? [];
