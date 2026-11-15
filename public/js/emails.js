@@ -6,9 +6,15 @@
 
   const cabecalho = modal.querySelector('[data-email-cabecalho]');
   const lista = modal.querySelector('.previa .mensagens');
+  const reprovar = document.getElementById('reprovar-conversa');
 
   modal.addEventListener('modal:aberto', (evento) => {
-    const { mensagens = [], anexos = [] } = evento.detail.registro;
+    const { id, registro } = evento.detail;
+    const { mensagens = [], anexos = [], assunto = '' } = registro;
+
+    // O botão "Reprovar" do modal envia este formulário, que passa pela confirmação (data-confirmar).
+    reprovar.action = `${modal.dataset.url}/${id}/reprovar`;
+    reprovar.dataset.confirmar = `Reprovar a conversa «${assunto}»? As próximas mensagens dela também ficam de fora.`;
 
     cabecalho.textContent = [
       `Entra na conversa da tarefa (${mensagens.length} ${mensagens.length === 1 ? 'mensagem' : 'mensagens'})`,

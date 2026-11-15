@@ -83,14 +83,10 @@
                   'projeto_id' => '',
                   'sprint_id' => '',
                   'prazo' => '',
+                  'assunto' => $conversa['assunto'],
                   'mensagens' => $conversa['mensagens'],
                   'anexos' => $conversa['anexos'],
                 ]) }}">Revisar</button>
-                <form class="em-linha" method="post" action="{{ route('emails.reprovar', $email) }}"
-                      data-confirmar="Reprovar a conversa «{{ $conversa['assunto'] }}»? As próximas mensagens dela também ficam de fora." data-confirmar-acao="Reprovar">
-                  @csrf
-                  <button class="botao" type="submit">Reprovar</button>
-                </form>
               @elseif ($conversa['situacao'] === EmailRecebido::REPROVADO)
                 <form class="em-linha" method="post" action="{{ route('emails.restaurar', $email) }}">
                   @csrf
@@ -186,8 +182,14 @@
 
       <div class="modal-acoes">
         <button class="botao" type="button" data-cancelar>Fechar</button>
+        {{-- Envia o formulário de reprovar, logo abaixo (formulários não podem ficar um dentro do outro) --}}
+        <button class="botao" type="submit" form="reprovar-conversa">Reprovar</button>
         <button class="botao cheio" type="submit">Aprovar e criar tarefa</button>
       </div>
+    </form>
+    {{-- O endereço e o texto da confirmação são preenchidos pelo emails.js ao abrir o modal --}}
+    <form id="reprovar-conversa" method="post" hidden data-confirmar-acao="Reprovar">
+      @csrf
     </form>
   </dialog>
 @endsection
