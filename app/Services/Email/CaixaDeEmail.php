@@ -22,6 +22,14 @@ interface CaixaDeEmail
      */
     public function novidades(string $token, string $pasta, ?string $cursor): array;
 
+    /**
+     * Todas as mensagens de uma conversa, em qualquer pasta da caixa (inclusive as enviadas).
+     * Rascunhos, spam e lixeira ficam de fora.
+     *
+     * @return list<array{id: string, thread_id: ?string, na_pasta: bool}>
+     */
+    public function conversa(string $token, string $threadId): array;
+
     /** A mensagem em MIME, ou null se ela não existe mais. */
     public function bruto(string $token, string $id): ?string;
 }

@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
  */
 #[Fillable([
     'id_externo', 'thread_id', 'message_id', 'impressao', 'referencias', 'assunto', 'de', 'de_email',
-    'para', 'cc', 'recebido_em', 'corpo', 'anexos', 'situacao', 'tarefa_id',
+    'para', 'cc', 'recebido_em', 'corpo', 'anexos', 'situacao', 'tarefa_id', 'conversa_completa',
 ])]
 class EmailRecebido extends Model
 {
@@ -49,6 +49,7 @@ class EmailRecebido extends Model
             'referencias' => 'array',
             'anexos' => 'array',
             'recebido_em' => 'datetime',
+            'conversa_completa' => 'boolean',
         ];
     }
 

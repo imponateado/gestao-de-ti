@@ -61,6 +61,21 @@ class Outlook implements CaixaDeEmail
         return ['cursor' => json_encode(['links' => $novosLinks]), 'mensagens' => array_values($mensagens)];
     }
 
+    public function conversa(string $token, string $threadId): array
+    {
+        $url = self::API.'/messages?'.http_build_query([
+            '$filter' => "conversationId eq '".str_replace("'", "''", $threadId)."'",
+            '$select' => 'id,conversationId,isDraft',
+            '$top' => 50,
+        ]);
+
+        return collect($this->listar($token, $url))
+            ->reject(fn (array $item) => ($item['isDraft'] ?? false) || empty($item['id']))
+            ->map(fn (array $item) => ['id' => $item['id'], 'thread_id' => $item['conversationId'] ?? $threadId, 'na_pasta' => false])
+            ->values()
+            ->all();
+    }
+
     public function bruto(string $token, string $id): ?string
     {
         $resposta = Http::withToken($token)->timeout(30)->get(self::API.'/messages/'.rawurlencode($id).'/$value');

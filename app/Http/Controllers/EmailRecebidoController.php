@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Conexao;
 use App\Models\EmailRecebido;
 use App\Models\Pessoa;
 use App\Models\Projeto;
 use App\Models\Sprint;
 use App\Models\Triagem;
+use App\Services\LeitorDeEml;
 use App\Services\RecebimentoDeEmails;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -18,18 +22,20 @@ use Illuminate\View\View;
  */
 class EmailRecebidoController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, LeitorDeEml $leitor): View
     {
         $conexoes = $request->user()->conexoes()->get();
+        $pessoas = Pessoa::emOrdemAlfabetica();
+
+        $emails = EmailRecebido::whereIn('conexao_id', $conexoes->pluck('id'))
+            ->with(['conexao', 'tarefa'])
+            ->get();
 
         return view('emails.index', [
-            'emails' => EmailRecebido::whereIn('conexao_id', $conexoes->pluck('id'))
-                ->with(['conexao', 'tarefa'])
-                ->orderByDesc('recebido_em')
-                ->orderByDesc('id')
-                ->get(),
+            'conversas' => $this->conversas($emails, $leitor, $pessoas->pluck('nome', 'id')),
+            'totalDeEmails' => $emails->count(),
             'conexoes' => $conexoes,
-            'pessoas' => Pessoa::emOrdemAlfabetica(),
+            'pessoas' => $pessoas,
             'projetos' => Projeto::emOrdemAlfabetica(),
             'triagens' => Triagem::emOrdemAlfabetica(),
             'sprints' => Sprint::daMaisRecente(),
@@ -59,7 +65,7 @@ class EmailRecebidoController extends Controller
 
         $recebimento->reprovar($email);
 
-        return $this->voltar('E-mail reprovado. As próximas mensagens dessa conversa também ficam de fora.');
+        return $this->voltar('Conversa reprovada. As próximas mensagens dela também ficam de fora.');
     }
 
     public function restaurar(Request $request, EmailRecebido $email, RecebimentoDeEmails $recebimento): RedirectResponse
@@ -71,7 +77,7 @@ class EmailRecebidoController extends Controller
 
         $recebimento->restaurar($email);
 
-        return $this->voltar('O e-mail voltou para a revisão.');
+        return $this->voltar('A conversa voltou para a revisão.');
     }
 
     /** "Buscar agora": lê as caixas de quem está logado sem esperar a busca automática. */
@@ -100,6 +106,54 @@ class EmailRecebidoController extends Controller
         };
 
         return $this->voltar(implode(' ', [$aviso, ...$erros]));
+    }
+
+    /**
+     * Agrupa os e-mails em conversas (a conversa do provedor, dentro da mesma caixa): a lista
+     * mostra uma linha por conversa, e aprovar cria uma tarefa com ela inteira.
+     *
+     * @param  Collection<int, EmailRecebido>  $emails
+     * @param  Collection<int, string>  $nomes  nome das pessoas por id
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function conversas(Collection $emails, LeitorDeEml $leitor, Collection $nomes): Collection
+    {
+        return $emails
+            ->groupBy(fn (EmailRecebido $email) => $email->thread_id ? $email->conexao_id.'|'.$email->thread_id : 'email-'.$email->id)
+            ->map(function (Collection $grupo) use ($leitor, $nomes) {
+                $grupo = $grupo->sortBy(fn (EmailRecebido $email) => [$email->recebido_em?->timestamp ?? PHP_INT_MAX, $email->id])->values();
+                $pendentes = $grupo->where('situacao', EmailRecebido::PENDENTE)->values();
+                $situacao = match (true) {
+                    $pendentes->isNotEmpty() => EmailRecebido::PENDENTE,
+                    $grupo->contains('situacao', EmailRecebido::APROVADO) => EmailRecebido::APROVADO,
+                    $grupo->contains('situacao', EmailRecebido::ADICIONADO) => EmailRecebido::ADICIONADO,
+                    default => EmailRecebido::REPROVADO,
+                };
+                $autor = fn (EmailRecebido $email) => $nomes[$email->autorId() ?? 0] ?? ($email->de ?: 'Remetente desconhecido');
+                $primeiro = $pendentes->first() ?? $grupo->first();
+
+                return [
+                    // Aprovar, reprovar e restaurar agem sobre a conversa a partir deste e-mail.
+                    'email' => $situacao === EmailRecebido::REPROVADO ? $grupo->firstWhere('situacao', EmailRecebido::REPROVADO) : $primeiro,
+                    'situacao' => $situacao,
+                    'assunto' => $grupo->first()->assunto ?: '(sem assunto)',
+                    'participantes' => $grupo->map($autor)->unique()->values()->all(),
+                    'quantidade' => $grupo->count(),
+                    'ultima' => $grupo->max('recebido_em'),
+                    'tarefa' => $grupo->firstWhere('tarefa_id', '!=', null)?->tarefa,
+                    'conta' => Conexao::PROVEDORES[$primeiro->conexao->provedor],
+                    'titulo' => $primeiro->tituloSugerido(),
+                    // O que entra na tarefa ao aprovar: o primeiro e-mail inteiro e, das respostas, só o texto novo.
+                    'mensagens' => $pendentes->map(fn (EmailRecebido $email, int $posicao) => [
+                        'autor' => $autor($email),
+                        'quando' => $email->recebido_em?->format('d/m/Y H:i'),
+                        'texto' => Str::limit(trim($posicao === 0 ? $email->corpo : $leitor->textoNovo($email->corpo)) ?: '(e-mail sem texto)', EmailRecebido::MAXIMO_DE_TEXTO - 3, '...'),
+                    ])->all(),
+                    'anexos' => $pendentes->flatMap(fn (EmailRecebido $email) => $email->anexos ?? [])->unique()->values()->all(),
+                ];
+            })
+            ->sortByDesc(fn (array $conversa) => $conversa['ultima']?->timestamp ?? 0)
+            ->values();
     }
 
     private function conferirDono(Request $request, EmailRecebido $email): void

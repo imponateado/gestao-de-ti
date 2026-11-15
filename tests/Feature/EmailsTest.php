@@ -28,6 +28,12 @@ class EmailsTest extends TestCase
     /** Ids cujo download foi pedido. */
     private array $baixados = [];
 
+    /** Conversas (threads) da caixa falsa do Gmail: id da conversa => mensagens dela. */
+    private array $conversas = [];
+
+    /** Conversas pedidas à caixa falsa. */
+    private array $conversasPedidas = [];
+
     private Pessoa $eu;
 
     protected function setUp(): void
@@ -83,6 +89,11 @@ class EmailsTest extends TestCase
                     ['id' => 'Label_2', 'name' => 'Pessoal', 'type' => 'user'],
                     ['id' => 'Label_1', 'name' => 'GSTI', 'type' => 'user'],
                 ]]);
+            }
+            if (preg_match('#/threads/([^/?]+)#', $url, $conversa)) {
+                $this->conversasPedidas[] = $conversa[1];
+
+                return Http::response(['messages' => $this->conversas[$conversa[1]] ?? []]);
             }
             if (str_starts_with($url, self::GMAIL.'/history')) {
                 return $historico === null ? Http::response([], 404) : Http::response($historico + ['historyId' => $historyId]);
@@ -253,8 +264,8 @@ class EmailsTest extends TestCase
             ->assertJsonPath('0.autor', 'João Cliente <joao@cliente.com>')
             ->assertJsonPath('0.texto', 'A impressora não liga.')
             ->assertJsonPath('0.quando', '12/11/2026 09:00')
-            ->assertJsonPath('1.texto', 'Tarefa aberta a partir de um e-mail.')
-            ->assertJsonPath('2.texto', 'Esqueci: é a do 3º andar.');
+            ->assertJsonPath('1.texto', 'Esqueci: é a do 3º andar.')
+            ->assertJsonPath('2.texto', 'Tarefa aberta a partir de um e-mail.');
 
         $this->assertSame([EmailRecebido::APROVADO, EmailRecebido::ADICIONADO, EmailRecebido::ADICIONADO], [
             $primeiro->fresh()->situacao, EmailRecebido::where('id_externo', 'm2')->value('situacao'), $copia->fresh()->situacao,
@@ -291,7 +302,7 @@ class EmailsTest extends TestCase
             'assunto' => 'Promoção imperdível', 'corpo' => 'Compre já', 'recebido_em' => now(),
         ]);
 
-        $this->followingRedirects()->post("/emails/{$email->id}/reprovar")->assertSee('E-mail reprovado');
+        $this->followingRedirects()->post("/emails/{$email->id}/reprovar")->assertSee('Conversa reprovada');
         $this->assertSame(EmailRecebido::REPROVADO, $email->fresh()->situacao);
 
         // Outro e-mail da mesma conversa, com o marcador, já chega reprovado.
@@ -302,8 +313,9 @@ class EmailsTest extends TestCase
         $this->buscar($conexao);
         $this->assertSame(EmailRecebido::REPROVADO, EmailRecebido::where('id_externo', 'm2')->value('situacao'));
 
+        // Voltar para revisão vale para a conversa toda.
         $this->followingRedirects()->post("/emails/{$email->id}/restaurar")->assertSee('voltou para a revisão');
-        $this->assertSame(EmailRecebido::PENDENTE, $email->fresh()->situacao);
+        $this->assertSame([EmailRecebido::PENDENTE, EmailRecebido::PENDENTE], EmailRecebido::orderBy('id')->pluck('situacao')->all());
         $this->followingRedirects()->post("/emails/{$email->id}/restaurar")->assertSee('Só um e-mail reprovado');
         $this->assertSame(0, Tarefa::count());
     }
@@ -355,6 +367,9 @@ class EmailsTest extends TestCase
             $url = urldecode($request->url());
             if (preg_match('#/messages/([^/]+)/\$value#', $url, $id)) {
                 return isset($brutos[$id[1]]) ? Http::response($brutos[$id[1]]) : Http::response([], 404);
+            }
+            if (str_contains($url, '/me/messages?$filter=conversationId eq ')) {
+                return Http::response(['value' => []]);
             }
             if (str_contains($url, '/mailFolders/PASTA-1/messages/delta')) {
                 $this->assertSame('odata.maxpagesize=50', $request->header('Prefer')[0]);
@@ -423,5 +438,99 @@ class EmailsTest extends TestCase
 
         $conexao->update(['cursor' => null]);
         $this->artisan('gsti:buscar-emails')->expectsOutputToContain('Google de Admin de Teste: 0 e-mail(s) novo(s).')->assertSuccessful();
+    }
+
+    public function test_a_conversa_vem_inteira_com_as_respostas_enviadas_e_vira_uma_tarefa_so(): void
+    {
+        $conexao = $this->gmail();
+        $this->brutos = [
+            'n1' => $this->eml('nf1@eu', 'Nota fiscal prestação de serviço.', 'Segue a nota de julho.', ['from' => 'Eu <eu@gmail.com>', 'date' => 'Thu, 02 Jul 2026 12:00:00 +0000']),
+            'n2' => $this->eml('nf2@luis', 'Re: Nota fiscal prestação de serviço.', "O valor está errado.\n\n> Segue a nota de julho.", ['from' => 'Luis <luis@cliente.com>', 'responde' => 'nf1@eu', 'date' => 'Thu, 02 Jul 2026 12:30:00 +0000']),
+            'n3' => $this->eml('nf3@eu', 'Re: Nota fiscal prestação de serviço.', "Desculpe, segue a certa.\n\nEm qui., 2 de jul. de 2026 às 09:30, Luis <luis@cliente.com> escreveu:\n> O valor está errado.", ['from' => 'Eu <eu@gmail.com>', 'responde' => 'nf2@luis', 'referencias' => ['nf1@eu', 'nf2@luis'], 'date' => 'Thu, 02 Jul 2026 13:00:00 +0000']),
+            'n4' => $this->eml('nf4@luis', 'Re: Nota fiscal prestação de serviço.', "Agora sim, obrigado.\n\n> Desculpe, segue a certa.", ['from' => 'Luis <luis@cliente.com>', 'responde' => 'nf3@eu', 'referencias' => ['nf1@eu', 'nf2@luis', 'nf3@eu'], 'date' => 'Thu, 02 Jul 2026 13:30:00 +0000']),
+            'outra' => $this->eml('vpn@cliente', 'VPN', 'Sem VPN.'),
+        ];
+        // Na pasta só estão as respostas do Luis; as minhas ficam nos Enviados.
+        $this->conversas['t-nf'] = [
+            ['id' => 'n1', 'threadId' => 't-nf', 'labelIds' => ['SENT']],
+            ['id' => 'n2', 'threadId' => 't-nf', 'labelIds' => ['INBOX', 'Label_1']],
+            ['id' => 'n3', 'threadId' => 't-nf', 'labelIds' => ['SENT']],
+            ['id' => 'n4', 'threadId' => 't-nf', 'labelIds' => ['INBOX', 'Label_1']],
+            ['id' => 'rascunho', 'threadId' => 't-nf', 'labelIds' => ['DRAFT']],
+        ];
+        $this->fingirGmail([['id' => 'n2', 'threadId' => 't-nf'], ['id' => 'n4', 'threadId' => 't-nf'], ['id' => 'outra', 'threadId' => 't-vpn']]);
+
+        $this->assertSame(5, $this->buscar($conexao));
+        $this->assertSame(['t-nf', 't-vpn'], collect($this->conversasPedidas)->sort()->values()->all());
+        $this->assertNotContains('rascunho', $this->baixados);
+        $this->assertSame(4, EmailRecebido::where('thread_id', 't-nf')->where('situacao', EmailRecebido::PENDENTE)->count());
+        $this->assertTrue(EmailRecebido::where('thread_id', 't-nf')->get()->every->conversa_completa);
+
+        // Cada conversa é completada uma vez só.
+        $this->conversasPedidas = [];
+        $conexao->update(['cursor' => null]);
+        $this->buscar($conexao);
+        $this->assertSame([], $this->conversasPedidas);
+
+        // Uma linha por conversa.
+        $this->get('/emails')->assertOk()->assertSee('2 conversas (5 e-mails)')
+            ->assertSeeInOrder(['Nota fiscal prestação de serviço.', 'Admin de Teste, Luis &lt;luis@cliente.com&gt;', '4'], false);
+
+        // Aprovar a partir de qualquer e-mail da conversa cria uma tarefa só, com ela inteira e em ordem.
+        $resposta = EmailRecebido::where('id_externo', 'n4')->sole();
+        $this->put("/emails/{$resposta->id}", ['titulo' => 'Nota fiscal de julho', 'status' => 'Aberta'])->assertRedirect('/emails');
+
+        $tarefa = Tarefa::sole();
+        $this->assertSame(
+            ['Segue a nota de julho.', 'O valor está errado.', 'Desculpe, segue a certa.', 'Agora sim, obrigado.', 'Tarefa aberta a partir de um e-mail.'],
+            $tarefa->mensagens()->orderBy('id')->pluck('texto')->map(fn ($texto) => trim(str_replace("\r\n", "\n", $texto)))->all(),
+        );
+        $this->assertSame([$this->eu->id, null, $this->eu->id, null], $tarefa->mensagens()->where('tipo', Mensagem::MENSAGEM)->orderBy('id')->pluck('autor_id')->all());
+        $this->assertSame(EmailRecebido::APROVADO, EmailRecebido::where('id_externo', 'n1')->value('situacao'));
+        $this->assertSame(0, EmailRecebido::where('thread_id', 't-nf')->where('situacao', EmailRecebido::PENDENTE)->count());
+        $this->assertSame(EmailRecebido::PENDENTE, EmailRecebido::where('id_externo', 'outra')->value('situacao'));
+    }
+
+    public function test_copia_da_mesma_mensagem_na_caixa_entra_uma_vez_so(): void
+    {
+        $conexao = $this->gmail();
+        $this->brutos['a'] = $this->eml('mesma@cliente', 'Impressora', 'Não liga.');
+        $this->brutos['a-copia'] = $this->brutos['a'];
+        $this->fingirGmail([['id' => 'a', 'threadId' => 't1'], ['id' => 'a-copia', 'threadId' => 't1']]);
+
+        $this->assertSame(1, $this->buscar($conexao));
+        $this->assertSame(['a'], EmailRecebido::pluck('id_externo')->all());
+    }
+
+    public function test_microsoft_busca_a_conversa_inteira_pelo_conversation_id(): void
+    {
+        $conexao = $this->eu->conexoes()->create([
+            'provedor' => 'microsoft', 'id_externo' => 'ms-1', 'email' => 'eu@outlook.com', 'token' => 'token',
+            'expira_em' => now()->addHour(), 'escopos' => Conexao::ESCOPOS['microsoft'], 'pasta' => 'PASTA-1', 'pasta_nome' => 'GSTI',
+            'cursor' => json_encode(['links' => ['pasta' => self::GRAPH.'/d-pasta', 'inbox' => self::GRAPH.'/d-inbox', 'sentitems' => self::GRAPH.'/d-env']]),
+        ]);
+        $brutos = [
+            'L' => $this->eml('l@luis', 'Re: Nota', "Recebido.\n\n> Segue a nota", ['from' => 'Luis <luis@cliente.com>', 'responde' => 'e@eu']),
+            'E' => $this->eml('e@eu', 'Nota', 'Segue a nota', ['from' => 'Eu <eu@outlook.com>', 'date' => 'Thu, 12 Nov 2026 10:00:00 +0000']),
+        ];
+
+        Http::fake(function (Request $request) use ($brutos) {
+            $url = urldecode($request->url());
+            if (preg_match('#/messages/([^/]+)/\$value#', $url, $id)) {
+                return Http::response($brutos[$id[1]]);
+            }
+            if (str_contains($url, "/me/messages?\$filter=conversationId eq 'conv''1'")) {
+                return Http::response(['value' => [['id' => 'E', 'conversationId' => "conv'1"], ['id' => 'L', 'conversationId' => "conv'1"], ['id' => 'R', 'conversationId' => "conv'1", 'isDraft' => true]]]);
+            }
+            if (str_contains($url, '/d-pasta')) {
+                return Http::response(['value' => [['id' => 'L', 'conversationId' => "conv'1"]], '@odata.deltaLink' => self::GRAPH.'/d-pasta']);
+            }
+
+            return Http::response(['value' => [], '@odata.deltaLink' => $request->url()]);
+        });
+
+        $this->assertSame(2, $this->buscar($conexao));
+        $this->assertSame(['E', 'L'], EmailRecebido::orderBy('recebido_em')->pluck('id_externo')->all());
+        $this->assertSame(EmailRecebido::orderBy('recebido_em')->first()->autorId(), $this->eu->id);
     }
 }

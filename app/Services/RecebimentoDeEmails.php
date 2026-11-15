@@ -57,6 +57,7 @@ class RecebimentoDeEmails
             foreach ($novidades['mensagens'] as $mensagem) {
                 $registrados += $this->registrar($conexao, $caixa, $token, $mensagem) ? 1 : 0;
             }
+            $registrados += $this->completarConversas($conexao, $caixa, $token);
         } catch (RequestException $erro) {
             $status = $erro->response->status();
             if (! in_array($status, [401, 403], true)) {
@@ -81,29 +82,32 @@ class RecebimentoDeEmails
     }
 
     /**
-     * Aprovar: cria a tarefa com a conversa do e-mail. Os outros e-mails pendentes da mesma
-     * conversa entram nela em seguida, sem precisar de nova revisão.
+     * Aprovar: cria uma tarefa com a conversa inteira, em ordem cronológica. O e-mail mais antigo
+     * entra completo (é o contexto); os outros, só com o texto novo de cada resposta.
      *
      * @param  array<string, mixed>  $dados  campos da tarefa, já validados
      */
     public function aprovar(EmailRecebido $email, array $dados): Tarefa
     {
-        $tarefa = DB::transaction(function () use ($email, $dados) {
+        $conversa = $this->pendentesDaConversa($email)->push($email)
+            ->sortBy(fn (EmailRecebido $item) => [$item->recebido_em?->timestamp ?? PHP_INT_MAX, $item->id])
+            ->values();
+        $primeiro = $conversa->shift();
+
+        return DB::transaction(function () use ($primeiro, $conversa, $dados) {
             $tarefa = Tarefa::create($dados + ['abertura' => today()]);
 
-            // O primeiro e-mail entra inteiro, com o que veio citado nele: é o contexto da tarefa.
-            $this->gravarMensagem($email, $tarefa, $email->corpo);
+            $this->gravarMensagem($primeiro, $tarefa, $primeiro->corpo);
+            $primeiro->update(['situacao' => EmailRecebido::APROVADO, 'tarefa_id' => $tarefa->id]);
+
+            foreach ($conversa as $resposta) {
+                $this->destinar($resposta);
+            }
+
             $tarefa->registrarEvento('Tarefa aberta a partir de um e-mail.');
-            $email->update(['situacao' => EmailRecebido::APROVADO, 'tarefa_id' => $tarefa->id]);
 
             return $tarefa;
         });
-
-        foreach ($this->pendentesDaConversa($email) as $outro) {
-            $this->destinar($outro);
-        }
-
-        return $tarefa;
     }
 
     /** Reprovar: o e-mail e o resto da conversa ficam de fora, inclusive o que chegar depois. */
@@ -116,10 +120,14 @@ class RecebimentoDeEmails
         }
     }
 
-    /** Desfaz a reprovação: o e-mail volta a esperar revisão. */
+    /** Desfaz a reprovação: a conversa volta a esperar revisão. */
     public function restaurar(EmailRecebido $email): void
     {
-        $email->update(['situacao' => EmailRecebido::PENDENTE]);
+        EmailRecebido::where('situacao', EmailRecebido::REPROVADO)
+            ->where(fn ($consulta) => $consulta->whereKey($email->getKey())
+                ->when(filled($email->thread_id), fn ($mesma) => $mesma->orWhere(fn ($conversa) => $conversa
+                    ->where('conexao_id', $email->conexao_id)->where('thread_id', $email->thread_id))))
+            ->update(['situacao' => EmailRecebido::PENDENTE]);
     }
 
     /**
@@ -158,11 +166,14 @@ class RecebimentoDeEmails
             return false;
         }
 
-        // Fora da pasta escolhida, só interessa resposta de conversa que já virou tarefa.
+        // Fora da pasta escolhida (enviadas, caixa de entrada), só interessa o que é de uma conversa
+        // que já está no sistema: esperando revisão ou já virou tarefa. Reprovada, não.
         if (! $mensagem['na_pasta']) {
-            $daTarefa = filled($mensagem['thread_id']) && $conexao->emailsRecebidos()
-                ->where('thread_id', $mensagem['thread_id'])->whereNotNull('tarefa_id')->exists();
-            if (! $daTarefa) {
+            $daConversa = filled($mensagem['thread_id']) && $conexao->emailsRecebidos()
+                ->where('thread_id', $mensagem['thread_id'])
+                ->where(fn ($consulta) => $consulta->where('situacao', EmailRecebido::PENDENTE)->orWhereNotNull('tarefa_id'))
+                ->exists();
+            if (! $daConversa) {
                 return false;
             }
         }
@@ -172,12 +183,18 @@ class RecebimentoDeEmails
             return false; // apagado entre a listagem e o download
         }
         $lido = $this->leitor->ler($bruto);
+        $impressao = EmailRecebido::impressao($lido['message_id'], $lido['de_email'], $lido['data'], $lido['corpo']);
+
+        // Cópia de uma mensagem que já está aqui (a mesma mensagem duas vezes na caixa).
+        if ($conexao->emailsRecebidos()->where('impressao', $impressao)->exists()) {
+            return false;
+        }
 
         $email = $conexao->emailsRecebidos()->make([
             'id_externo' => $mensagem['id'],
             'thread_id' => $mensagem['thread_id'],
             'message_id' => $lido['message_id'] ? Str::limit($lido['message_id'], 250, '') : null,
-            'impressao' => EmailRecebido::impressao($lido['message_id'], $lido['de_email'], $lido['data'], $lido['corpo']),
+            'impressao' => $impressao,
             'referencias' => array_map(EmailRecebido::impressaoDoId(...), $lido['referencias']),
             'assunto' => Str::limit($lido['assunto'], 250, '...'),
             'de' => Str::limit($lido['de'], 250, '...'),
@@ -197,6 +214,31 @@ class RecebimentoDeEmails
         }
 
         return true;
+    }
+
+    /**
+     * A pasta só tem parte de cada conversa: as respostas que a pessoa enviou ficam nos Enviados.
+     * Para cada conversa pendente ainda não completada, busca as outras mensagens dela na caixa
+     * inteira, uma vez só. Devolve quantas mensagens novas entraram.
+     */
+    private function completarConversas(Conexao $conexao, CaixaDeEmail $caixa, string $token): int
+    {
+        $conversas = $conexao->emailsRecebidos()
+            ->where('situacao', EmailRecebido::PENDENTE)
+            ->where('conversa_completa', false)
+            ->whereNotNull('thread_id')
+            ->distinct()
+            ->pluck('thread_id');
+
+        $registrados = 0;
+        foreach ($conversas as $threadId) {
+            foreach ($caixa->conversa($token, $threadId) as $mensagem) {
+                $registrados += $this->registrar($conexao, $caixa, $token, $mensagem) ? 1 : 0;
+            }
+            $conexao->emailsRecebidos()->where('thread_id', $threadId)->update(['conversa_completa' => true]);
+        }
+
+        return $registrados;
     }
 
     /** Responde a uma conversa que já é tarefa: pela conversa no provedor ou pelas referências do e-mail. */

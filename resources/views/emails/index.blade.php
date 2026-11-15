@@ -11,7 +11,6 @@
   ];
   $buscando = $conexoes->filter->buscaEmails();
   $variasContas = $conexoes->count() > 1;
-  $nomes = $pessoas->pluck('nome', 'id');
 @endphp
 
 @section('conteudo')
@@ -48,9 +47,10 @@
     <table>
       <thead>
         <tr>
-          <th data-sem-filtro>Recebido</th>
-          <th>De</th>
-          <th data-sem-filtro>Assunto</th>
+          <th data-sem-filtro>Última mensagem</th>
+          <th data-sem-filtro>Conversa</th>
+          <th>Participantes</th>
+          <th data-sem-filtro>Mensagens</th>
           @if ($variasContas)<th>Conta</th>@endif
           <th data-abas="{{ implode('|', EmailRecebido::SITUACOES) }}">Situação</th>
           <th data-sem-filtro>Tarefa</th>
@@ -58,43 +58,40 @@
         </tr>
       </thead>
       <tbody>
-        @forelse ($emails as $email)
+        @forelse ($conversas as $conversa)
+          @php($email = $conversa['email'])
           <tr>
-            <td class="fraco" data-ordem="{{ $email->recebido_em?->format('Y-m-d H:i:s') ?? '' }}">{{ $email->recebido_em?->format('d/m/Y H:i') ?? '—' }}</td>
-            <td>{{ $email->de ?: '—' }}</td>
-            <td class="titulo">{{ $email->assunto ?: '(sem assunto)' }}</td>
-            @if ($variasContas)<td>{{ \App\Models\Conexao::PROVEDORES[$email->conexao->provedor] }}</td>@endif
-            <td data-ordem="{{ array_search($email->situacao, array_keys(EmailRecebido::SITUACOES), true) }}" data-valores="{{ EmailRecebido::SITUACOES[$email->situacao] }}">
-              <span class="status {{ $classeSituacao[$email->situacao] }}">{{ EmailRecebido::SITUACOES[$email->situacao] }}</span>
+            <td class="fraco" data-ordem="{{ $conversa['ultima']?->format('Y-m-d H:i:s') ?? '' }}">{{ $conversa['ultima']?->format('d/m/Y H:i') ?? '—' }}</td>
+            <td class="titulo">{{ $conversa['assunto'] }}</td>
+            <td data-valores="{{ implode('|', $conversa['participantes']) }}">{{ implode(', ', $conversa['participantes']) }}</td>
+            <td data-ordem="{{ $conversa['quantidade'] }}">{{ $conversa['quantidade'] }}</td>
+            @if ($variasContas)<td>{{ $conversa['conta'] }}</td>@endif
+            <td data-ordem="{{ array_search($conversa['situacao'], array_keys(EmailRecebido::SITUACOES), true) }}" data-valores="{{ EmailRecebido::SITUACOES[$conversa['situacao']] }}">
+              <span class="status {{ $classeSituacao[$conversa['situacao']] }}">{{ EmailRecebido::SITUACOES[$conversa['situacao']] }}</span>
             </td>
-            <td @class(['fraco' => ! $email->tarefa])>
-              {{ $email->tarefa ? str_pad($email->tarefa->id, 4, '0', STR_PAD_LEFT).' · '.$email->tarefa->titulo : '—' }}
+            <td @class(['fraco' => ! $conversa['tarefa']])>
+              {{ $conversa['tarefa'] ? str_pad($conversa['tarefa']->id, 4, '0', STR_PAD_LEFT).' · '.$conversa['tarefa']->titulo : '—' }}
             </td>
             <td>
-              @if ($email->situacao === EmailRecebido::PENDENTE)
+              @if ($conversa['situacao'] === EmailRecebido::PENDENTE)
                 <button class="botao" type="button" data-editar="{{ json_encode([
                   'id' => $email->id,
-                  'titulo' => $email->tituloSugerido(),
+                  'titulo' => $conversa['titulo'],
                   'status' => 'Aberta',
                   'responsavel_id' => '',
                   'triagem_id' => '',
                   'projeto_id' => '',
                   'sprint_id' => '',
                   'prazo' => '',
-                  // O que entra na conversa da tarefa ao aprovar: o e-mail inteiro, como uma mensagem.
-                  'email' => [
-                    'autor' => $nomes[$email->autorId() ?? 0] ?? ($email->de ?: 'Remetente desconhecido'),
-                    'recebido' => $email->recebido_em?->format('d/m/Y H:i'),
-                    'anexos' => $email->anexos ?? [],
-                    'texto' => \Illuminate\Support\Str::limit(trim($email->corpo) ?: '(e-mail sem texto)', EmailRecebido::MAXIMO_DE_TEXTO - 3, '...'),
-                  ],
+                  'mensagens' => $conversa['mensagens'],
+                  'anexos' => $conversa['anexos'],
                 ]) }}">Revisar</button>
                 <form class="em-linha" method="post" action="{{ route('emails.reprovar', $email) }}"
-                      data-confirmar="Reprovar o e-mail «{{ $email->assunto ?: '(sem assunto)' }}»? As próximas mensagens dessa conversa também ficam de fora." data-confirmar-acao="Reprovar">
+                      data-confirmar="Reprovar a conversa «{{ $conversa['assunto'] }}»? As próximas mensagens dela também ficam de fora." data-confirmar-acao="Reprovar">
                   @csrf
                   <button class="botao" type="submit">Reprovar</button>
                 </form>
-              @elseif ($email->situacao === EmailRecebido::REPROVADO)
+              @elseif ($conversa['situacao'] === EmailRecebido::REPROVADO)
                 <form class="em-linha" method="post" action="{{ route('emails.restaurar', $email) }}">
                   @csrf
                   <button class="botao" type="submit">Voltar para revisão</button>
@@ -105,21 +102,21 @@
             </td>
           </tr>
         @empty
-          <tr><td class="vazio" colspan="{{ $variasContas ? 7 : 6 }}">Nenhum e-mail recebido</td></tr>
+          <tr><td class="vazio" colspan="{{ $variasContas ? 8 : 7 }}">Nenhum e-mail recebido</td></tr>
         @endforelse
       </tbody>
     </table>
   </div>
 
   <p class="rodape">
-    {{ $emails->count() }} {{ $emails->count() === 1 ? 'e-mail' : 'e-mails' }} ·
-    respostas a conversas que já viraram tarefa entram direto na conversa da tarefa, sem passar por aqui.
+    {{ $conversas->count() }} {{ $conversas->count() === 1 ? 'conversa' : 'conversas' }} ({{ $totalDeEmails }} {{ $totalDeEmails === 1 ? 'e-mail' : 'e-mails' }}) ·
+    as suas respostas, que ficam nos Enviados, também entram na conversa · respostas a conversas que já viraram tarefa entram direto nela.
   </p>
 
   {{-- Modal de revisão: aprovar cria a tarefa com estes campos e a conversa mostrada embaixo. --}}
   <dialog id="modal" class="largo"
           data-url="{{ route('emails.index') }}"
-          data-titulo-editar="Revisar e-mail"
+          data-titulo-editar="Revisar conversa"
           data-padrao="{{ json_encode([]) }}"
           @if ($errors->any()) data-reabrir="{{ json_encode(collect(old())->except(['_token', '_method'])) }}" @endif>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>

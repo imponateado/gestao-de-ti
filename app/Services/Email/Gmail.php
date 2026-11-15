@@ -39,6 +39,20 @@ class Gmail implements CaixaDeEmail
         return $this->primeiraBusca($token, $pasta);
     }
 
+    public function conversa(string $token, string $threadId): array
+    {
+        $resposta = $this->api($token)->get(self::API.'/threads/'.rawurlencode($threadId), ['format' => 'minimal']);
+        if ($resposta->notFound()) {
+            return [];
+        }
+
+        return collect($resposta->throw()->json('messages') ?? [])
+            ->reject(fn (array $mensagem) => array_intersect($mensagem['labelIds'] ?? [], self::IGNORADOS) !== [])
+            ->map(fn (array $mensagem) => ['id' => $mensagem['id'], 'thread_id' => $mensagem['threadId'] ?? $threadId, 'na_pasta' => false])
+            ->values()
+            ->all();
+    }
+
     public function bruto(string $token, string $id): ?string
     {
         $resposta = $this->api($token)->get(self::API.'/messages/'.rawurlencode($id), ['format' => 'raw']);
