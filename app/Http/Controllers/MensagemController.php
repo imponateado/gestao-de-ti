@@ -52,7 +52,34 @@ class MensagemController extends Controller
             return $mensagem;
         });
 
-        return response()->json($this->formatar($mensagem->load(['autor', 'anexos'])), 201);
+        $mencionadas = $this->relacionarMencionadas($tarefa, (string) ($dados['texto'] ?? ''));
+
+        // "relacionadas": tarefas que passaram a ser relacionadas por esta mensagem, para a tela
+        // atualizar o campo e recarregar a conversa (que ganhou as linhas automáticas).
+        return response()->json($this->formatar($mensagem->load(['autor', 'anexos'])) + ['relacionadas' => $mencionadas], 201);
+    }
+
+    /**
+     * Escrever "#0012" (ou "#12") numa mensagem relaciona esta tarefa à de número 12, se ela existir.
+     *
+     * @return list<array{id: int, titulo: string}> as relações novas
+     */
+    private function relacionarMencionadas(Tarefa $tarefa, string $texto): array
+    {
+        preg_match_all('/(?<![\w&#])#(\d{1,9})\b/u', $texto, $achados);
+        $ids = array_diff(array_unique(array_map('intval', $achados[1])), [$tarefa->id]);
+        if ($ids === []) {
+            return [];
+        }
+
+        $novas = [];
+        foreach (Tarefa::whereKey($ids)->orderBy('id')->get() as $outra) {
+            if ($tarefa->relacionar($outra, ' (mencionada na conversa)')) {
+                $novas[] = ['id' => $outra->id, 'titulo' => $outra->titulo];
+            }
+        }
+
+        return $novas;
     }
 
     /** @return array<string, mixed> */

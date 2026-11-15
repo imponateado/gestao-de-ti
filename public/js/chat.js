@@ -106,6 +106,31 @@
     desenharPendentes();
   }
 
+  // "#0012" numa mensagem (e "tarefa 0012" numa linha automática) vira um link que abre aquela
+  // tarefa, se ela está na lista da página. O resto continua texto puro.
+  function comLinksDeTarefas(texto, padrao) {
+    const pedacos = document.createDocumentFragment();
+    let ultimo = 0;
+    for (const achado of texto.matchAll(padrao)) {
+      const id = String(Number(achado[1]));
+      const botao = [...document.querySelectorAll('main [data-editar]')]
+        .find((candidato) => String(JSON.parse(candidato.dataset.editar).id) === id);
+      if (!botao || id === String(tarefaId)) continue;
+
+      pedacos.append(texto.slice(ultimo, achado.index));
+      const link = document.createElement('button');
+      link.type = 'button';
+      link.className = 'mencao';
+      link.title = 'Abrir esta tarefa';
+      link.textContent = achado[0];
+      link.addEventListener('click', () => { modal.close(); botao.click(); });
+      pedacos.append(link);
+      ultimo = achado.index + achado[0].length;
+    }
+    pedacos.append(texto.slice(ultimo));
+    return pedacos;
+  }
+
   function desenhar(aviso = null) {
     lista.replaceChildren();
 
@@ -121,8 +146,8 @@
       const li = document.createElement('li');
       if (mensagem.tipo === 'evento') {
         li.className = 'evento';
-        li.textContent = [mensagem.texto, mensagem.autor ? `por ${mensagem.autor}` : null, mensagem.quando]
-          .filter(Boolean).join(' · ');
+        li.append(comLinksDeTarefas([mensagem.texto, mensagem.autor ? `por ${mensagem.autor}` : null, mensagem.quando]
+          .filter(Boolean).join(' · '), /tarefa (\d{4,})/g));
       } else {
         li.className = 'mensagem';
         if (mensagem.autor_id != null && String(mensagem.autor_id) === usuarioId) li.classList.add('minha');
@@ -140,7 +165,7 @@
         if (mensagem.texto) {
           const corpo = document.createElement('span');
           corpo.className = 'texto';
-          corpo.textContent = mensagem.texto;
+          corpo.append(comLinksDeTarefas(mensagem.texto, /(?<![\w&#])#(\d{1,9})\b/g));
           li.append(corpo);
         }
         if (mensagem.anexos?.length) li.append(listaDeAnexos(mensagem.anexos));
@@ -261,6 +286,12 @@
         pendentes = [];
         desenharPendentes();
         desenhar();
+        // A mensagem mencionou "#0012" e relacionou tarefas: o campo da aba Informações é avisado,
+        // e a conversa é recarregada para mostrar as linhas automáticas da relação.
+        if (dados.relacionadas?.length) {
+          modal.dispatchEvent(new CustomEvent('tarefa:relacionadas', { detail: { relacionadas: dados.relacionadas } }));
+          carregar(id);
+        }
       }
     } catch (falha) {
       mostrarErro(falha.message);

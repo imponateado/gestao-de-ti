@@ -34,7 +34,8 @@
             <td class="fraco">{{ str_pad($tarefa->id, 4, '0', STR_PAD_LEFT) }}</td>
             {{-- Só a cor: o título da triagem aparece ao passar o mouse, no filtro e no modal --}}
             <td @class(['fraco' => ! $tarefa->triagem]) data-ordem="{{ $tarefa->triagem?->titulo ?? '—' }}" data-valores="{{ $tarefa->triagem?->titulo ?? '—' }}">@if ($tarefa->triagem)<x-triagem :triagem="$tarefa->triagem" />@else—@endif</td>
-            <td class="titulo">{{ $tarefa->titulo }}</td>
+            @php($relacionadas = $tarefa->relacionadas())
+            <td class="titulo">{{ $tarefa->titulo }}@if ($relacionadas->isNotEmpty()) <span class="relacoes" title="Relacionada a {{ $relacionadas->map->numero()->join(', ') }}">↔ {{ $relacionadas->count() }}</span>@endif</td>
             <td data-ordem="{{ array_search($tarefa->status, \App\Models\Tarefa::ORDEM_NA_LISTA, true) }}" data-valores="{{ $tarefa->status }}{{ $tarefa->atrasada() ? '|Atrasada' : '' }}">
               <span class="status {{ $classeStatus[$tarefa->status] ?? '' }}">{{ $tarefa->status }}</span>
               @if ($tarefa->atrasada()) <span class="status atrasada">Atrasada</span> @endif
@@ -56,6 +57,7 @@
                 'abertura' => $tarefa->abertura->format('d/m/Y'),
                 'prazo' => $tarefa->prazo?->format('d/m/Y'),
                 'atrasada' => $tarefa->atrasada(),
+                'relacionadas' => $relacionadas->pluck('id')->all(),
               ]) }}">Interagir</button>
               <form class="em-linha" method="post" action="{{ route('tarefas.destroy', $tarefa) }}"
                     data-confirmar="Excluir a tarefa {{ str_pad($tarefa->id, 4, '0', STR_PAD_LEFT) }}? A conversa dela também é apagada." data-confirmar-acao="Excluir">
@@ -150,6 +152,20 @@
           {{-- Só leitura: a abertura é definida pelo servidor na criação e nunca muda. --}}
           <label>Abertura <input name="abertura" disabled></label>
           <label>Prazo (opcional) <x-campo-data nome="prazo" /></label>
+          {{-- Preenchido pelo relacionadas.js: cada tarefa escolhida vira uma etiqueta com um relacionadas[] oculto.
+               Escrever #0012 numa mensagem da conversa também relaciona. --}}
+          <fieldset class="opcoes relacionadas" data-relacionadas>
+            <legend>Tarefas relacionadas</legend>
+            <input type="hidden" name="_relacionadas" value="1">
+            <ul class="relacionadas-lista" data-relacionadas-lista></ul>
+            <input class="relacionadas-busca" list="tarefas-para-relacionar" autocomplete="off"
+                   placeholder="Número ou título da tarefa" aria-label="Relacionar a outra tarefa" data-relacionadas-busca>
+            <datalist id="tarefas-para-relacionar">
+              @foreach ($tarefas as $opcao)
+                <option value="#{{ $opcao->numero() }} · {{ $opcao->titulo }}"></option>
+              @endforeach
+            </datalist>
+          </fieldset>
         </div>
         <div class="modal-acoes">
           <button class="botao" type="button" data-cancelar>Fechar</button>
@@ -180,4 +196,5 @@
 @endsection
 
 @push('scripts')
-  <script src="{{ asset('js/chat.js') }}?v={{ filemtime(public_path('js/chat.js')) }}"></script>@endpush
+  <script src="{{ asset('js/chat.js') }}?v={{ filemtime(public_path('js/chat.js')) }}"></script>
+  <script src="{{ asset('js/relacionadas.js') }}?v={{ filemtime(public_path('js/relacionadas.js')) }}"></script>@endpush

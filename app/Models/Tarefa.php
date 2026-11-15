@@ -5,7 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable(['titulo', 'status', 'responsavel_id', 'abertura', 'prazo', 'projeto_id', 'triagem_id', 'sprint_id'])]
 class Tarefa extends Model
@@ -65,6 +68,76 @@ class Tarefa extends Model
     public function mensagens(): HasMany
     {
         return $this->hasMany(Mensagem::class);
+    }
+
+    /**
+     * As duas metades da relação "relacionada" (cada par fica guardado uma vez só, com o número
+     * menor em tarefa_a_id). Para ler, use relacionadas(), que junta as duas.
+     *
+     * @return BelongsToMany<Tarefa, $this>
+     */
+    public function relacionadasComoA(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'tarefas_relacionadas', 'tarefa_a_id', 'tarefa_b_id')->withTimestamps();
+    }
+
+    /** @return BelongsToMany<Tarefa, $this> */
+    public function relacionadasComoB(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'tarefas_relacionadas', 'tarefa_b_id', 'tarefa_a_id')->withTimestamps();
+    }
+
+    /**
+     * Tarefas relacionadas a esta, nos dois sentidos, em ordem de número.
+     *
+     * @return Collection<int, Tarefa>
+     */
+    public function relacionadas(): Collection
+    {
+        return $this->relacionadasComoA->merge($this->relacionadasComoB)->sortBy('id')->values();
+    }
+
+    /**
+     * Relaciona esta tarefa a outra e registra o fato na conversa das duas.
+     * Devolve false quando já estavam relacionadas (ou é a mesma tarefa).
+     */
+    public function relacionar(self $outra, string $complemento = ''): bool
+    {
+        if ($outra->is($this)) {
+            return false;
+        }
+
+        [$a, $b] = $this->id < $outra->id ? [$this->id, $outra->id] : [$outra->id, $this->id];
+        $criada = DB::table('tarefas_relacionadas')->insertOrIgnore([
+            'tarefa_a_id' => $a, 'tarefa_b_id' => $b, 'created_at' => now(), 'updated_at' => now(),
+        ]) > 0;
+
+        if ($criada) {
+            $this->registrarEvento('Relacionada à tarefa '.$outra->numero().$complemento);
+            $outra->registrarEvento('Relacionada à tarefa '.$this->numero().$complemento);
+        }
+
+        return $criada;
+    }
+
+    /** Desfaz a relação com outra tarefa e registra o fato na conversa das duas. */
+    public function desrelacionar(self $outra): bool
+    {
+        [$a, $b] = $this->id < $outra->id ? [$this->id, $outra->id] : [$outra->id, $this->id];
+        $desfeita = DB::table('tarefas_relacionadas')->where('tarefa_a_id', $a)->where('tarefa_b_id', $b)->delete() > 0;
+
+        if ($desfeita) {
+            $this->registrarEvento('Relação com a tarefa '.$outra->numero().' desfeita');
+            $outra->registrarEvento('Relação com a tarefa '.$this->numero().' desfeita');
+        }
+
+        return $desfeita;
+    }
+
+    /** O número como aparece na tela: 0012. */
+    public function numero(): string
+    {
+        return str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
     }
 
     /** Grava no chat da tarefa uma linha automática, atribuída a quem está logado (se houver). */

@@ -57,6 +57,8 @@ return [
         'autor_id' => 'autor',
         'admin' => 'administrador',
         'pasta' => 'pasta',
+        'relacionadas' => 'tarefas relacionadas',
+        'relacionadas.*' => 'tarefa relacionada',
         'paleta' => 'paleta',
     ],
 ];

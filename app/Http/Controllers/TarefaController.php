@@ -21,7 +21,7 @@ class TarefaController extends Controller
     {
         return view('tarefas.index', [
             // Agrupa por status na ordem de Tarefa::ORDEM_NA_LISTA; dentro do grupo, a mais antiga primeiro.
-            'tarefas' => Tarefa::with(['responsavel', 'projeto', 'triagem', 'sprint'])->orderBy('id')->get()
+            'tarefas' => Tarefa::with(['responsavel', 'projeto', 'triagem', 'sprint', 'relacionadasComoA', 'relacionadasComoB'])->orderBy('id')->get()
                 ->sortBy(fn (Tarefa $tarefa) => array_search($tarefa->status, Tarefa::ORDEM_NA_LISTA, true))
                 ->values(),
             'pessoas' => Pessoa::emOrdemAlfabetica(),
@@ -34,11 +34,13 @@ class TarefaController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $dados = $this->validar($request);
+        $relacionadas = $this->relacionadasDoFormulario($request);
 
-        DB::transaction(function () use ($dados) {
+        DB::transaction(function () use ($dados, $relacionadas) {
             // A abertura é sempre o dia da criação e nunca vem do formulário.
             $tarefa = Tarefa::create($dados + ['abertura' => today()]);
             $tarefa->registrarEvento('Tarefa aberta.');
+            $this->sincronizarRelacionadas($tarefa, $relacionadas ?? []);
         });
 
         return redirect()->route('tarefas.index')->with('aviso', 'Tarefa criada.');
@@ -53,7 +55,12 @@ class TarefaController extends Controller
         $triagemAntes = $tarefa->triagem?->titulo;
         $sprintAntes = $tarefa->sprint?->nome;
 
-        $tarefa->update($this->validar($request));
+        $dados = $this->validar($request);
+        $relacionadas = $this->relacionadasDoFormulario($request);
+        $tarefa->update($dados);
+        if ($relacionadas !== null) {
+            $this->sincronizarRelacionadas($tarefa, $relacionadas);
+        }
 
         if ($tarefa->wasChanged('titulo')) {
             $tarefa->registrarEvento("Título: «{$antes['titulo']}» → «{$tarefa->titulo}»");
@@ -101,6 +108,40 @@ class TarefaController extends Controller
         $this->datasParaOBanco($request, 'prazo');
 
         return $request->validate(self::regras());
+    }
+
+    /**
+     * Tarefas relacionadas escolhidas no formulário (campo relacionadas[]). Null quando o
+     * formulário não tem o campo: aí as relações ficam como estão.
+     *
+     * @return list<int>|null
+     */
+    private function relacionadasDoFormulario(Request $request): ?array
+    {
+        if (! $request->has('_relacionadas')) {
+            return null;
+        }
+
+        $request->validate([
+            'relacionadas' => ['nullable', 'array'],
+            'relacionadas.*' => ['integer', Rule::exists('tarefas', 'id')],
+        ]);
+
+        return array_values(array_unique(array_map('intval', $request->input('relacionadas', []))));
+    }
+
+    /** Deixa a tarefa relacionada exatamente às tarefas da lista, registrando o que mudou nas duas pontas. */
+    private function sincronizarRelacionadas(Tarefa $tarefa, array $ids): void
+    {
+        $atuais = $tarefa->relacionadas()->pluck('id')->all();
+        $ids = array_diff($ids, [$tarefa->id]);
+
+        foreach (Tarefa::whereKey(array_diff($ids, $atuais))->orderBy('id')->get() as $outra) {
+            $tarefa->relacionar($outra);
+        }
+        foreach (Tarefa::whereKey(array_diff($atuais, $ids))->orderBy('id')->get() as $outra) {
+            $tarefa->desrelacionar($outra);
+        }
     }
 
     /**

@@ -554,6 +554,38 @@ main > .chat-erro { margin-bottom: 12px; }
   color: var(--texto-fraco);
 }
 
+/* Tarefas relacionadas: etiquetas (#0012 · título ×) e a busca para acrescentar mais */
+.campos fieldset.relacionadas { flex-direction: column; gap: 6px; }
+.relacionadas-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.relacionadas-lista:empty { display: none; }
+.relacionadas-lista li { display: inline-flex; border: 1px solid var(--borda); max-width: 100%; overflow: hidden; }
+.relacionadas-lista button {
+  font: inherit;
+  font-size: 13px;
+  color: var(--texto);
+  background: var(--fundo);
+  border: 0;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.relacionada-abrir { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.relacionada-abrir:hover { text-decoration: underline; }
+.relacionada-tirar { border-left: 1px solid var(--borda) !important; }
+.relacionada-tirar:hover { background: var(--texto); color: var(--fundo); }
+.campos .relacionadas-busca { width: 100%; }
+.relacoes { margin-left: 6px; font-size: 12px; color: var(--texto-fraco); white-space: nowrap; }
+
+/* "#0012" na conversa: abre a tarefa mencionada */
+.mencao {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /*
  * Foto de perfil gerada. O desenho (preto e branco) é usado como máscara de luminância:
  * o que é claro nele sai na cor do texto da paleta, e os traços deixam ver o fundo.
@@ -892,7 +924,7 @@ td.objetivo { white-space: normal; min-width: 200px; max-width: 420px; }
 .barra.filtros select, .barra.filtros input[type="search"], .ordenar-movel select,
 .rolagem, .aviso, .cartao, .paleta, .convite,
 .campos fieldset.opcoes, .mensagem, .anexo-imagem, .anexo-arquivo, .anexo-pendente,
-dialog, .avatar, .triagem-cor { border-radius: var(--raio); }
+dialog, .avatar, .triagem-cor, .relacionadas-lista li { border-radius: var(--raio); }
 
 .status, .anexo-pendente img { border-radius: 3px; }
 
