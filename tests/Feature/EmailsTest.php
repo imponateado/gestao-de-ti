@@ -150,7 +150,8 @@ class EmailsTest extends TestCase
         $this->assertSame(['777', null], [$conexao->cursor, $conexao->erro_de_busca]);
         $this->assertNotNull($conexao->buscado_em);
 
-        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'labelIds=Label_1') && str_contains(urldecode($request->url()), 'newer_than:7d')
+        // Sem limite de data nem de quantidade: tudo o que tem o marcador.
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'labelIds=Label_1') && ! str_contains($request->url(), 'q=')
             && $request->hasHeader('Authorization', 'Bearer token'));
 
         // Buscar de novo não duplica.
@@ -379,7 +380,9 @@ class EmailsTest extends TestCase
             ['links' => ['pasta' => self::GRAPH.'/delta-pasta', 'inbox' => self::GRAPH.'/delta-inbox', 'sentitems' => self::GRAPH.'/delta-enviados']],
             json_decode($conexao->fresh()->cursor, true),
         );
-        Http::assertSent(fn (Request $request) => str_contains(urldecode($request->url()), '/mailFolders/PASTA-1/messages/delta?$select=id,conversationId,isDraft&$filter=receivedDateTime ge '));
+        // A pasta escolhida vem inteira; a Caixa de Entrada só daqui para frente.
+        Http::assertSent(fn (Request $request) => str_ends_with(urldecode($request->url()), '/mailFolders/PASTA-1/messages/delta?$select=id,conversationId,isDraft'));
+        Http::assertSent(fn (Request $request) => str_contains(urldecode($request->url()), '/mailFolders/inbox/messages/delta?$select=id,conversationId,isDraft&$filter=receivedDateTime ge '));
     }
 
     public function test_escolher_a_pasta_lista_os_marcadores_e_recomeca_a_leitura(): void

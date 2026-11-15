@@ -9,14 +9,12 @@ namespace App\Services\Email;
  */
 interface CaixaDeEmail
 {
-    /** Na primeira leitura de uma pasta, quantos dias para trás trazer. */
-    public const DIAS_NA_PRIMEIRA_BUSCA = 7;
-
     /** @return array<string, string> id da pasta => nome que a pessoa vê */
     public function pastas(string $token): array;
 
     /**
-     * Mensagens novas desde o cursor (null = primeira leitura) e o cursor para a próxima vez.
+     * Mensagens novas desde o cursor e o cursor para a próxima vez. Na primeira leitura (cursor
+     * null) vem tudo o que já está na pasta escolhida, de qualquer data.
      * Traz o que entrou na pasta escolhida (na_pasta) e também o que entrou no resto da caixa,
      * inclusive as enviadas, para quem chama achar as respostas de conversas que já são tarefa.
      *

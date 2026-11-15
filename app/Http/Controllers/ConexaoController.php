@@ -131,7 +131,7 @@ class ConexaoController extends Controller
             'pasta' => ['nullable', 'string', Rule::in(array_map('strval', array_keys($pastas)))],
         ])['pasta'] ?? null;
 
-        // Pasta nova: a próxima busca começa do zero e traz os últimos dias dela.
+        // Pasta nova: a próxima busca começa do zero e traz tudo o que já está nela.
         if ($pasta !== $conexao->pasta) {
             $conexao->update(['pasta' => $pasta, 'pasta_nome' => $pasta ? $pastas[$pasta] : null, 'cursor' => null, 'erro_de_busca' => null]);
         }

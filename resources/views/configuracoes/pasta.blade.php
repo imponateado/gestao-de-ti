@@ -30,7 +30,7 @@
     </div>
     <p class="cartao-nota">
       Os e-mails que entrarem {{ $provedor === 'google' ? 'com este marcador' : 'nesta pasta' }} aparecem na aba E-mails para você
-      aprovar ou reprovar; na primeira busca, vêm os dos últimos {{ \App\Services\Email\CaixaDeEmail::DIAS_NA_PRIMEIRA_BUSCA }} dias.
+      aprovar ou reprovar; na primeira busca vem tudo o que já está {{ $provedor === 'google' ? 'com ele' : 'nela' }}, de qualquer data.
       Respostas de conversas que já viraram tarefa entram direto na tarefa, estejam onde estiverem.
       @if ($provedor === 'google' && $pastas === [])
         Você ainda não tem marcadores: crie um no Gmail (por exemplo, «GSTI») e volte aqui.

@@ -7,6 +7,7 @@ use App\Models\EmailRecebido;
 use App\Models\Mensagem;
 use App\Models\Tarefa;
 use App\Services\Email\CaixaDeEmail;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Collection;
@@ -34,8 +35,9 @@ class RecebimentoDeEmails
             return 0;
         }
 
-        // "Buscar agora" e a busca agendada não leem a mesma caixa ao mesmo tempo.
-        return Cache::lock("buscar-emails-{$conexao->id}", 300)->get(fn () => $this->buscarSemConcorrencia($conexao)) ?? 0;
+        // "Buscar agora" e a busca agendada não leem a mesma caixa ao mesmo tempo. A trava dura até
+        // uma hora porque a primeira busca de uma pasta cheia baixa todos os e-mails dela.
+        return Cache::lock("buscar-emails-{$conexao->id}", 3600)->get(fn () => $this->buscarSemConcorrencia($conexao)) ?? 0;
     }
 
     private function buscarSemConcorrencia(Conexao $conexao): int
@@ -188,7 +190,11 @@ class RecebimentoDeEmails
         ]);
         $email->setRelation('conexao', $conexao);
 
-        $this->destinar($email);
+        try {
+            $this->destinar($email);
+        } catch (UniqueConstraintViolationException) {
+            return false; // outra busca registrou o mesmo e-mail enquanto este era baixado
+        }
 
         return true;
     }

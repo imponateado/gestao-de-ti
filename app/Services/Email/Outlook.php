@@ -40,8 +40,9 @@ class Outlook implements CaixaDeEmail
         $mensagens = [];
         $novosLinks = [];
         foreach ($acompanhadas as $chave => $idDaPasta) {
-            // Na pasta escolhida, a primeira leitura traz os últimos dias; nas outras, só daqui para frente.
-            $desde = $chave === 'pasta' ? now()->subDays(self::DIAS_NA_PRIMEIRA_BUSCA) : now();
+            // Na pasta escolhida, a primeira leitura traz tudo, de qualquer data. Na Caixa de Entrada
+            // e nos Enviados só interessa o que chegar daqui para frente (as respostas novas).
+            $desde = $chave === 'pasta' ? null : now();
             [$itens, $novosLinks[$chave]] = $this->delta($token, $idDaPasta, $links[$chave] ?? null, $desde);
 
             foreach ($itens as $item) {
@@ -76,13 +77,13 @@ class Outlook implements CaixaDeEmail
      *
      * @return array{0: list<array<string, mixed>>, 1: string}
      */
-    private function delta(string $token, string $pasta, ?string $link, Carbon $desde): array
+    private function delta(string $token, string $pasta, ?string $link, ?Carbon $desde): array
     {
         $link = $link ?: null;
-        $url = $link ?? self::API.'/mailFolders/'.rawurlencode($pasta).'/messages/delta?'.http_build_query([
+        $url = $link ?? self::API.'/mailFolders/'.rawurlencode($pasta).'/messages/delta?'.http_build_query(array_filter([
             '$select' => 'id,conversationId,isDraft',
-            '$filter' => 'receivedDateTime ge '.$desde->copy()->utc()->format('Y-m-d\TH:i:s\Z'),
-        ]);
+            '$filter' => $desde ? 'receivedDateTime ge '.$desde->copy()->utc()->format('Y-m-d\TH:i:s\Z') : null,
+        ]));
 
         $itens = [];
         while (true) {

@@ -18,9 +18,6 @@ class Gmail implements CaixaDeEmail
     /** Mensagens com estes marcadores nunca viram tarefa. */
     private const IGNORADOS = ['DRAFT', 'SPAM', 'TRASH'];
 
-    /** Teto da primeira leitura, para uma pasta cheia não travar a busca. */
-    private const LIMITE_NA_PRIMEIRA_BUSCA = 200;
-
     public function pastas(string $token): array
     {
         return collect($this->api($token)->get(self::API.'/labels')->throw()->json('labels') ?? [])
@@ -52,7 +49,11 @@ class Gmail implements CaixaDeEmail
         return base64_decode(strtr((string) $resposta->throw()->json('raw'), '-_', '+/'));
     }
 
-    /** @return array{cursor: string, mensagens: list<array{id: string, thread_id: ?string, na_pasta: bool}>} */
+    /**
+     * Tudo o que tem o marcador, de qualquer data (a listagem do Gmail já deixa de fora spam e lixeira).
+     *
+     * @return array{cursor: string, mensagens: list<array{id: string, thread_id: ?string, na_pasta: bool}>}
+     */
     private function primeiraBusca(string $token, string $pasta): array
     {
         // O ponto de partida é pego antes de listar, para não perder o que chegar no meio.
@@ -63,8 +64,7 @@ class Gmail implements CaixaDeEmail
         do {
             $resposta = $this->api($token)->get(self::API.'/messages', array_filter([
                 'labelIds' => $pasta,
-                'q' => 'newer_than:'.self::DIAS_NA_PRIMEIRA_BUSCA.'d',
-                'maxResults' => 100,
+                'maxResults' => 500,
                 'pageToken' => $pagina,
             ]))->throw();
 
@@ -72,7 +72,7 @@ class Gmail implements CaixaDeEmail
                 $mensagens[] = ['id' => $mensagem['id'], 'thread_id' => $mensagem['threadId'] ?? null, 'na_pasta' => true];
             }
             $pagina = $resposta->json('nextPageToken');
-        } while ($pagina && count($mensagens) < self::LIMITE_NA_PRIMEIRA_BUSCA);
+        } while ($pagina);
 
         return ['cursor' => $cursor, 'mensagens' => $mensagens];
     }

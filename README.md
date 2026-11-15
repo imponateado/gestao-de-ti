@@ -82,7 +82,7 @@ As credenciais vêm de um aplicativo OAuth criado no Google Cloud Console e no p
 
 ### Busca de e-mails
 
-Depois de conectar a conta, clique em "Escolher marcador" (Gmail) ou "Escolher pasta" (Microsoft) na tela de Conexões. Na primeira busca vêm os e-mails dos últimos 7 dias daquela pasta; depois, só o que chegar. No Gmail, o jeito mais simples é criar um marcador (por exemplo, «GSTI») e um filtro que o aplique, ou marcar à mão os e-mails que devem virar tarefa.
+Depois de conectar a conta, clique em "Escolher marcador" (Gmail) ou "Escolher pasta" (Microsoft) na tela de Conexões. Na primeira busca vem tudo o que já está naquela pasta, de qualquer data (numa pasta cheia ela demora e enche a aba E-mails); depois, só o que chegar. No Gmail, o jeito mais simples é criar um marcador (por exemplo, «GSTI») e um filtro que o aplique, ou marcar à mão os e-mails que devem virar tarefa.
 
 A busca roda a cada 5 minutos pelo agendador do Laravel, que precisa ficar rodando ao lado do servidor:
 
