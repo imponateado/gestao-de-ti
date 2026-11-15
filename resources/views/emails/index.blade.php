@@ -113,6 +113,8 @@
   <dialog id="modal" class="largo"
           data-url="{{ route('emails.index') }}"
           data-titulo-editar="Revisar conversa"
+          data-usuario="{{ auth()->id() }}"
+          data-chat="{{ auth()->user()->modoDeChat() }}"
           data-padrao="{{ json_encode([]) }}"
           @if ($errors->any()) data-reabrir="{{ json_encode(collect(old())->except(['_token', '_method'])) }}" @endif>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>

@@ -32,7 +32,7 @@ class EmailRecebidoController extends Controller
             ->get();
 
         return view('emails.index', [
-            'conversas' => $this->conversas($emails, $leitor, $pessoas->pluck('nome', 'id')),
+            'conversas' => $this->conversas($emails, $leitor, $pessoas->keyBy('id')),
             'totalDeEmails' => $emails->count(),
             'conexoes' => $conexoes,
             'pessoas' => $pessoas,
@@ -113,14 +113,14 @@ class EmailRecebidoController extends Controller
      * mostra uma linha por conversa, e aprovar cria uma tarefa com ela inteira.
      *
      * @param  Collection<int, EmailRecebido>  $emails
-     * @param  Collection<int, string>  $nomes  nome das pessoas por id
+     * @param  Collection<int, Pessoa>  $pessoas  pessoas ativas, por id
      * @return Collection<int, array<string, mixed>>
      */
-    private function conversas(Collection $emails, LeitorDeEml $leitor, Collection $nomes): Collection
+    private function conversas(Collection $emails, LeitorDeEml $leitor, Collection $pessoas): Collection
     {
         return $emails
             ->groupBy(fn (EmailRecebido $email) => $email->thread_id ? $email->conexao_id.'|'.$email->thread_id : 'email-'.$email->id)
-            ->map(function (Collection $grupo) use ($leitor, $nomes) {
+            ->map(function (Collection $grupo) use ($leitor, $pessoas) {
                 $grupo = $grupo->sortBy(fn (EmailRecebido $email) => [$email->recebido_em?->timestamp ?? PHP_INT_MAX, $email->id])->values();
                 $pendentes = $grupo->where('situacao', EmailRecebido::PENDENTE)->values();
                 $situacao = match (true) {
@@ -129,7 +129,9 @@ class EmailRecebidoController extends Controller
                     $grupo->contains('situacao', EmailRecebido::ADICIONADO) => EmailRecebido::ADICIONADO,
                     default => EmailRecebido::REPROVADO,
                 };
-                $autor = fn (EmailRecebido $email) => $nomes[$email->autorId() ?? 0] ?? ($email->de ?: 'Remetente desconhecido');
+                // Quem escreveu: a pessoa do sistema (pelo e-mail) ou, se não for ninguém daqui, o remetente.
+                $pessoa = fn (EmailRecebido $email) => $pessoas[$email->autorId() ?? 0] ?? null;
+                $autor = fn (EmailRecebido $email) => $pessoa($email)?->nome ?? ($email->de ?: 'Remetente desconhecido');
                 $primeiro = $pendentes->first() ?? $grupo->first();
 
                 return [
@@ -146,6 +148,9 @@ class EmailRecebidoController extends Controller
                     // O que entra na tarefa ao aprovar: o primeiro e-mail inteiro e, das respostas, só o texto novo.
                     'mensagens' => $pendentes->map(fn (EmailRecebido $email, int $posicao) => [
                         'autor' => $autor($email),
+                        // Como no chat das tarefas: as mensagens de quem está logado aparecem como "minhas".
+                        'autor_id' => $pessoa($email)?->id,
+                        'autor_avatar' => $pessoa($email)?->avatarUrl(),
                         'quando' => $email->recebido_em?->format('d/m/Y H:i'),
                         'texto' => Str::limit(trim($posicao === 0 ? $email->corpo : $leitor->textoNovo($email->corpo)) ?: '(e-mail sem texto)', EmailRecebido::MAXIMO_DE_TEXTO - 3, '...'),
                     ])->all(),

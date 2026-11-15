@@ -477,7 +477,12 @@ class EmailsTest extends TestCase
 
         // Uma linha por conversa.
         $this->get('/emails')->assertOk()->assertSee('2 conversas (5 e-mails)')
-            ->assertSeeInOrder(['Nota fiscal prestação de serviço.', 'Admin de Teste, Luis &lt;luis@cliente.com&gt;', '4'], false);
+            ->assertSeeInOrder(['Nota fiscal prestação de serviço.', 'Admin de Teste, Luis &lt;luis@cliente.com&gt;', '4'], false)
+            // A revisão segue o modo do chat e marca as mensagens de quem está logado, como nas tarefas.
+            ->assertSee('data-chat="baloes"', false)
+            ->assertSee('data-usuario="'.$this->eu->id.'"', false)
+            ->assertSee('&quot;autor_id&quot;:'.$this->eu->id.',&quot;autor_avatar&quot;:&quot;https:', false)
+            ->assertSee('&quot;autor_id&quot;:null,&quot;autor_avatar&quot;:null', false);
 
         // Aprovar a partir de qualquer e-mail da conversa cria uma tarefa só, com ela inteira e em ordem.
         $resposta = EmailRecebido::where('id_externo', 'n4')->sole();

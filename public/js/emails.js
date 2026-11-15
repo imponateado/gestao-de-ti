@@ -7,6 +7,8 @@
   const cabecalho = modal.querySelector('[data-email-cabecalho]');
   const lista = modal.querySelector('.previa .mensagens');
   const reprovar = document.getElementById('reprovar-conversa');
+  lista.dataset.chat = modal.dataset.chat || 'baloes'; // modo escolhido em Configurações → Aparência
+  const usuarioId = modal.dataset.usuario;
 
   modal.addEventListener('modal:aberto', (evento) => {
     const { id, registro } = evento.detail;
@@ -21,13 +23,25 @@
       anexos.length ? `anexos (não entram na tarefa): ${anexos.join(', ')}` : null,
     ].filter(Boolean).join(' · ');
 
+    // Desenhado como a conversa das tarefas (chat.js): o mesmo modo, e as suas mensagens como "minhas".
     lista.replaceChildren(...mensagens.map((mensagem) => {
       const li = document.createElement('li');
       li.className = 'mensagem';
+      if (mensagem.autor_id != null && String(mensagem.autor_id) === usuarioId) li.classList.add('minha');
       const meta = document.createElement('span');
       meta.className = 'meta';
-      meta.textContent = [mensagem.autor, mensagem.quando].filter(Boolean).join(' · ');
-      li.append(meta, mensagem.texto);
+      if (mensagem.autor_avatar) {
+        const avatar = document.createElement('span');
+        avatar.className = 'avatar';
+        avatar.style.setProperty('--avatar', `url("${mensagem.autor_avatar}")`);
+        avatar.setAttribute('aria-hidden', 'true');
+        meta.append(avatar, ' ');
+      }
+      meta.append([mensagem.autor, mensagem.quando].filter(Boolean).join(' · '));
+      const corpo = document.createElement('span');
+      corpo.className = 'texto';
+      corpo.textContent = mensagem.texto;
+      li.append(meta, corpo);
       return li;
     }));
   });
