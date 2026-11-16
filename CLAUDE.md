@@ -80,7 +80,7 @@ Models use PHP attributes (`#[Fillable]`, `#[Hidden]`). Alphabetical ordering is
 
 There are no passwords anywhere (`Pessoa::getAuthPassword()` returns null). Login uses the official `laravel/passkeys` package with a hand-written WebAuthn client in `public/js/passkeys.js`.
 
-- The first passkey (or a replacement) is registered through a single-use "link de acesso" valid for 48h (`Pessoa::gerarConvite()`, `ConviteController`); only its SHA-256 hash is stored. People with `pessoas.gerar_link` generate links in the Pessoas tab (only for people they may `gerenciar`), and `gsti:admin`, which is also the lock-out escape hatch.
+- The first passkey (or a replacement) is registered through a single-use "link de acesso" valid for 48h (`Pessoa::gerarConvite()`, `ConviteController`); only its SHA-256 hash is stored. The link page also has "Entrar sem passkey" (`ConviteController::entrar`, POST so link previewers can't burn it): an active person is logged in (remembered) without registering anything, for browsers without passkey support; it uses up the link like a registration. People with `pessoas.gerar_link` generate links in the Pessoas tab (only for people they may `gerenciar`), and `gsti:admin`, which is also the lock-out escape hatch.
 - `AppServiceProvider` wires `Passkeys::authorizeLoginUsing` so only `ativa` people can log in.
 - A passkey is bound to the origin it was registered on. The relying party defaults to the `APP_URL` host; `App\Http\Middleware\EnderecoDasPasskeys` switches it per request for origins listed in `PASSKEYS_ENDERECOS_EXTRAS` (e.g. a Cloudflare tunnel). `bootstrap/app.php` trusts only local proxies.
 

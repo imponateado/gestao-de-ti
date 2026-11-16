@@ -43,6 +43,23 @@ class ConviteController extends Controller
         return view('auth.convite', ['pessoa' => $pessoa, 'codigo' => $codigo]);
     }
 
+    /** Entra pelo link sem cadastrar passkey, para navegadores que não suportam. Vale uma vez, como o cadastro. */
+    public function entrar(Request $request, Pessoa $pessoa, string $codigo): RedirectResponse
+    {
+        abort_unless($pessoa->conviteValido($codigo), 410, 'Este link de acesso não vale mais.');
+
+        if ($pessoa->situacao !== Pessoa::ATIVA) {
+            return redirect()->route('login')->with('aviso', 'O seu acesso ainda aguarda a aprovação de um administrador.');
+        }
+
+        $pessoa->encerrarConvite();
+        // Lembrado no navegador: sem passkey, sair significaria pedir outro link.
+        Auth::login($pessoa, remember: true);
+        $request->session()->regenerate();
+
+        return redirect('/');
+    }
+
     /** Desafio do WebAuthn para criar a passkey, guardado na sessão até a resposta voltar. */
     public function opcoes(Request $request, Pessoa $pessoa, string $codigo, GenerateRegistrationOptions $gerar): JsonResponse
     {

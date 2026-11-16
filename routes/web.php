@@ -32,6 +32,8 @@ Route::middleware('guest')->group(function () {
     Route::get('acesso/{pessoa}/{codigo}', [ConviteController::class, 'formulario'])->name('convite.formulario');
     Route::get('acesso/{pessoa}/{codigo}/opcoes', [ConviteController::class, 'opcoes'])->middleware('throttle:10,1')->name('convite.opcoes');
     Route::post('acesso/{pessoa}/{codigo}', [ConviteController::class, 'store'])->middleware('throttle:10,1')->name('convite.store');
+    // Para navegadores sem passkey: o link (que já dá acesso à conta) entra direto, sem cadastrar nada.
+    Route::post('acesso/{pessoa}/{codigo}/entrar', [ConviteController::class, 'entrar'])->middleware('throttle:10,1')->name('convite.entrar');
 });
 
 // --- Com login

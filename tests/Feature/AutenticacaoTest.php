@@ -140,6 +140,26 @@ class AutenticacaoTest extends TestCase
         $this->get($terceiro)->assertStatus(410);
     }
 
+    public function test_link_de_acesso_entra_sem_passkey_uma_vez_e_so_para_quem_esta_ativo(): void
+    {
+        $pendente = $this->pessoa(['email' => 'pendente@exemplo.com', 'situacao' => Pessoa::PENDENTE]);
+        $link = $this->caminho($pendente->gerarConvite());
+        $this->post("{$link}/entrar")->assertRedirect('/entrar');
+        $this->assertGuest();
+        $this->get($link)->assertOk(); // não gastou o link
+
+        $pessoa = $this->pessoa();
+        $link = $this->caminho($pessoa->gerarConvite());
+        $this->get($link)->assertSee('Entrar sem passkey');
+        $this->post("{$link}/entrar")->assertRedirect('/');
+        $this->assertAuthenticatedAs($pessoa);
+        $this->assertSame(0, $pessoa->passkeys()->count());
+
+        $this->post('/sair');
+        $this->post("{$link}/entrar")->assertStatus(410);
+        $this->assertGuest();
+    }
+
     public function test_administrador_gera_link_ao_criar_aprovar_e_sob_demanda(): void
     {
         $this->entrarComo();

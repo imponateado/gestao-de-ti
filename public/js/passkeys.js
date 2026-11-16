@@ -119,7 +119,7 @@
       const nome = cadastro.elements.nome.value.trim();
       if (!nome) return;
 
-      executar(cadastro.querySelector('[type="submit"]'), async () => {
+      executar(cadastro.querySelector('[type="submit"]:not([form])'), async () => {
         const { options } = await pedir(cadastro.dataset.opcoes);
         const credencial = await navigator.credentials.create({ publicKey: opcoesDeCriacao(options) });
         const { redirect } = await pedir(cadastro.dataset.url, { name: nome, credential: credencialEmJson(credencial) });

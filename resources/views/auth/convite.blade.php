@@ -16,11 +16,17 @@
       </label>
       <p class="chat-erro" role="alert" data-passkey-erro hidden></p>
     </div>
-    <p class="cartao-nota">Este link só funciona uma vez. Faça o cadastro no aparelho que você vai usar no dia a dia.</p>
+    <p class="cartao-nota">
+      Este link só funciona uma vez. Faça o cadastro no aparelho que você vai usar no dia a dia.
+      Se o seu navegador não aceita passkey, use "Entrar sem passkey": você fica conectado neste navegador e, se sair, vai precisar de um novo link.
+    </p>
     <div class="modal-acoes">
+      <button class="botao" type="submit" form="sem-passkey">Entrar sem passkey</button>
       <button class="botao cheio" type="submit">Cadastrar passkey</button>
     </div>
   </form>
+  {{-- Fora do formulário da passkey (formulários não se aninham); o botão acima aponta para ele com form="sem-passkey". --}}
+  <form id="sem-passkey" method="post" action="{{ route('convite.entrar', ['pessoa' => $pessoa, 'codigo' => $codigo]) }}" hidden>@csrf</form>
 @endsection
 
 @push('scripts')
