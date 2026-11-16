@@ -52,7 +52,10 @@ class MensagemController extends Controller
             return $mensagem;
         });
 
-        $mencionadas = $this->relacionarMencionadas($tarefa, (string) ($dados['texto'] ?? ''));
+        // Relacionar muda a tarefa: a menção só relaciona para quem pode editar tarefas.
+        $mencionadas = $request->user()->can('tarefas.editar')
+            ? $this->relacionarMencionadas($request, $tarefa, (string) ($dados['texto'] ?? ''))
+            : [];
 
         // "relacionadas": tarefas que passaram a ser relacionadas por esta mensagem, para a tela
         // atualizar o campo e recarregar a conversa (que ganhou as linhas automáticas).
@@ -60,11 +63,12 @@ class MensagemController extends Controller
     }
 
     /**
-     * Escrever "#0012" (ou "#12") numa mensagem relaciona esta tarefa à de número 12, se ela existir.
+     * Escrever "#0012" (ou "#12") numa mensagem relaciona esta tarefa à de número 12, se ela existir
+     * e a pessoa puder vê-la (senão a resposta revelaria o título de uma tarefa alheia).
      *
      * @return list<array{id: int, titulo: string}> as relações novas
      */
-    private function relacionarMencionadas(Tarefa $tarefa, string $texto): array
+    private function relacionarMencionadas(Request $request, Tarefa $tarefa, string $texto): array
     {
         preg_match_all('/(?<![\w&#])#(\d{1,9})\b/u', $texto, $achados);
         $ids = array_diff(array_unique(array_map('intval', $achados[1])), [$tarefa->id]);
@@ -73,7 +77,7 @@ class MensagemController extends Controller
         }
 
         $novas = [];
-        foreach (Tarefa::whereKey($ids)->orderBy('id')->get() as $outra) {
+        foreach (Tarefa::whereKey($ids)->visiveisPara($request->user())->orderBy('id')->get() as $outra) {
             if ($tarefa->relacionar($outra, ' (mencionada na conversa)')) {
                 $novas[] = ['id' => $outra->id, 'titulo' => $outra->titulo];
             }

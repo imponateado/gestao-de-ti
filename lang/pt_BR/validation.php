@@ -26,6 +26,13 @@ return [
     'uploaded' => 'O envio do arquivo falhou. Ele pode ser grande demais.',
     'array' => 'O campo :attribute está em formato inválido.',
 
+    // Ao criar ou editar uma pessoa, quem não é administrador só dá papéis que pode atribuir (Pessoa::podeAtribuir()).
+    'custom' => [
+        'papel' => [
+            'in' => 'Você não pode dar esse papel: ele permite coisas que o seu não permite.',
+        ],
+    ],
+
     'attributes' => [
         'titulo' => 'título',
         'status' => 'status',
@@ -58,6 +65,8 @@ return [
         'autor_id' => 'autor',
         'admin' => 'administrador',
         'pasta' => 'pasta',
+        'permissoes' => 'permissões',
+        'permissoes.*' => 'permissão',
         'relacionadas' => 'tarefas relacionadas',
         'relacionadas.*' => 'tarefa relacionada',
         'paleta' => 'paleta',

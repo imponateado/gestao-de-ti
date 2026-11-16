@@ -201,9 +201,24 @@
     if (botao) trocarAba(botao.dataset.aba);
   });
 
+  // Sem permissão de editar tarefas, as Informações de uma tarefa existente ficam só para leitura
+  // (o servidor recusa de qualquer jeito). Os campos que já nascem desabilitados continuam assim.
+  const podeEditar = modal.dataset.podeEditar !== '0';
+  const sempreDesabilitados = new Set(form.querySelectorAll(':disabled'));
+  function somenteLeitura(sim) {
+    for (const campo of form.querySelectorAll('.campos input, .campos select')) {
+      if (!sempreDesabilitados.has(campo)) campo.disabled = sim;
+    }
+    form.querySelector('[data-salvar]').hidden = sim;
+  }
+
+  // Sem permissão de escrever na conversa, ela só é lida.
+  envio.hidden = modal.dataset.podeComentar === '0';
+
   modal.addEventListener('modal:aberto', (evento) => {
     const { id, registro, comErros } = evento.detail;
     tarefaId = id ? Number(id) : null;
+    somenteLeitura(!!tarefaId && !podeEditar);
     modal.classList.toggle('com-chat', !!tarefaId);
     chat.hidden = !tarefaId;
     abas.hidden = !tarefaId;

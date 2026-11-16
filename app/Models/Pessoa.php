@@ -171,6 +171,75 @@ class Pessoa extends Authenticatable implements PasskeyUser
         return null;
     }
 
+    /**
+     * O registro do papel da pessoa (aba Papéis), ligado pelo nome guardado em `pessoas.papel`.
+     *
+     * @return BelongsTo<Papel, $this>
+     */
+    public function papelCadastrado(): BelongsTo
+    {
+        return $this->belongsTo(Papel::class, 'papel', 'nome');
+    }
+
+    /**
+     * O que a pessoa pode fazer: tudo, se for administradora; senão, o que o papel dela marca.
+     *
+     * @return list<string>
+     */
+    public function permissoes(): array
+    {
+        return $this->admin ? Papel::todasAsPermissoes() : ($this->papelCadastrado?->listaDePermissoes() ?? []);
+    }
+
+    /** Chave "recurso.ação" de Papel::PERMISSOES. As rotas e as telas perguntam pelo Gate de mesmo nome. */
+    public function temPermissao(string $permissao): bool
+    {
+        return $this->admin || in_array($permissao, $this->permissoes(), true);
+    }
+
+    /**
+     * Só dá um papel a alguém quem já tem tudo o que esse papel permite. Sem isso, quem cria
+     * pessoas poderia criar uma com um papel mais forte, pegar o link de acesso dela e entrar como ela.
+     */
+    public function podeAtribuir(Papel $papel): bool
+    {
+        return $this->admin || array_diff($papel->listaDePermissoes(), $this->permissoes()) === [];
+    }
+
+    /**
+     * Editar, excluir, aprovar ou gerar o link de acesso de outra pessoa: quem não é
+     * administrador só mexe em quem não é administrador e não tem papel mais forte que o seu.
+     */
+    public function podeGerenciar(self $alvo): bool
+    {
+        if ($this->admin) {
+            return true;
+        }
+        if ($alvo->admin) {
+            return false;
+        }
+
+        return $alvo->papelCadastrado === null || $this->podeAtribuir($alvo->papelCadastrado);
+    }
+
+    /** Nomes dos papéis que a pessoa pode dar a alguém (ver podeAtribuir()). */
+    public function papeisQuePodeAtribuir(): array
+    {
+        return Papel::query()->get()->filter(fn (Papel $papel) => $this->podeAtribuir($papel))->pluck('nome')->all();
+    }
+
+    /** A primeira aba que a pessoa pode ver, para onde vai quem abre o endereço raiz. */
+    public function telaInicial(): string
+    {
+        foreach (['tarefas.ver' => 'tarefas.index', 'emails.usar' => 'emails.index', 'sprints.ver' => 'sprints.index', 'pessoas.ver' => 'pessoas.index'] as $permissao => $rota) {
+            if ($this->temPermissao($permissao)) {
+                return route($rota);
+            }
+        }
+
+        return route('configuracoes.aparencia.edit');
+    }
+
     /** Não há senha: o login é só por passkey. */
     public function getAuthPassword(): ?string
     {

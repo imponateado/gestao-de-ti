@@ -18,10 +18,12 @@
   <div class="barra">
     <h2>Pessoas</h2>
     <div class="barra-acoes">
-      <button class="botao" type="button" data-novo
-              data-titulo="Solicitar adição de pessoa"
-              data-extra="{{ json_encode(['solicitacao' => '1']) }}">Solicitar adição de pessoa</button>
-      @can('administrar')
+      @can('pessoas.solicitar')
+        <button class="botao" type="button" data-novo
+                data-titulo="Solicitar adição de pessoa"
+                data-extra="{{ json_encode(['solicitacao' => '1']) }}">Solicitar adição de pessoa</button>
+      @endcan
+      @can('pessoas.criar')
         <button class="botao" type="button" data-novo>+ Nova pessoa</button>
       @endcan
     </div>
@@ -41,7 +43,7 @@
           <th>Papel</th>
           <th>Tarefas</th>
           <th>Passkeys</th>
-          @can('administrar') <th>Ações</th> @endcan
+          @canany(['pessoas.editar', 'pessoas.gerar_link', 'pessoas.excluir']) <th>Ações</th> @endcanany
         </tr>
       </thead>
       <tbody>
@@ -58,32 +60,43 @@
             </td>
             <td>{{ $pessoa->tarefas_count }}</td>
             <td @class(['fraco' => ! $pessoa->passkeys_count])>{{ $pessoa->passkeys_count ?: 'nenhuma' }}</td>
-            @can('administrar')
+            @canany(['pessoas.editar', 'pessoas.gerar_link', 'pessoas.excluir'])
               <td>
-                <button class="botao" type="button" data-editar="{{ json_encode([
-                  'id' => $pessoa->id,
-                  'nome' => $pessoa->nome,
-                  'email' => $pessoa->email,
-                  'times' => $pessoa->times->pluck('id'),
-                  'projetos' => $pessoa->projetos->pluck('id'),
-                  'papel' => $pessoa->papel,
-                  'admin' => $pessoa->admin ? '1' : '0',
-                ]) }}">Editar</button>
-                <form class="em-linha" method="post" action="{{ route('pessoas.convite', $pessoa) }}">
-                  @csrf
-                  <button class="botao" type="submit" title="Gera um link para a pessoa cadastrar uma passkey">Link de acesso</button>
-                </form>
-                @unless ($pessoa->is(auth()->user()))
-                  <form class="em-linha" method="post" action="{{ route('pessoas.destroy', $pessoa) }}"
-                        data-confirmar="Excluir {{ $pessoa->nome }}?{{ $pessoa->tarefas_count ? ' As tarefas dessa pessoa ficam sem responsável.' : '' }} As mensagens continuam com o nome dela; as passkeys e as contas de e-mail conectadas são removidas."
-                        data-confirmar-acao="Excluir">
-                    @csrf
-                    @method('DELETE')
-                    <button class="botao" type="submit">Excluir</button>
-                  </form>
-                @endunless
+                {{-- Quem não é administrador só mexe em quem não é administrador nem tem papel mais forte que o seu --}}
+                @can('gerenciar', $pessoa)
+                  @can('pessoas.editar')
+                    <button class="botao" type="button" data-editar="{{ json_encode([
+                      'id' => $pessoa->id,
+                      'nome' => $pessoa->nome,
+                      'email' => $pessoa->email,
+                      'times' => $pessoa->times->pluck('id'),
+                      'projetos' => $pessoa->projetos->pluck('id'),
+                      'papel' => $pessoa->papel,
+                      'admin' => $pessoa->admin ? '1' : '0',
+                    ]) }}">Editar</button>
+                  @endcan
+                  @can('pessoas.gerar_link')
+                    <form class="em-linha" method="post" action="{{ route('pessoas.convite', $pessoa) }}">
+                      @csrf
+                      <button class="botao" type="submit" title="Gera um link para a pessoa cadastrar uma passkey">Link de acesso</button>
+                    </form>
+                  @endcan
+                  @can('pessoas.excluir')
+                    @unless ($pessoa->is(auth()->user()))
+                      <form class="em-linha" method="post" action="{{ route('pessoas.destroy', $pessoa) }}"
+                            data-confirmar="Excluir {{ $pessoa->nome }}?{{ $pessoa->tarefas_count ? ' As tarefas dessa pessoa ficam sem responsável.' : '' }} As mensagens continuam com o nome dela; as passkeys e as contas de e-mail conectadas são removidas."
+                            data-confirmar-acao="Excluir">
+                        @csrf
+                        @method('DELETE')
+                        <button class="botao" type="submit">Excluir</button>
+                      </form>
+                    @endunless
+                  @endcan
+                @else
+                  <span class="fraco">—</span>
+                @endcan
               </td>
-            @endcan
+            @endcanany
           </tr>
         @empty
           <tr><td class="vazio" colspan="9">Nenhuma pessoa</td></tr>
@@ -94,7 +107,7 @@
 
   <p class="rodape">{{ $pessoas->count() }} {{ $pessoas->count() === 1 ? 'pessoa' : 'pessoas' }}</p>
 
-  {{-- Solicitações de adição: viram pessoas do sistema quando um administrador aprova. --}}
+  {{-- Solicitações de adição: viram pessoas do sistema quando alguém com pessoas.aprovar aprova. --}}
   <div class="barra secao">
     <h2>Solicitações de adição</h2>
   </div>
@@ -113,7 +126,7 @@
           <th>Papel</th>
           <th>Solicitada em</th>
           <th>Passkeys</th>
-          @can('administrar') <th>Ações</th> @endcan
+          @can('pessoas.aprovar') <th>Ações</th> @endcan
         </tr>
       </thead>
       <tbody>
@@ -127,8 +140,12 @@
             <td><span class="status pausada">{{ $solicitacao->papel }}</span></td>
             <td class="fraco">{{ $solicitacao->created_at->format('d/m/Y H:i') }}@if ($solicitacao->origem)<br>{{ $solicitacao->origem }}@endif</td>
             <td @class(['fraco' => ! $solicitacao->passkeys_count])>{{ $solicitacao->passkeys_count ?: 'nenhuma' }}</td>
-            @can('administrar')
+            @can('pessoas.aprovar')
               <td>
+                {{-- Só aprova quem tem tudo o que o papel pedido permite --}}
+                @cannot('gerenciar', $solicitacao)
+                  <span class="fraco" title="O papel pedido permite coisas que o seu não permite">papel acima do seu</span>
+                @else
                 <form class="em-linha" method="post" action="{{ route('pessoas.aprovar', $solicitacao) }}">
                   @csrf
                   <button class="botao" type="submit">Aprovar</button>
@@ -140,6 +157,7 @@
                   @method('DELETE')
                   <button class="botao" type="submit">Recusar</button>
                 </form>
+                @endcannot
               </td>
             @endcan
           </tr>
@@ -152,7 +170,7 @@
 
   <p class="rodape">
     {{ $solicitacoes->count() }} {{ $solicitacoes->count() === 1 ? 'solicitação pendente' : 'solicitações pendentes' }}.
-    Só administradores aprovam ou recusam.
+    Quem pode aprovar ou recusar depende do papel.
   </p>
 
   {{-- Modal único: serve para adicionar, solicitar adição e editar --}}

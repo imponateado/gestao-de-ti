@@ -58,23 +58,29 @@
 
 @auth
   @php
+    // [ícone, rota, rotas em que a aba fica marcada, nome, permissão para ver (null = todos)]
     $abas = [
       'Trabalho' => [
-        ['tarefas', 'tarefas.index', 'tarefas.*', 'Tarefas'],
-        ['emails', 'emails.index', 'emails.*', 'E-mails'],
-        ['sprints', 'sprints.index', 'sprints.*', 'Sprints'],
+        ['tarefas', 'tarefas.index', 'tarefas.*', 'Tarefas', 'tarefas.ver'],
+        ['emails', 'emails.index', 'emails.*', 'E-mails', 'emails.usar'],
+        ['sprints', 'sprints.index', 'sprints.*', 'Sprints', 'sprints.ver'],
       ],
       'Cadastros' => [
-        ['pessoas', 'pessoas.index', 'pessoas.*', 'Pessoas'],
-        ['times', 'times.index', 'times.*', 'Times'],
-        ['projetos', 'projetos.index', 'projetos.*', 'Projetos'],
-        ['papeis', 'papeis.index', 'papeis.*', 'Papéis'],
-        ['triagem', 'triagens.index', 'triagens.*', 'Triagem'],
+        ['pessoas', 'pessoas.index', 'pessoas.*', 'Pessoas', 'pessoas.ver'],
+        ['times', 'times.index', 'times.*', 'Times', 'times.ver'],
+        ['projetos', 'projetos.index', 'projetos.*', 'Projetos', 'projetos.ver'],
+        ['papeis', 'papeis.index', 'papeis.*', 'Papéis', 'papeis.ver'],
+        ['triagem', 'triagens.index', 'triagens.*', 'Triagem', 'triagens.ver'],
       ],
       'Conta' => [
-        ['configuracoes', 'configuracoes', 'configuracoes*', 'Configurações'],
+        ['configuracoes', 'configuracoes', 'configuracoes*', 'Configurações', null],
       ],
     ];
+    // Só as abas que a pessoa pode ver; um grupo que fica vazio some inteiro.
+    $abas = array_filter(array_map(
+      fn ($links) => array_filter($links, fn ($link) => $link[4] === null || $eu->can($link[4])),
+      $abas,
+    ));
   @endphp
   <nav>
     @foreach ($abas as $grupo => $links)

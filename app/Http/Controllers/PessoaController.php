@@ -15,17 +15,18 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Qualquer pessoa logada vê a lista e pode solicitar a adição de alguém.
- * Criar direto, editar, excluir, aprovar e recusar são só para administradores
- * (as rotas dessas ações exigem a permissão "administrar").
+ * Aba Pessoas. Cada ação pede a sua permissão (pessoas.ver, .solicitar, .criar, .editar, .excluir,
+ * .aprovar; ver routes/web.php). Quem não é administrador só mexe em quem pode gerenciar
+ * (Pessoa::podeGerenciar()) e só dá papéis que pode atribuir (Pessoa::podeAtribuir()).
+ * Tornar alguém administrador é só para administradores.
  */
 class PessoaController extends Controller
 {
     public function index(): View
     {
         return view('pessoas.index', [
-            'pessoas' => Pessoa::emOrdemAlfabetica(Pessoa::with(['times', 'projetos'])->withCount(['tarefas', 'passkeys'])->where('situacao', Pessoa::ATIVA)),
-            'solicitacoes' => Pessoa::emOrdemAlfabetica(Pessoa::with(['times', 'projetos'])->withCount('passkeys')->where('situacao', Pessoa::PENDENTE)),
+            'pessoas' => Pessoa::emOrdemAlfabetica(Pessoa::with(['times', 'projetos', 'papelCadastrado'])->withCount(['tarefas', 'passkeys'])->where('situacao', Pessoa::ATIVA)),
+            'solicitacoes' => Pessoa::emOrdemAlfabetica(Pessoa::with(['times', 'projetos', 'papelCadastrado'])->withCount('passkeys')->where('situacao', Pessoa::PENDENTE)),
             'papeis' => Papel::emOrdemAlfabetica(),
             'times' => Time::emOrdemAlfabetica(),
             'projetos' => Projeto::emOrdemAlfabetica(),
@@ -34,11 +35,13 @@ class PessoaController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $ehAdmin = $request->user()->admin;
-        // Quem não é administrador só consegue solicitar, mesmo que envie o formulário de criação direta.
-        $solicitacao = $request->boolean('solicitacao') || ! $ehAdmin;
+        $eu = $request->user();
+        // Quem não pode criar direto só consegue solicitar, mesmo que envie o formulário de criação direta.
+        $solicitacao = $request->boolean('solicitacao') || $eu->cannot('pessoas.criar');
+        abort_if($eu->cannot($solicitacao ? 'pessoas.solicitar' : 'pessoas.criar'), 403);
 
-        $dados = $this->validar($request, podeDefinirAdmin: $ehAdmin && ! $solicitacao);
+        // A solicitação pode pedir qualquer papel: quem aprovar é que precisa poder dá-lo.
+        $dados = $this->validar($request, $eu, papelLivre: $solicitacao, podeDefinirAdmin: ! $solicitacao);
         $times = Arr::pull($dados, 'times') ?? [];
         $projetos = Arr::pull($dados, 'projetos') ?? [];
 
@@ -48,7 +51,7 @@ class PessoaController extends Controller
             $pessoa->projetos()->sync($projetos);
 
             return redirect()->route('pessoas.index')
-                ->with('aviso', 'Solicitação registrada. Ela aguarda a aprovação de um administrador.');
+                ->with('aviso', 'Solicitação registrada. Ela aguarda aprovação.');
         }
 
         $pessoa = Pessoa::create($dados);
@@ -64,7 +67,9 @@ class PessoaController extends Controller
 
     public function update(Request $request, Pessoa $pessoa): RedirectResponse
     {
-        $dados = $this->validar($request, $pessoa, podeDefinirAdmin: true);
+        abort_if($request->user()->cannot('gerenciar', $pessoa), 403);
+
+        $dados = $this->validar($request, $request->user(), $pessoa);
 
         if ($pessoa->is($request->user()) && array_key_exists('admin', $dados) && ! $dados['admin']) {
             throw ValidationException::withMessages([
@@ -80,9 +85,12 @@ class PessoaController extends Controller
     }
 
     /** Aprova uma solicitação de adição: a pessoa passa a poder entrar no sistema. */
-    public function aprovar(Pessoa $pessoa): RedirectResponse
+    public function aprovar(Request $request, Pessoa $pessoa): RedirectResponse
     {
         abort_unless($pessoa->situacao === Pessoa::PENDENTE, 404);
+        // Aprovar pode gerar o link de acesso, que aparece para quem aprovou: por isso só aprova
+        // quem já tem tudo o que o papel pedido permite.
+        abort_if($request->user()->cannot('gerenciar', $pessoa), 403);
 
         $pessoa->update(['situacao' => Pessoa::ATIVA]);
         $pessoa->assumirMensagensDeEmail();
@@ -98,6 +106,10 @@ class PessoaController extends Controller
 
     public function destroy(Request $request, Pessoa $pessoa): RedirectResponse
     {
+        // Recusar uma solicitação é parte de aprovar; excluir alguém do sistema é outra permissão.
+        $permissao = $pessoa->situacao === Pessoa::PENDENTE ? 'pessoas.aprovar' : 'pessoas.excluir';
+        abort_if($request->user()->cannot($permissao) || $request->user()->cannot('gerenciar', $pessoa), 403);
+
         if ($pessoa->is($request->user())) {
             return redirect()->route('pessoas.index')->with('aviso', 'Você não pode excluir a si mesmo.');
         }
@@ -122,9 +134,19 @@ class PessoaController extends Controller
         return redirect()->route('pessoas.index')->with('aviso', 'Pessoa excluída.');
     }
 
-    /** @return array<string, mixed> */
-    private function validar(Request $request, ?Pessoa $pessoa = null, bool $podeDefinirAdmin = false): array
+    /**
+     * @param  Pessoa  $eu  quem está salvando
+     * @param  bool  $papelLivre  aceita qualquer papel cadastrado (solicitação); senão, só os que $eu pode atribuir
+     * @param  bool  $podeDefinirAdmin  o formulário pode ligar ou desligar "administrador" (e $eu precisa ser administrador)
+     * @return array<string, mixed>
+     */
+    private function validar(Request $request, Pessoa $eu, ?Pessoa $pessoa = null, bool $papelLivre = false, bool $podeDefinirAdmin = true): array
     {
+        $papel = ['required', 'string', Rule::exists('papeis', 'nome')->withoutTrashed()];
+        if (! $papelLivre && ! $eu->admin) {
+            $papel[] = Rule::in($eu->papeisQuePodeAtribuir());
+        }
+
         $dados = $request->validate([
             'nome' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', Rule::unique('pessoas', 'email')->withoutTrashed()->ignore($pessoa)],
@@ -132,11 +154,11 @@ class PessoaController extends Controller
             'times.*' => ['integer', 'distinct', Rule::exists('times', 'id')->withoutTrashed()],
             'projetos' => ['nullable', 'array'],
             'projetos.*' => ['integer', 'distinct', Rule::exists('projetos', 'id')->withoutTrashed()],
-            'papel' => ['required', 'string', Rule::exists('papeis', 'nome')->withoutTrashed()],
+            'papel' => $papel,
             'admin' => ['nullable', 'boolean'],
         ]);
 
-        if ($podeDefinirAdmin && $request->filled('admin')) {
+        if ($podeDefinirAdmin && $eu->admin && $request->filled('admin')) {
             $dados['admin'] = $request->boolean('admin');
         } else {
             unset($dados['admin']);

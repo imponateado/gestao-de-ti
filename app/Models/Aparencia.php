@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 /**
  * Aparência criada por uma pessoa em Configurações → Aparência: um nome e duas cores
- * (fundo e texto). Qualquer pessoa pode usar; só quem criou ou um administrador altera.
+ * (fundo e texto). Qualquer pessoa pode usar; só quem criou ou quem tem a permissão aparencias.moderar altera.
  * As demais tonalidades (bordas fracas, texto secundário) são misturadas no app.css.
  */
 #[Fillable(['nome', 'cor_fundo', 'cor_texto', 'pessoa_id'])]
@@ -46,7 +46,7 @@ class Aparencia extends Model
 
     public function podeSerAlteradaPor(Pessoa $pessoa): bool
     {
-        return $pessoa->admin || $this->pessoa_id === $pessoa->id;
+        return $this->pessoa_id === $pessoa->id || $pessoa->can('aparencias.moderar');
     }
 
     /** @return Collection<int, self> */

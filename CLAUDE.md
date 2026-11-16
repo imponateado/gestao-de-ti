@@ -28,14 +28,14 @@ PHP needs the `pdo_sqlite`, `sqlite3`, `iconv` and `intl` extensions. Open the a
 
 ### Domain model
 
-- `Pessoa` **is** the authenticatable user (`config/auth.php` points at it; there is no `User` model). `situacao` is `ativa` or `pendente` (an access request awaiting admin approval); `admin` is a boolean and the only permission, exposed as the `administrar` Gate.
+- `Pessoa` **is** the authenticatable user (`config/auth.php` points at it; there is no `User` model). `situacao` is `ativa` or `pendente` (an access request awaiting approval); `admin` is a boolean superuser flag. Everything else a person may do comes from their `Papel` (see "Routes and permissions").
 - `Tarefa` has `status` (constants `STATUS` and `ORDEM_NA_LISTA`), optional `responsavel`, `projeto`, `triagem` and `prazo`. `abertura` is set on creation and is never editable. "Atrasada" is computed by `Tarefa::atrasada()`, never stored.
 - `Mensagem` is the task conversation. `tipo` is `mensagem` (written by someone) or `evento` (automatic audit line). `TarefaController@update` records an event for every changed field via `Tarefa::registrarEvento()`; keep doing that when adding task fields.
 - `Anexo` belongs to a `Mensagem`. Files live on the private `local` disk under `anexos/{tarefa_id}/` with random names and are only served through `AnexoController` (inline for raster images, forced download for everything else).
 - Related tasks: `tarefas_relacionadas` stores each pair once (smaller id in `tarefa_a_id`); read them with `Tarefa::relacionadas()` (merges `relacionadasComoA`/`relacionadasComoB`) and change them only through `relacionar()`/`desrelacionar()`, which log an event in both tasks. The task form sends `relacionadas[]` plus the `_relacionadas` marker (no marker = leave relations alone); `MensagemController` relates tasks mentioned as `#0012` in chat messages and returns them in `relacionadas` so `chat.js`/`relacionadas.js` update the modal.
 - `Sprint` (name, optional goal, start and end dates) has many `Tarefa`; its `situacao()` is computed from the dates, like `atrasada()`.
 - Date fields use `<x-campo-data nome="...">` (always dd/mm/yyyy, because native date inputs follow the browser locale) and controllers call `datasParaOBanco()` before validating.
-- Lookup tables with their own CRUD tab: `Time`, `Projeto` (both many-to-many with `Pessoa`; `Projeto` also has many `Tarefa`), `Papel`, `Triagem` (title + color; migration `000018` inserts the defaults "Emergência", "Urgência" and "Não urgente", because the auto-created database only runs migrations, not seeders). `pessoas.papel` stores the role **name**, so renaming a `Papel` updates people and deleting one in use is refused; the others are FK-based and deletion just detaches.
+- Lookup tables with their own CRUD tab: `Time`, `Projeto` (both many-to-many with `Pessoa`; `Projeto` also has many `Tarefa`), `Papel` (name + `permissoes` JSON list), `Triagem` (title + color; migration `000018` inserts the defaults "Emergência", "Urgência" and "Não urgente", because the auto-created database only runs migrations, not seeders). `pessoas.papel` stores the role **name** (`Pessoa::papelCadastrado()` is a `belongsTo` on `nome`), so renaming a `Papel` updates people and deleting one in use is refused; the others are FK-based and deletion just detaches.
 - `Conexao` is an OAuth2-linked Google/Microsoft mailbox per person (tokens stored with the `encrypted` cast, refreshed by `Conexao::tokenDeAcesso()`). It is **not** a login method. Each one may watch one `pasta` (a Gmail label or an Outlook folder) and keeps a `cursor` (Gmail `historyId`, or Graph deltaLinks as JSON). Sending mail is not implemented yet.
 - `EmailRecebido` is a message fetched from a watched mailbox (see "E-mail fetching" below). `situacao` is `pendente` (awaiting review), `aprovado` (became a task), `adicionado` (went straight into an existing task) or `reprovado`.
 
@@ -47,13 +47,21 @@ Models use PHP attributes (`#[Fillable]`, `#[Hidden]`). Alphabetical ordering is
 
 There are no passwords anywhere (`Pessoa::getAuthPassword()` returns null). Login uses the official `laravel/passkeys` package with a hand-written WebAuthn client in `public/js/passkeys.js`.
 
-- The first passkey (or a replacement) is registered through a single-use "link de acesso" valid for 48h (`Pessoa::gerarConvite()`, `ConviteController`); only its SHA-256 hash is stored. Admins generate links in the Pessoas tab or via `gsti:admin`, which is also the lock-out escape hatch.
+- The first passkey (or a replacement) is registered through a single-use "link de acesso" valid for 48h (`Pessoa::gerarConvite()`, `ConviteController`); only its SHA-256 hash is stored. People with `pessoas.gerar_link` generate links in the Pessoas tab (only for people they may `gerenciar`), and `gsti:admin`, which is also the lock-out escape hatch.
 - `AppServiceProvider` wires `Passkeys::authorizeLoginUsing` so only `ativa` people can log in.
 - A passkey is bound to the origin it was registered on. The relying party defaults to the `APP_URL` host; `App\Http\Middleware\EnderecoDasPasskeys` switches it per request for origins listed in `PASSKEYS_ENDERECOS_EXTRAS` (e.g. a Cloudflare tunnel). `bootstrap/app.php` trusts only local proxies.
 
 ### Routes and permissions
 
-`routes/web.php` is the single source of truth, in three groups: `guest` (login, access request, access link), `auth` (everything else), and a nested `can:administrar` group for writes on people and lookup tables. The pattern for lookup tabs is: `index` is visible to everyone logged in, `store/update/destroy` are admin-only, and the Blade view hides the buttons and the modal with `@can('administrar')`.
+`routes/web.php` is the single source of truth, in two groups: `guest` (login, access request, access link) and `auth` (everything else), where each action carries `can:recurso.acao`.
+
+- **Permission keys** are fixed in code in `Papel::PERMISSOES` (`recurso => [rotulo, acoes]`, e.g. `tarefas.editar`, `pessoas.gerar_link`); the Papéis tab only ticks which ones each role has (`permissoes[]` checkboxes + the `_permissoes` marker; no marker = keep). `AppServiceProvider` defines one Gate per key backed by `Pessoa::temPermissao()`, plus `Gate::before` letting admins through everything. When adding a route or a button, give it a key (add a new one to `PERMISSOES`, and to `PADRAO` if everyday users should get it) and hide the UI with `@can`/`@canany`; the layout menu hides tabs whose `.ver` the person lacks, and `/` redirects to `Pessoa::telaInicial()`.
+- Lookup tabs (`times`, `projetos`, `sprints`, `triagens`) use `Route::resource()->middlewareFor()` with `.ver/.criar/.editar/.excluir`; their views use `@can('x.criar')` for the add button, `@canany(['x.editar','x.excluir'])` for the actions column and `@canany(['x.criar','x.editar'])` for the modal.
+- **Admin-only, never in the matrix**: creating/editing/deleting `Papel` and the `admin` flag (`can:administrar`), because whoever edits roles grants themselves anything.
+- **Anti-escalation** for non-admins: `Pessoa::podeAtribuir($papel)` (the role grants nothing beyond your own) restricts the `papel` field on direct create/edit (`Rule::in(papeisQuePodeAtribuir())`), and the `gerenciar` Gate (`Pessoa::podeGerenciar($alvo)`: target not admin and role assignable) guards edit, delete, approve/refuse and access links, since an access link lets its viewer log in as that person.
+- Ownership rules stay outside the matrix: each person only sees their own `Conexao`/e-mails, and a user `Aparencia` is editable by its author (or `aparencias.moderar`).
+- Migration `000021` gave existing roles exactly what non-admins could do before (`Papel::PADRAO`).
+- **Task visibility**: without `tarefas.ver_todas` (not in `PADRAO`; migration `000022` granted it to Gestor, Presidente and Administrador) a person only sees their own tasks: `responsavel_id` is them, or they authored any `Mensagem` in it (events count, so opening or editing a task keeps it visible). Use `Tarefa::visiveisPara($pessoa)` for any task query shown to a user, and the `acessar-tarefa` Gate (`Tarefa::visivelPara()`) on routes that take a task (update, destroy, mensagens, anexos). Relations to tasks the person can't see are left out of the form and never touched by `sincronizarRelacionadas()`.
 
 ### Front-end conventions
 
@@ -84,7 +92,7 @@ There is no manual `.eml` import any more; mail comes in automatically.
 
 ## Testing
 
-Feature tests only, in `tests/Feature`, using `RefreshDatabase`. `Tests\TestCase::entrarComo()` creates an admin ("Admin de Teste") and logs in; pass `['admin' => false]` for a regular person. Flash messages do not survive separate requests in tests, so use `followingRedirects()` to assert on them. External services are faked: `Socialite::fake`, `Storage::fake`, and `Http::fake` for the Gmail/Graph APIs (see `EmailsTest`).
+Feature tests only, in `tests/Feature`, using `RefreshDatabase`. `Tests\TestCase::entrarComo()` creates an admin ("Admin de Teste", role "Gestor") and logs in; pass `['admin' => false]` for a regular person (who then has `Papel::PADRAO`). `PermissoesTest::entrarComPapel()` logs in with an exact permission list; after changing a role mid-test call `auth()->user()->unsetRelation('papelCadastrado')`, since the logged-in model caches it. Flash messages do not survive separate requests in tests, so use `followingRedirects()` to assert on them. External services are faked: `Socialite::fake`, `Storage::fake`, and `Http::fake` for the Gmail/Graph APIs (see `EmailsTest`).
 
 ## Things that bite
 

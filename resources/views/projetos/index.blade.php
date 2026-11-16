@@ -3,7 +3,7 @@
 @section('conteudo')
   <div class="barra">
     <h2>Projetos</h2>
-    @can('administrar')
+    @can('projetos.criar')
       <button class="botao" type="button" data-novo>+ Adicionar projeto</button>
     @endcan
   </div>
@@ -18,7 +18,7 @@
           <th data-sem-filtro>Nome</th>
           <th>Pessoas</th>
           <th>Tarefas</th>
-          @can('administrar')<th>Ações</th>@endcan
+          @canany(['projetos.editar', 'projetos.excluir'])<th>Ações</th>@endcanany
         </tr>
       </thead>
       <tbody>
@@ -28,20 +28,24 @@
             <td class="titulo">{{ $projeto->nome }}</td>
             <td>{{ $projeto->pessoas_count }}</td>
             <td>{{ $projeto->tarefas_count }}</td>
-            @can('administrar')
+            @canany(['projetos.editar', 'projetos.excluir'])
             <td>
-              <button class="botao" type="button" data-editar="{{ json_encode(['id' => $projeto->id, 'nome' => $projeto->nome]) }}">Editar</button>
-              <form class="em-linha" method="post" action="{{ route('projetos.destroy', $projeto) }}"
-                    data-confirmar="Excluir o projeto {{ $projeto->nome }}?{{ $projeto->pessoas_count ? ' '.$projeto->pessoas_count.($projeto->pessoas_count === 1 ? ' pessoa deixa' : ' pessoas deixam').' de fazer parte dele.' : '' }}" data-confirmar-acao="Excluir">
-                @csrf
-                @method('DELETE')
-                <button class="botao" type="submit">Excluir</button>
-              </form>
+              @can('projetos.editar')
+                <button class="botao" type="button" data-editar="{{ json_encode(['id' => $projeto->id, 'nome' => $projeto->nome]) }}">Editar</button>
+              @endcan
+              @can('projetos.excluir')
+                <form class="em-linha" method="post" action="{{ route('projetos.destroy', $projeto) }}"
+                      data-confirmar="Excluir o projeto {{ $projeto->nome }}?{{ $projeto->pessoas_count ? ' '.$projeto->pessoas_count.($projeto->pessoas_count === 1 ? ' pessoa deixa' : ' pessoas deixam').' de fazer parte dele.' : '' }}" data-confirmar-acao="Excluir">
+                  @csrf
+                  @method('DELETE')
+                  <button class="botao" type="submit">Excluir</button>
+                </form>
+              @endcan
             </td>
-            @endcan
+            @endcanany
           </tr>
         @empty
-          <tr><td class="vazio" colspan="{{ auth()->user()->admin ? 5 : 4 }}">Nenhum projeto cadastrado</td></tr>
+          <tr><td class="vazio" colspan="{{ auth()->user()->canAny(['projetos.editar', 'projetos.excluir']) ? 5 : 4 }}">Nenhum projeto cadastrado</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -51,7 +55,7 @@
     {{ $projetos->count() }} {{ $projetos->count() === 1 ? 'projeto' : 'projetos' }}
   </p>
 
-  @can('administrar')
+  @canany(['projetos.criar', 'projetos.editar'])
   {{-- Modal único: serve para adicionar e editar --}}
   <dialog id="modal"
           data-url="{{ route('projetos.index') }}"
@@ -84,5 +88,5 @@
       </div>
     </form>
   </dialog>
-  @endcan
+  @endcanany
 @endsection

@@ -3,7 +3,7 @@
 @section('conteudo')
   <div class="barra">
     <h2>Triagem</h2>
-    @can('administrar')
+    @can('triagens.criar')
       <button class="botao" type="button" data-novo>+ Adicionar triagem</button>
     @endcan
   </div>
@@ -18,7 +18,7 @@
           <th data-sem-filtro>Cor</th>
           <th data-sem-filtro>Título</th>
           <th>Tarefas</th>
-          @can('administrar')<th>Ações</th>@endcan
+          @canany(['triagens.editar', 'triagens.excluir'])<th>Ações</th>@endcanany
         </tr>
       </thead>
       <tbody>
@@ -28,20 +28,24 @@
             <td data-ordem="{{ $triagem->cor }}" data-valores="{{ $triagem->cor }}"><x-triagem :triagem="$triagem" /> <span class="fraco">{{ $triagem->cor }}</span></td>
             <td class="titulo">{{ $triagem->titulo }}</td>
             <td>{{ $triagem->tarefas_count }}</td>
-            @can('administrar')
+            @canany(['triagens.editar', 'triagens.excluir'])
             <td>
-              <button class="botao" type="button" data-editar="{{ json_encode(['id' => $triagem->id, 'titulo' => $triagem->titulo, 'cor' => $triagem->cor]) }}">Editar</button>
-              <form class="em-linha" method="post" action="{{ route('triagens.destroy', $triagem) }}"
-                    data-confirmar="Excluir a triagem {{ $triagem->titulo }}?{{ $triagem->tarefas_count ? ' '.$triagem->tarefas_count.($triagem->tarefas_count === 1 ? ' tarefa fica' : ' tarefas ficam').' sem triagem.' : '' }}" data-confirmar-acao="Excluir">
-                @csrf
-                @method('DELETE')
-                <button class="botao" type="submit">Excluir</button>
-              </form>
+              @can('triagens.editar')
+                <button class="botao" type="button" data-editar="{{ json_encode(['id' => $triagem->id, 'titulo' => $triagem->titulo, 'cor' => $triagem->cor]) }}">Editar</button>
+              @endcan
+              @can('triagens.excluir')
+                <form class="em-linha" method="post" action="{{ route('triagens.destroy', $triagem) }}"
+                      data-confirmar="Excluir a triagem {{ $triagem->titulo }}?{{ $triagem->tarefas_count ? ' '.$triagem->tarefas_count.($triagem->tarefas_count === 1 ? ' tarefa fica' : ' tarefas ficam').' sem triagem.' : '' }}" data-confirmar-acao="Excluir">
+                  @csrf
+                  @method('DELETE')
+                  <button class="botao" type="submit">Excluir</button>
+                </form>
+              @endcan
             </td>
-            @endcan
+            @endcanany
           </tr>
         @empty
-          <tr><td class="vazio" colspan="{{ auth()->user()->admin ? 5 : 4 }}">Nenhuma triagem cadastrada</td></tr>
+          <tr><td class="vazio" colspan="{{ auth()->user()->canAny(['triagens.editar', 'triagens.excluir']) ? 5 : 4 }}">Nenhuma triagem cadastrada</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -51,7 +55,7 @@
     {{ $triagens->count() }} {{ $triagens->count() === 1 ? 'triagem' : 'triagens' }}
   </p>
 
-  @can('administrar')
+  @canany(['triagens.criar', 'triagens.editar'])
   {{-- Modal único: serve para adicionar e editar --}}
   <dialog id="modal"
           data-url="{{ route('triagens.index') }}"
@@ -85,5 +89,5 @@
       </div>
     </form>
   </dialog>
-  @endcan
+  @endcanany
 @endsection

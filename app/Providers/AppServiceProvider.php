@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Papel;
 use App\Models\Pessoa;
+use App\Models\Tarefa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
@@ -31,8 +33,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Única permissão do sistema por enquanto: o que só administradores podem fazer.
+        // Permissões. Administrador pode tudo; os demais, o que o papel deles marca (Papel::PERMISSOES).
+        // "administrar" sobra para o que nunca vai para a matriz: mexer nos papéis e em quem é administrador.
+        Gate::before(fn (Pessoa $pessoa) => $pessoa->admin ? true : null);
         Gate::define('administrar', fn (Pessoa $pessoa) => $pessoa->admin);
+        foreach (Papel::todasAsPermissoes() as $permissao) {
+            Gate::define($permissao, fn (Pessoa $pessoa) => $pessoa->temPermissao($permissao));
+        }
+        Gate::define('gerenciar', fn (Pessoa $pessoa, Pessoa $alvo) => $pessoa->podeGerenciar($alvo));
+        // Abrir, editar, excluir ou conversar numa tarefa: só nas que a pessoa enxerga na lista.
+        Gate::define('acessar-tarefa', fn (Pessoa $pessoa, Tarefa $tarefa) => $tarefa->visivelPara($pessoa));
 
         // Passkey válida não basta: só pessoa ativa entra. Quem ainda aguarda aprovação recebe o motivo.
         Passkeys::authorizeLoginUsing(function (Request $request, PasskeyUser $pessoa, Passkey $passkey): bool {

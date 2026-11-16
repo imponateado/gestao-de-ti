@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\ExclusaoLogica;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -141,6 +142,30 @@ class Tarefa extends Model
     public function numero(): string
     {
         return str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Só as tarefas que a pessoa enxerga. Quem tem tarefas.ver_todas (e administrador) vê todas;
+     * os demais, as suas: aquelas de que são responsáveis ou em cuja conversa já aparecem, o que
+     * inclui as que abriram ou editaram (as linhas automáticas levam o nome de quem fez).
+     */
+    public function scopeVisiveisPara(Builder $query, Pessoa $pessoa): void
+    {
+        if ($pessoa->can('tarefas.ver_todas')) {
+            return;
+        }
+
+        $query->where(fn (Builder $minhas) => $minhas
+            ->where('responsavel_id', $pessoa->id)
+            ->orWhereHas('mensagens', fn (Builder $mensagem) => $mensagem->where('autor_id', $pessoa->id)));
+    }
+
+    /** A mesma regra de visiveisPara(), para uma tarefa só. */
+    public function visivelPara(Pessoa $pessoa): bool
+    {
+        return $pessoa->can('tarefas.ver_todas')
+            || $this->responsavel_id === $pessoa->id
+            || $this->mensagens()->where('autor_id', $pessoa->id)->exists();
     }
 
     /** Grava no chat da tarefa uma linha automática, atribuída a quem está logado (se houver). */

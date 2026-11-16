@@ -7,7 +7,7 @@
 @section('conteudo')
   <div class="barra">
     <h2>Sprints</h2>
-    @can('administrar')
+    @can('sprints.criar')
       <button class="botao" type="button" data-novo>+ Adicionar sprint</button>
     @endcan
   </div>
@@ -25,7 +25,7 @@
           <th data-sem-filtro>Fim</th>
           <th data-abas="Planejada|Em andamento|Encerrada">Situação</th>
           <th data-sem-filtro>Tarefas</th>
-          @can('administrar')<th>Ações</th>@endcan
+          @canany(['sprints.editar', 'sprints.excluir'])<th>Ações</th>@endcanany
         </tr>
       </thead>
       <tbody>
@@ -43,26 +43,30 @@
             <td data-ordem="{{ $sprint->tarefas_count }}" @class(['fraco' => ! $sprint->tarefas_count])>
               {{ $sprint->tarefas_count ? $sprint->concluidas_count.' de '.$sprint->tarefas_count.' concluídas' : 'nenhuma' }}
             </td>
-            @can('administrar')
+            @canany(['sprints.editar', 'sprints.excluir'])
             <td>
-              <button class="botao" type="button" data-editar="{{ json_encode([
-                'id' => $sprint->id,
-                'nome' => $sprint->nome,
-                'objetivo' => $sprint->objetivo,
-                'inicio' => $sprint->inicio->format('d/m/Y'),
-                'fim' => $sprint->fim->format('d/m/Y'),
-              ]) }}">Editar</button>
-              <form class="em-linha" method="post" action="{{ route('sprints.destroy', $sprint) }}"
-                    data-confirmar="Excluir a sprint {{ $sprint->nome }}?{{ $sprint->tarefas_count ? ' '.$sprint->tarefas_count.($sprint->tarefas_count === 1 ? ' tarefa fica' : ' tarefas ficam').' sem sprint.' : '' }}" data-confirmar-acao="Excluir">
-                @csrf
-                @method('DELETE')
-                <button class="botao" type="submit">Excluir</button>
-              </form>
+              @can('sprints.editar')
+                <button class="botao" type="button" data-editar="{{ json_encode([
+                  'id' => $sprint->id,
+                  'nome' => $sprint->nome,
+                  'objetivo' => $sprint->objetivo,
+                  'inicio' => $sprint->inicio->format('d/m/Y'),
+                  'fim' => $sprint->fim->format('d/m/Y'),
+                ]) }}">Editar</button>
+              @endcan
+              @can('sprints.excluir')
+                <form class="em-linha" method="post" action="{{ route('sprints.destroy', $sprint) }}"
+                      data-confirmar="Excluir a sprint {{ $sprint->nome }}?{{ $sprint->tarefas_count ? ' '.$sprint->tarefas_count.($sprint->tarefas_count === 1 ? ' tarefa fica' : ' tarefas ficam').' sem sprint.' : '' }}" data-confirmar-acao="Excluir">
+                  @csrf
+                  @method('DELETE')
+                  <button class="botao" type="submit">Excluir</button>
+                </form>
+              @endcan
             </td>
-            @endcan
+            @endcanany
           </tr>
         @empty
-          <tr><td class="vazio" colspan="{{ auth()->user()->admin ? 8 : 7 }}">Nenhuma sprint cadastrada</td></tr>
+          <tr><td class="vazio" colspan="{{ auth()->user()->canAny(['sprints.editar', 'sprints.excluir']) ? 8 : 7 }}">Nenhuma sprint cadastrada</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -72,7 +76,7 @@
     {{ $sprints->count() }} {{ $sprints->count() === 1 ? 'sprint' : 'sprints' }}
   </p>
 
-  @can('administrar')
+  @canany(['sprints.criar', 'sprints.editar'])
   {{-- Modal único: serve para adicionar e editar --}}
   <dialog id="modal"
           data-url="{{ route('sprints.index') }}"
@@ -108,5 +112,5 @@
       </div>
     </form>
   </dialog>
-  @endcan
+  @endcanany
 @endsection

@@ -19,7 +19,8 @@ class TarefaController extends Controller
     {
         return view('tarefas.index', [
             // Agrupa por status na ordem de Tarefa::ORDEM_NA_LISTA; dentro do grupo, a mais antiga primeiro.
-            'tarefas' => Tarefa::with(['responsavel', 'projeto', 'triagem', 'sprint', 'relacionadasComoA', 'relacionadasComoB'])->orderBy('id')->get()
+            // Sem tarefas.ver_todas, só as da pessoa (Tarefa::visiveisPara).
+            'tarefas' => Tarefa::visiveisPara(auth()->user())->with(['responsavel', 'projeto', 'triagem', 'sprint', 'relacionadasComoA', 'relacionadasComoB'])->orderBy('id')->get()
                 ->sortBy(fn (Tarefa $tarefa) => array_search($tarefa->status, Tarefa::ORDEM_NA_LISTA, true))
                 ->values(),
             'pessoas' => Pessoa::emOrdemAlfabetica(),
@@ -131,11 +132,16 @@ class TarefaController extends Controller
         return array_values(array_unique(array_map('intval', $request->input('relacionadas', []))));
     }
 
-    /** Deixa a tarefa relacionada exatamente às tarefas da lista, registrando o que mudou nas duas pontas. */
+    /**
+     * Deixa a tarefa relacionada exatamente às tarefas da lista, registrando o que mudou nas duas pontas.
+     * Só mexe nas relações com tarefas que a pessoa enxerga: as outras nem chegam ao formulário
+     * e por isso ficam como estão.
+     */
     private function sincronizarRelacionadas(Tarefa $tarefa, array $ids): void
     {
-        $atuais = $tarefa->relacionadas()->pluck('id')->all();
-        $ids = array_diff($ids, [$tarefa->id]);
+        $visiveis = fn (array $lista) => Tarefa::whereKey($lista)->visiveisPara(auth()->user())->pluck('id')->all();
+        $atuais = $visiveis($tarefa->relacionadas()->pluck('id')->all());
+        $ids = $visiveis(array_diff($ids, [$tarefa->id]));
 
         foreach (Tarefa::whereKey(array_diff($ids, $atuais))->orderBy('id')->get() as $outra) {
             $tarefa->relacionar($outra);

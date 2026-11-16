@@ -3,7 +3,7 @@
 @section('conteudo')
   <div class="barra">
     <h2>Times</h2>
-    @can('administrar')
+    @can('times.criar')
       <button class="botao" type="button" data-novo>+ Adicionar time</button>
     @endcan
   </div>
@@ -17,7 +17,7 @@
           <th>#</th>
           <th data-sem-filtro>Nome</th>
           <th>Pessoas</th>
-          @can('administrar')<th>Ações</th>@endcan
+          @canany(['times.editar', 'times.excluir'])<th>Ações</th>@endcanany
         </tr>
       </thead>
       <tbody>
@@ -26,20 +26,24 @@
             <td class="fraco">{{ str_pad($time->id, 4, '0', STR_PAD_LEFT) }}</td>
             <td class="titulo">{{ $time->nome }}</td>
             <td>{{ $time->pessoas_count }}</td>
-            @can('administrar')
+            @canany(['times.editar', 'times.excluir'])
             <td>
-              <button class="botao" type="button" data-editar="{{ json_encode(['id' => $time->id, 'nome' => $time->nome]) }}">Editar</button>
-              <form class="em-linha" method="post" action="{{ route('times.destroy', $time) }}"
-                    data-confirmar="Excluir o time {{ $time->nome }}?{{ $time->pessoas_count ? ' '.$time->pessoas_count.($time->pessoas_count === 1 ? ' pessoa deixa' : ' pessoas deixam').' de fazer parte dele.' : '' }}" data-confirmar-acao="Excluir">
-                @csrf
-                @method('DELETE')
-                <button class="botao" type="submit">Excluir</button>
-              </form>
+              @can('times.editar')
+                <button class="botao" type="button" data-editar="{{ json_encode(['id' => $time->id, 'nome' => $time->nome]) }}">Editar</button>
+              @endcan
+              @can('times.excluir')
+                <form class="em-linha" method="post" action="{{ route('times.destroy', $time) }}"
+                      data-confirmar="Excluir o time {{ $time->nome }}?{{ $time->pessoas_count ? ' '.$time->pessoas_count.($time->pessoas_count === 1 ? ' pessoa deixa' : ' pessoas deixam').' de fazer parte dele.' : '' }}" data-confirmar-acao="Excluir">
+                  @csrf
+                  @method('DELETE')
+                  <button class="botao" type="submit">Excluir</button>
+                </form>
+              @endcan
             </td>
-            @endcan
+            @endcanany
           </tr>
         @empty
-          <tr><td class="vazio" colspan="{{ auth()->user()->admin ? 4 : 3 }}">Nenhum time cadastrado</td></tr>
+          <tr><td class="vazio" colspan="{{ auth()->user()->canAny(['times.editar', 'times.excluir']) ? 4 : 3 }}">Nenhum time cadastrado</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -49,7 +53,7 @@
     {{ $times->count() }} {{ $times->count() === 1 ? 'time' : 'times' }}
   </p>
 
-  @can('administrar')
+  @canany(['times.criar', 'times.editar'])
   {{-- Modal único: serve para adicionar e editar --}}
   <dialog id="modal"
           data-url="{{ route('times.index') }}"
@@ -82,5 +86,5 @@
       </div>
     </form>
   </dialog>
-  @endcan
+  @endcanany
 @endsection

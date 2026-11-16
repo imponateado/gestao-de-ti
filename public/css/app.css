@@ -323,6 +323,10 @@ dialog[data-aba="dados"] .chat { display: none; }
   border-top: 1px solid var(--borda);
   background: var(--fundo-alt);
 }
+/* Quem não pode escrever na conversa só a lê (chat.js esconde o envio). */
+.chat-envio[hidden] { display: none; }
+/* O Salvar das Informações some quando a tarefa é só para leitura (mais específico que o .botao do DevBoard). */
+.modal-acoes .botao[hidden] { display: none; }
 .chat-envio label {
   display: grid;
   gap: 4px;
@@ -353,6 +357,12 @@ dialog.largo { width: min(720px, calc(100vw - 32px)); }
   overflow-wrap: anywhere;
 }
 .previa .mensagens { max-height: 260px; }
+/* Revisar conversa: campos da tarefa à esquerda, a conversa à direita */
+dialog.revisar { width: min(1100px, calc(100vw - 32px)); }
+.revisao { display: grid; grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); min-height: 0; }
+.revisao .campos { align-content: start; }
+.revisao .previa { display: flex; flex-direction: column; min-width: 0; border-top: 0; border-left: 1px solid var(--borda); }
+.revisao .previa .mensagens { flex: 1; max-height: min(65vh, 600px); }
 
 /* X de fechar, no canto da barra de título de todo modal */
 dialog h2 { padding-right: 48px; overflow-wrap: anywhere; }
@@ -613,6 +623,10 @@ main > .chat-erro { margin-bottom: 12px; }
   text-transform: uppercase;
   color: var(--texto-fraco);
 }
+
+/* Aba Papéis: as permissões de cada papel, um recurso por linha. */
+td.permissoes .permissao { display: block; font-size: 13px; }
+td.permissoes .permissao strong { font-weight: 600; }
 
 /* Tarefas relacionadas: etiquetas (#0012 · título ×) e a busca para acrescentar mais */
 .campos fieldset.relacionadas { flex-direction: column; gap: 6px; }
@@ -925,6 +939,11 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
   dialog#modal .campos { flex: 1; min-height: 0; overflow-y: auto; align-content: start; }
   dialog#modal .modal-dados { flex: 1; min-height: 0; overflow-y: auto; }
   dialog#modal .modal-dados .campos { flex: none; overflow: visible; }
+  /* Revisar conversa: de novo um embaixo do outro, rolando juntos */
+  dialog#modal .revisao { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+  dialog#modal .revisao .campos { flex: none; overflow: visible; }
+  .revisao .previa { border-left: 0; border-top: 1px solid var(--borda); }
+  .revisao .previa .mensagens { flex: none; max-height: none; overflow: visible; }
   .modal-abas button { flex: 1; padding: 13px 8px; }
   .modal-acoes .botao { flex: 1; }
   .confirmacao .modal-acoes .botao { flex: 1; }

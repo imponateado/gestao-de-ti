@@ -20,9 +20,14 @@ use Laravel\Passkeys\Support\WebAuthn;
  */
 class ConviteController extends Controller
 {
-    /** Administrador gera (ou troca) o link de acesso de uma pessoa. */
-    public function gerar(Pessoa $pessoa): RedirectResponse
+    /**
+     * Gera (ou troca) o link de acesso de uma pessoa. Quem tem o link entra como ela, por isso,
+     * além da permissão pessoas.gerar_link, só vale para quem a pessoa logada pode gerenciar.
+     */
+    public function gerar(Request $request, Pessoa $pessoa): RedirectResponse
     {
+        abort_if($request->user()->cannot('gerenciar', $pessoa), 403);
+
         return redirect()->route('pessoas.index')->with('convite', [
             'nome' => $pessoa->nome,
             'url' => $pessoa->gerarConvite(),

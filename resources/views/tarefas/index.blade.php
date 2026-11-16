@@ -7,7 +7,9 @@
 @section('conteudo')
   <div class="barra">
     <h2>Tarefas</h2>
-    <button class="botao" type="button" data-novo>+ Nova tarefa</button>
+    @can('tarefas.criar')
+      <button class="botao" type="button" data-novo>+ Nova tarefa</button>
+    @endcan
   </div>
 
   <x-filtros padrao="Status" />
@@ -57,14 +59,17 @@
                 'abertura' => $tarefa->abertura->format('d/m/Y'),
                 'prazo' => $tarefa->prazo?->format('d/m/Y'),
                 'atrasada' => $tarefa->atrasada(),
-                'relacionadas' => $relacionadas->pluck('id')->all(),
+                // Só as que a pessoa enxerga: as outras ficam fora do formulário e não são tocadas ao salvar.
+                'relacionadas' => $relacionadas->pluck('id')->intersect($tarefas->modelKeys())->values()->all(),
               ]) }}">Interagir</button>
-              <form class="em-linha" method="post" action="{{ route('tarefas.destroy', $tarefa) }}"
-                    data-confirmar="Excluir a tarefa {{ str_pad($tarefa->id, 4, '0', STR_PAD_LEFT) }}? Ela sai da lista; a conversa e os anexos ficam guardados." data-confirmar-acao="Excluir">
-                @csrf
-                @method('DELETE')
-                <button class="botao" type="submit">Excluir</button>
-              </form>
+              @can('tarefas.excluir')
+                <form class="em-linha" method="post" action="{{ route('tarefas.destroy', $tarefa) }}"
+                      data-confirmar="Excluir a tarefa {{ str_pad($tarefa->id, 4, '0', STR_PAD_LEFT) }}? Ela sai da lista; a conversa e os anexos ficam guardados." data-confirmar-acao="Excluir">
+                  @csrf
+                  @method('DELETE')
+                  <button class="botao" type="submit">Excluir</button>
+                </form>
+              @endcan
             </td>
           </tr>
         @empty
@@ -76,9 +81,12 @@
 
   <p class="rodape">{{ $tarefas->count() }} {{ $tarefas->count() === 1 ? 'tarefa' : 'tarefas' }}</p>
 
-  {{-- Modal único: "Nova tarefa" mostra só os dados; "Interagir" tem as abas Conversa e Informações. --}}
+  {{-- Modal único: "Nova tarefa" mostra só os dados; "Interagir" tem as abas Conversa e Informações.
+       Sem tarefas.editar, as Informações ficam só para leitura; sem tarefas.comentar, a conversa não tem o campo de envio (chat.js). --}}
   <dialog id="modal"
           data-url="{{ route('tarefas.index') }}"
+          data-pode-editar="{{ auth()->user()->can('tarefas.editar') ? '1' : '0' }}"
+          data-pode-comentar="{{ auth()->user()->can('tarefas.comentar') ? '1' : '0' }}"
           data-titulo-novo="Nova tarefa"
           data-titulo-editar="Interagir com a tarefa"
           data-usuario="{{ auth()->id() }}"
@@ -169,7 +177,7 @@
         </div>
         <div class="modal-acoes">
           <button class="botao" type="button" data-cancelar>Fechar</button>
-          <button class="botao cheio" type="submit">Salvar</button>
+          <button class="botao cheio" type="submit" data-salvar>Salvar</button>
         </div>
       </form>
 

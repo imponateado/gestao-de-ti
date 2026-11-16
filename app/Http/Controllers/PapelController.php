@@ -11,8 +11,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Aba Papéis. Todos veem a lista; adicionar, editar e excluir são só para
- * administradores (ver routes/web.php).
+ * Aba Papéis. Ver pede papeis.ver; adicionar, editar e excluir são só para administradores
+ * (ver routes/web.php), porque é aqui que se marca o que cada papel pode fazer.
  */
 class PapelController extends Controller
 {
@@ -27,7 +27,8 @@ class PapelController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        Papel::create($this->validar($request));
+        // Sem a grade de permissões no envio, o papel começa com o padrão.
+        Papel::create($this->validar($request) + ['permissoes' => Papel::PADRAO]);
 
         return redirect()->route('papeis.index')->with('aviso', 'Papel adicionado.');
     }
@@ -61,13 +62,28 @@ class PapelController extends Controller
         return redirect()->route('papeis.index')->with('aviso', 'Papel excluído.');
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * O formulário manda permissoes[] com as caixas marcadas e o marcador _permissoes; sem o
+     * marcador, as permissões ficam como estão (nenhuma caixa marcada = nenhuma permissão).
+     *
+     * @return array<string, mixed>
+     */
     private function validar(Request $request, ?Papel $papel = null): array
     {
         $request->merge(['nome' => trim((string) $request->input('nome'))]);
 
-        return $request->validate([
+        $dados = $request->validate([
             'nome' => ['required', 'string', 'max:60', Rule::unique('papeis', 'nome')->withoutTrashed()->ignore($papel)],
+            'permissoes' => ['nullable', 'array'],
+            'permissoes.*' => ['string', Rule::in(Papel::todasAsPermissoes())],
         ]);
+
+        unset($dados['permissoes']);
+        if ($request->has('_permissoes')) {
+            // Guardadas na ordem de Papel::PERMISSOES, sem repetir.
+            $dados['permissoes'] = array_values(array_intersect(Papel::todasAsPermissoes(), $request->input('permissoes', [])));
+        }
+
+        return $dados;
     }
 }

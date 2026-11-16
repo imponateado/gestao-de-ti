@@ -73,7 +73,10 @@
               {{ $conversa['tarefa'] ? str_pad($conversa['tarefa']->id, 4, '0', STR_PAD_LEFT).' · '.$conversa['tarefa']->titulo : '—' }}
             </td>
             <td>
-              @if ($conversa['situacao'] === EmailRecebido::PENDENTE)
+              @if ($conversa['situacao'] === EmailRecebido::PENDENTE && auth()->user()->cannot('tarefas.criar'))
+                {{-- Aprovar cria uma tarefa: sem tarefas.criar, a conversa só pode ser vista aqui. --}}
+                <span class="fraco" title="O seu papel não permite criar tarefas">sem permissão para aprovar</span>
+              @elseif ($conversa['situacao'] === EmailRecebido::PENDENTE)
                 <button class="botao" type="button" data-editar="{{ json_encode([
                   'id' => $email->id,
                   'titulo' => $conversa['titulo'],
@@ -109,7 +112,7 @@
   </p>
 
   {{-- Modal de revisão: aprovar cria a tarefa com estes campos e a conversa mostrada embaixo. --}}
-  <dialog id="modal" class="largo"
+  <dialog id="modal" class="largo revisar"
           data-url="{{ route('emails.index') }}"
           data-titulo-editar="Revisar conversa"
           data-usuario="{{ auth()->id() }}"
@@ -131,55 +134,58 @@
         </ul>
       @endif
 
-      <div class="campos">
-        <label># do e-mail <input name="numero" disabled></label>
-        <label>Título da tarefa <input name="titulo" required maxlength="200" autocomplete="off"></label>
-        <label>Status
-          <select name="status">
-            @foreach (\App\Models\Tarefa::STATUS as $status)
-              <option>{{ $status }}</option>
-            @endforeach
-          </select>
-        </label>
-        <label>Responsável
-          <select name="responsavel_id">
-            <option value="">— sem responsável —</option>
-            @foreach ($pessoas as $pessoa)
-              <option value="{{ $pessoa->id }}">{{ $pessoa->nome }}</option>
-            @endforeach
-          </select>
-        </label>
-        <label>Triagem
-          <select name="triagem_id">
-            <option value="">— sem triagem —</option>
-            @foreach ($triagens as $triagem)
-              <option value="{{ $triagem->id }}">{{ $triagem->titulo }}</option>
-            @endforeach
-          </select>
-        </label>
-        <label>Projeto
-          <select name="projeto_id">
-            <option value="">— sem projeto —</option>
-            @foreach ($projetos as $projeto)
-              <option value="{{ $projeto->id }}">{{ $projeto->nome }}</option>
-            @endforeach
-          </select>
-        </label>
-        <label>Sprint
-          <select name="sprint_id">
-            <option value="">— sem sprint —</option>
-            @foreach ($sprints as $sprint)
-              <option value="{{ $sprint->id }}">{{ $sprint->nome }} ({{ $sprint->periodo() }})</option>
-            @endforeach
-          </select>
-        </label>
-        <label>Prazo (opcional) <x-campo-data nome="prazo" /></label>
-      </div>
+      {{-- Campos da tarefa à esquerda e a conversa à direita (empilhados no celular) --}}
+      <div class="revisao">
+        <div class="campos">
+          <label># do e-mail <input name="numero" disabled></label>
+          <label>Título da tarefa <input name="titulo" required maxlength="200" autocomplete="off"></label>
+          <label>Status
+            <select name="status">
+              @foreach (\App\Models\Tarefa::STATUS as $status)
+                <option>{{ $status }}</option>
+              @endforeach
+            </select>
+          </label>
+          <label>Responsável
+            <select name="responsavel_id">
+              <option value="">— sem responsável —</option>
+              @foreach ($pessoas as $pessoa)
+                <option value="{{ $pessoa->id }}">{{ $pessoa->nome }}</option>
+              @endforeach
+            </select>
+          </label>
+          <label>Triagem
+            <select name="triagem_id">
+              <option value="">— sem triagem —</option>
+              @foreach ($triagens as $triagem)
+                <option value="{{ $triagem->id }}">{{ $triagem->titulo }}</option>
+              @endforeach
+            </select>
+          </label>
+          <label>Projeto
+            <select name="projeto_id">
+              <option value="">— sem projeto —</option>
+              @foreach ($projetos as $projeto)
+                <option value="{{ $projeto->id }}">{{ $projeto->nome }}</option>
+              @endforeach
+            </select>
+          </label>
+          <label>Sprint
+            <select name="sprint_id">
+              <option value="">— sem sprint —</option>
+              @foreach ($sprints as $sprint)
+                <option value="{{ $sprint->id }}">{{ $sprint->nome }} ({{ $sprint->periodo() }})</option>
+              @endforeach
+            </select>
+          </label>
+          <label>Prazo (opcional) <x-campo-data nome="prazo" /></label>
+        </div>
 
-      <section class="previa">
-        <h3 data-email-cabecalho></h3>
-        <ol class="mensagens"></ol>
-      </section>
+        <section class="previa">
+          <h3 data-email-cabecalho></h3>
+          <ol class="mensagens"></ol>
+        </section>
+      </div>
 
       <div class="modal-acoes">
         <button class="botao" type="button" data-cancelar>Fechar</button>
