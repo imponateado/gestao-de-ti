@@ -85,20 +85,22 @@ class RespostaPorEmailTest extends TestCase
         $this->assertSame([EmailRecebido::ADICIONADO, 1], [$copia->situacao, Mensagem::where('tipo', Mensagem::MENSAGEM)->count()]);
     }
 
-    public function test_pelo_outlook_cria_o_rascunho_em_mime_e_envia(): void
+    public function test_pelo_outlook_envia_o_mime_pelo_send_mail(): void
     {
         $this->tarefaDeEmail('microsoft');
-        Http::fake([
-            self::GRAPH.'/messages' => Http::response(['id' => 'r1', 'internetMessageId' => '<saiu@outlook.com>'], 201),
-            self::GRAPH.'/messages/r1/send' => Http::response(null, 202),
-        ]);
+        Http::fake([self::GRAPH.'/sendMail' => Http::response(null, 202)]);
 
         $this->postJson("/tarefas/{$this->tarefa->id}/mensagens", ['texto' => 'Oi'])->assertCreated();
 
-        Http::assertSent(fn (Request $request) => $request->url() === self::GRAPH.'/messages'
-            && str_contains(base64_decode($request->body()), 'In-Reply-To: <m1@cliente>'));
-        Http::assertSent(fn (Request $request) => $request->url() === self::GRAPH.'/messages/r1/send');
-        $this->assertSame(EmailRecebido::impressaoDoId('saiu@outlook.com'), Mensagem::where('tipo', Mensagem::MENSAGEM)->value('impressao'));
+        $mime = null;
+        Http::assertSent(function (Request $request) use (&$mime) {
+            $mime = base64_decode($request->body());
+
+            return $request->url() === self::GRAPH.'/sendMail' && str_contains($mime, 'In-Reply-To: <m1@cliente>');
+        });
+        Http::assertSentCount(1); // nada de rascunho, que pediria Mail.ReadWrite
+        // Sem resposta do Graph, vale o Message-ID gerado aqui: é ele que a cópia dos Enviados vai trazer.
+        $this->assertSame(EmailRecebido::impressaoDoId((new LeitorDeEml)->ler($mime)['message_id']), Mensagem::where('tipo', Mensagem::MENSAGEM)->value('impressao'));
     }
 
     public function test_falha_no_envio_fica_registrada_e_a_mensagem_continua_na_conversa(): void

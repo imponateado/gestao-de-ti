@@ -88,12 +88,12 @@ class Outlook implements CaixaDeEmail
 
     public function enviar(string $token, string $mime, ?string $threadId): ?string
     {
-        // O Graph aceita MIME (em base64, como text/plain) ao criar um rascunho; depois é só enviá-lo.
-        $rascunho = Http::withToken($token)->timeout(30)->withBody(base64_encode($mime), 'text/plain')
-            ->post(self::API.'/messages')->throw();
-        $this->api($token)->post(self::API.'/messages/'.rawurlencode((string) $rascunho->json('id')).'/send')->throw();
+        // sendMail aceita o MIME (em base64, como text/plain) e só pede Mail.Send; criar rascunho pediria
+        // Mail.ReadWrite. Não devolve nada: vale o Message-ID que já vai no MIME.
+        Http::withToken($token)->timeout(30)->withBody(base64_encode($mime), 'text/plain')
+            ->post(self::API.'/sendMail')->throw();
 
-        return $rascunho->json('internetMessageId');
+        return null;
     }
 
     /**
