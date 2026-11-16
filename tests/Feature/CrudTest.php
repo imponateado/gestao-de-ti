@@ -425,6 +425,26 @@ class CrudTest extends TestCase
         $this->get("/anexos/{$imagem->id}")->assertRedirect('/entrar');
     }
 
+    public function test_conversa_exportada_em_json_com_eventos_e_nomes_dos_anexos(): void
+    {
+        $tarefa = Tarefa::create(['titulo' => 'Impressora', 'status' => 'Aberta', 'abertura' => today()]);
+        $tarefa->registrarEvento('Status: Aberta → Em andamento');
+        $tarefa->mensagens()->create(['tipo' => Mensagem::MENSAGEM, 'texto' => 'Troquei o cabo.', 'autor_id' => auth()->id()])
+            ->anexos()->create(['nome' => 'foto.png', 'caminho' => 'anexos/x', 'tipo' => 'image/png', 'tamanho' => 1]);
+        $tarefa->mensagens()->create(['tipo' => Mensagem::MENSAGEM, 'texto' => 'Obrigado!', 'autor_nome' => 'Cliente <c@x.com>']);
+
+        $this->get("/tarefas/{$tarefa->id}/mensagens/exportar")->assertOk()
+            ->assertHeader('Content-Disposition', 'attachment; filename="tarefa-'.$tarefa->numero().'.json"')
+            ->assertJsonPath('tarefa', ['numero' => $tarefa->numero(), 'titulo' => 'Impressora', 'status' => 'Aberta'])
+            ->assertJsonCount(3, 'mensagens')
+            ->assertJsonPath('mensagens.0.tipo', Mensagem::EVENTO)
+            ->assertJsonPath('mensagens.0.texto', 'Status: Aberta → Em andamento')
+            ->assertJsonPath('mensagens.1.autor', 'Admin de Teste')
+            ->assertJsonPath('mensagens.1.anexos', ['foto.png'])
+            ->assertJsonPath('mensagens.2.autor', 'Cliente <c@x.com>')
+            ->assertJsonPath('mensagens.2.texto', 'Obrigado!');
+    }
+
     public function test_modo_do_chat_e_escolhido_em_aparencia(): void
     {
         $this->get('/tarefas')->assertSee('data-chat="baloes"', false);

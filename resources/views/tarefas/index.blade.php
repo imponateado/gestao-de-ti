@@ -177,6 +177,8 @@
         </div>
         <div class="modal-acoes">
           <button class="botao" type="button" data-cancelar>Fechar</button>
+          {{-- O endereço é preenchido pelo chat.js com a tarefa aberta --}}
+          <a class="botao" data-exportar hidden>Exportar conversa</a>
           <button class="botao cheio" type="submit" data-salvar>Salvar</button>
         </div>
       </form>

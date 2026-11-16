@@ -54,6 +54,7 @@ Route::middleware('auth')->group(function () {
         ->middlewareFor('destroy', ['can:tarefas.excluir', 'can:acessar-tarefa,tarefa']);
 
     Route::get('tarefas/{tarefa}/mensagens', [MensagemController::class, 'index'])->middleware(['can:tarefas.ver', 'can:acessar-tarefa,tarefa'])->name('tarefas.mensagens.index');
+    Route::get('tarefas/{tarefa}/mensagens/exportar', [MensagemController::class, 'exportar'])->middleware(['can:tarefas.ver', 'can:acessar-tarefa,tarefa'])->name('tarefas.mensagens.exportar');
     Route::post('tarefas/{tarefa}/mensagens', [MensagemController::class, 'store'])->middleware(['can:tarefas.comentar', 'can:acessar-tarefa,tarefa'])->name('tarefas.mensagens.store');
     Route::get('anexos/{anexo}', [AnexoController::class, 'show'])->middleware('can:tarefas.ver')->name('anexos.show');
 

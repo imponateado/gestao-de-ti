@@ -132,6 +132,7 @@ class PermissoesTest extends TestCase
 
         // Nem pelo endereço direto.
         $this->getJson("/tarefas/{$alheia->id}/mensagens")->assertForbidden();
+        $this->get("/tarefas/{$alheia->id}/mensagens/exportar")->assertForbidden();
         $this->postJson("/tarefas/{$alheia->id}/mensagens", ['texto' => 'Oi'])->assertForbidden();
         $this->put("/tarefas/{$alheia->id}", ['titulo' => 'Mudou', 'status' => 'Aberta'])->assertForbidden();
         $this->delete("/tarefas/{$alheia->id}")->assertForbidden();

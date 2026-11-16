@@ -23,6 +23,30 @@ class MensagemController extends Controller
         return response()->json($mensagens->map($this->formatar(...))->values());
     }
 
+    /** A conversa inteira em JSON, um item por mensagem, para guardar ou levar a outro lugar. Anexos só pelo nome. */
+    public function exportar(Tarefa $tarefa): JsonResponse
+    {
+        $mensagens = $tarefa->mensagens()->with(['autor', 'anexos'])->orderBy('id')->get()->map(function (Mensagem $mensagem) {
+            $dados = $this->formatar($mensagem);
+
+            return [
+                'tipo' => $dados['tipo'],
+                'quando' => $dados['quando'],
+                'autor' => $dados['autor'],
+                'texto' => $dados['texto'],
+                'anexos' => array_column($dados['anexos'], 'nome'),
+            ];
+        });
+
+        return response()->json([
+            'tarefa' => ['numero' => $tarefa->numero(), 'titulo' => $tarefa->titulo, 'status' => $tarefa->status],
+            'exportada_em' => now()->format('d/m/Y H:i'),
+            'mensagens' => $mensagens,
+        ], 200, [
+            'Content-Disposition' => "attachment; filename=\"tarefa-{$tarefa->numero()}.json\"",
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
     public function store(Request $request, Tarefa $tarefa, RespostaPorEmail $respostaPorEmail): JsonResponse
     {
         // Vale mensagem só com texto, só com anexos ou com os dois.
