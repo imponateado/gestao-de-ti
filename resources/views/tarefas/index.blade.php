@@ -178,8 +178,8 @@
         <div class="modal-acoes">
           <button title="Fechar" aria-label="Fechar" class="botao so-icone" type="button" data-cancelar><x-icone nome="fechar" /></button>
           {{-- O endereço é preenchido pelo chat.js com a tarefa aberta --}}
-          <a class="botao" data-exportar hidden>Exportar conversa</a>
-          <button class="botao cheio" type="submit" data-salvar>Salvar</button>
+          <a aria-label="Exportar conversa" title="Exportar conversa" class="botao so-icone" data-exportar hidden><x-icone nome="baixar" /></a>
+          <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit" data-salvar><x-icone nome="salvar" /></button>
         </div>
       </form>
 

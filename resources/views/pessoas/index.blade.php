@@ -148,14 +148,14 @@
                 @else
                 <form class="em-linha" method="post" action="{{ route('pessoas.aprovar', $solicitacao) }}">
                   @csrf
-                  <button class="botao" type="submit">Aprovar</button>
+                  <button aria-label="Aprovar" title="Aprovar" class="botao so-icone" type="submit"><x-icone nome="aprovar" /></button>
                 </form>
                 <form class="em-linha" method="post" action="{{ route('pessoas.destroy', $solicitacao) }}"
                       data-confirmar="Recusar a solicitação de {{ $solicitacao->nome }}? Ela será apagada."
                       data-confirmar-acao="Recusar">
                   @csrf
                   @method('DELETE')
-                  <button class="botao" type="submit">Recusar</button>
+                  <button aria-label="Recusar" title="Recusar" class="botao so-icone" type="submit"><x-icone nome="recusar" /></button>
                 </form>
                 @endcannot
               </td>
@@ -239,8 +239,8 @@
         @endcan
       </div>
       <div class="modal-acoes">
-        <button class="botao" type="button" data-cancelar>Cancelar</button>
-        <button class="botao cheio" type="submit">Salvar</button>
+        <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar><x-icone nome="fechar" /></button>
+        <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit"><x-icone nome="salvar" /></button>
       </div>
     </form>
   </dialog>

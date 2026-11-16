@@ -233,6 +233,7 @@ dialog.com-chat .modal-corpo {
 }
 .modal-dados { display: flex; flex-direction: column; min-width: 0; }
 .modal-dados .modal-acoes { margin-top: auto; }
+dialog .modal-acoes { justify-content: center; }
 dialog.com-chat .modal-dados { flex: 0 0 min(380px, 40%); min-height: 0; overflow-y: auto; border-right: 1px solid var(--borda); }
 
 .modal-abas {

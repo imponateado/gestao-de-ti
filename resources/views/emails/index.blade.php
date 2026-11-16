@@ -190,8 +190,8 @@
       <div class="modal-acoes">
         <button title="Fechar" aria-label="Fechar" class="botao so-icone" type="button" data-cancelar><x-icone nome="fechar" /></button>
         {{-- Envia o formulário de reprovar, logo abaixo (formulários não podem ficar um dentro do outro) --}}
-        <button class="botao" type="submit" form="reprovar-conversa">Reprovar</button>
-        <button class="botao cheio" type="submit">Aprovar e criar tarefa</button>
+        <button aria-label="Reprovar" title="Reprovar" class="botao so-icone" type="submit" form="reprovar-conversa"><x-icone nome="recusar" /></button>
+        <button aria-label="Aprovar e criar tarefa" title="Aprovar e criar tarefa" class="botao so-icone cheio" type="submit"><x-icone nome="aprovar" /></button>
       </div>
     </form>
     {{-- O endereço e o texto da confirmação são preenchidos pelo emails.js ao abrir o modal --}}

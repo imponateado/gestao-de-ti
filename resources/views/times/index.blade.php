@@ -81,8 +81,8 @@
         <label>Nome <input name="nome" required maxlength="60" autocomplete="off"></label>
       </div>
       <div class="modal-acoes">
-        <button class="botao" type="button" data-cancelar>Cancelar</button>
-        <button class="botao cheio" type="submit">Salvar</button>
+        <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar><x-icone nome="fechar" /></button>
+        <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit"><x-icone nome="salvar" /></button>
       </div>
     </form>
   </dialog>

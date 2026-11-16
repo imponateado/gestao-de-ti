@@ -42,7 +42,7 @@
     </p>
     <div class="modal-acoes">
       <a class="botao" href="{{ route('configuracoes.conexoes.index') }}">Voltar</a>
-      <button class="botao cheio" type="submit">Salvar</button>
+      <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit"><x-icone nome="salvar" /></button>
     </div>
   </form>
 @endsection
