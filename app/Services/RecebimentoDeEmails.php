@@ -40,7 +40,12 @@ class RecebimentoDeEmails
      */
     private array $brutos = [];
 
-    public function __construct(private LeitorDeEml $leitor) {}
+    public function __construct(private LeitorDeEml $leitor)
+    {
+        // E-mails com prints colados passam de 128MB entre download (base64 no JSON) e leitura.
+        // shortcut: a aprovação guarda a conversa inteira na memória, usar arquivos temporários se 512MB não bastar.
+        ini_set('memory_limit', '512M');
+    }
 
     /** Lê as novidades de uma conexão. Devolve quantos e-mails novos foram registrados. */
     public function buscar(Conexao $conexao): int
