@@ -108,6 +108,8 @@
   });
 
   // ---------- Filtros: escolhe-se a coluna (seleção) e um dos valores dela (abas) ----------
+  // Cada coluna guarda a sua escolha: trocar de coluna na seleção não desfaz o filtro das outras,
+  // e uma linha só aparece se passar em todos (mais a busca). Os filtros ativos viram etiquetas.
   // Cada barra [data-filtros] vale para a primeira tabela que vem depois dela na página.
   estado.filtros ??= {};
   const textoDe = (celula) => celula.textContent.trim().replace(/\s+/g, ' ');
@@ -132,15 +134,21 @@
 
     const selecao = barra.querySelector('[data-filtro-coluna]');
     const abas = barra.querySelector('.filtro-abas');
+    const ativos = barra.querySelector('[data-filtros-ativos]');
     for (const { nome } of colunas) selecao.add(new Option(nome, nome));
 
-    // Escolha guardada que não existe mais volta ao padrão: a coluna da tela e a aba "Todos".
-    let filtro = estado.filtros[numero] ?? {};
+    // filtro = { coluna: a que está na seleção, valores: { "Status": "Aberta", ... }, busca }.
+    // Coluna guardada que não existe mais volta ao padrão da tela.
+    const guardado = estado.filtros[numero] ?? {};
+    const filtro = { coluna: guardado.coluna, valores: { ...(guardado.valores ?? {}) }, busca: guardado.busca ?? '' };
+    // Formato antigo (um filtro só: coluna + valor)
+    if (guardado.valor != null && guardado.coluna) filtro.valores[guardado.coluna] ??= guardado.valor;
     if (!colunas.some((c) => c.nome === filtro.coluna)) {
-      filtro = { coluna: colunas.find((c) => c.nome === barra.dataset.colunaPadrao)?.nome ?? colunas[0].nome, valor: null };
+      filtro.coluna = colunas.find((c) => c.nome === barra.dataset.colunaPadrao)?.nome ?? colunas[0].nome;
     }
 
     const colunaAtual = () => colunas.find((c) => c.nome === filtro.coluna);
+    const valorDe = (nome) => filtro.valores[nome] ?? null; // null = "Todos"
 
     // Busca: procura o que foi digitado em todas as colunas da linha (menos "Ações"), sem
     // diferenciar maiúsculas nem acentos. Cada palavra digitada precisa aparecer em algum lugar.
@@ -151,13 +159,11 @@
         .map((celula) => `${textoDe(celula)} ${celula.dataset.valores ?? ''}`).join(' '),
     )]));
     const busca = barra.querySelector('[data-filtro-busca]');
-    filtro.busca ??= '';
     const passaNaBusca = (linha) => simples(filtro.busca).split(/\s+/).filter(Boolean)
       .every((palavra) => textoDaLinha.get(linha).includes(palavra));
 
     // Valores da coluna escolhida, na ordem pedida pelo cabeçalho (data-abas) e depois em ordem alfabética.
-    const valoresDaColuna = () => {
-      const { th, indice } = colunaAtual();
+    const valoresDaColuna = ({ th, indice }) => {
       const fixos = (th.dataset.abas ?? '').split('|').filter(Boolean);
       const achados = new Set(linhas.flatMap((linha) => valoresDe(linha.cells[indice])));
       const resto = [...achados].filter((v) => !fixos.includes(v)).sort((a, b) => {
@@ -170,17 +176,25 @@
       return [...fixos, ...resto];
     };
 
+    // Colunas com um valor escolhido, na ordem em que aparecem na tabela.
+    const filtradas = () => colunas.filter(({ nome }) => valorDe(nome) !== null);
+
     const aplicar = () => {
-      const { indice } = colunaAtual();
+      const emUso = filtradas();
       let visiveis = 0;
       for (const linha of linhas) {
-        const passaNaAba = filtro.valor === null || valoresDe(linha.cells[indice]).includes(filtro.valor);
-        linha.hidden = !(passaNaAba && passaNaBusca(linha));
+        const passaNasAbas = emUso.every(({ nome, indice }) => valoresDe(linha.cells[indice]).includes(valorDe(nome)));
+        linha.hidden = !(passaNasAbas && passaNaBusca(linha));
         if (!linha.hidden) visiveis++;
       }
       for (const aba of abas.children) {
-        aba.setAttribute('aria-pressed', String((aba.dataset.valor ?? null) === filtro.valor));
+        aba.setAttribute('aria-pressed', String((aba.dataset.valor ?? null) === valorDe(filtro.coluna)));
       }
+      // Na seleção, a coluna que tem filtro ganha uma marca ("Status •"); o valor está nas etiquetas.
+      for (const opcao of selecao.options) {
+        opcao.textContent = valorDe(opcao.value) === null ? opcao.value : `${opcao.value} •`;
+      }
+      desenharAtivos(emUso);
 
       // Nada passou no filtro: uma linha de aviso no lugar.
       let aviso = tabela.tBodies[0].querySelector('tr[data-sem-resultado]');
@@ -198,32 +212,72 @@
       const rodape = tabela.closest('.rolagem')?.nextElementSibling;
       if (rodape?.classList.contains('rodape')) {
         rodape.dataset.total ??= rodape.textContent.trim().replace(/\s+/g, ' ');
-        rodape.textContent = filtro.valor !== null || filtro.busca.trim() !== '' ? `${rodape.dataset.total} · mostrando ${visiveis}` : rodape.dataset.total;
+        rodape.textContent = emUso.length || filtro.busca.trim() !== '' ? `${rodape.dataset.total} · mostrando ${visiveis}` : rodape.dataset.total;
       }
 
       estado.filtros[numero] = filtro;
       guardar();
     };
 
+    const escolher = (nome, valor) => {
+      if (valor === null) delete filtro.valores[nome];
+      else filtro.valores[nome] = valor;
+    };
+
+    // Etiquetas dos filtros ativos ("Status: Aberta ×"); com mais de um, também "Limpar filtros".
+    const desenharAtivos = (emUso) => {
+      if (!ativos) return;
+      ativos.replaceChildren();
+      for (const { nome } of emUso) {
+        const etiqueta = document.createElement('button');
+        etiqueta.type = 'button';
+        etiqueta.className = 'filtro-ativo';
+        etiqueta.title = `Tirar o filtro de ${nome}`;
+        etiqueta.append(`${nome}: ${valorDe(nome)} `);
+        const x = document.createElement('span');
+        x.setAttribute('aria-hidden', 'true');
+        x.textContent = '×';
+        etiqueta.append(x);
+        etiqueta.addEventListener('click', () => { escolher(nome, null); aplicar(); });
+        ativos.append(etiqueta);
+      }
+      if (emUso.length > 1) {
+        const limpar = document.createElement('button');
+        limpar.type = 'button';
+        limpar.className = 'filtro-limpar';
+        limpar.textContent = 'Limpar filtros';
+        limpar.addEventListener('click', () => { filtro.valores = {}; aplicar(); });
+        ativos.append(limpar);
+      }
+      ativos.hidden = emUso.length === 0;
+    };
+
+    // Valor guardado que sumiu da tabela (a tarefa mudou, foi excluída...) deixa de filtrar.
+    for (const coluna of colunas) {
+      const valor = valorDe(coluna.nome);
+      if (valor !== null && !valoresDaColuna(coluna).includes(valor)) escolher(coluna.nome, null);
+    }
+    for (const nome of Object.keys(filtro.valores)) {
+      if (!colunas.some((c) => c.nome === nome)) delete filtro.valores[nome];
+    }
+
     const montarAbas = () => {
-      const valores = valoresDaColuna();
-      if (filtro.valor !== null && !valores.includes(filtro.valor)) filtro.valor = null;
       abas.replaceChildren();
       const criar = (rotulo, valor) => {
         const aba = document.createElement('button');
         aba.type = 'button';
         aba.textContent = rotulo;
         if (valor !== null) aba.dataset.valor = valor;
-        aba.addEventListener('click', () => { filtro.valor = valor; aplicar(); });
+        aba.addEventListener('click', () => { escolher(filtro.coluna, valor); aplicar(); });
         abas.append(aba);
       };
-      criar('Todos', null); // sempre a primeira: nenhum valor escolhido, todas as linhas
-      valores.forEach((valor) => criar(valor, valor));
+      criar('Todos', null); // sempre a primeira: nenhum valor escolhido nesta coluna
+      valoresDaColuna(colunaAtual()).forEach((valor) => criar(valor, valor));
       aplicar();
     };
 
     selecao.value = filtro.coluna;
-    selecao.addEventListener('change', () => { filtro = { coluna: selecao.value, valor: null, busca: filtro.busca }; montarAbas(); });
+    selecao.addEventListener('change', () => { filtro.coluna = selecao.value; montarAbas(); });
     busca.value = filtro.busca;
     busca.addEventListener('input', () => { filtro.busca = busca.value; aplicar(); });
     barra.hidden = false;

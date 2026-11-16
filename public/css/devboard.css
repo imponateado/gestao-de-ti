@@ -451,6 +451,14 @@
   .filtro-abas button:hover { background: var(--hover); color: var(--fg); }
   .filtro-abas button[aria-pressed="true"] { background: var(--btn); color: #ffffff; font-weight: 500; }
 
+  /* Filtros ativos: etiquetas */
+  .filtros-ativos { gap: 8px; }
+  .filtro-ativo { min-height: 28px; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--fg); font: 500 13px var(--font); }
+  .filtro-ativo:hover { background: var(--active); color: var(--fg); }
+  .filtro-ativo span { color: var(--fg-2); }
+  .filtro-limpar { padding: 0 6px; color: var(--accent-fg); font: 500 13px var(--font); text-decoration: none; }
+  .filtro-limpar:hover { color: var(--accent-fg); text-decoration: underline; }
+
   /* ------------------------------------------------------------ janelas (modais) */
   dialog {
     border: 0;

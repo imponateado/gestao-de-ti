@@ -739,6 +739,16 @@ td.permissoes .permissao strong { font-weight: 600; }
 .filtro-abas button:first-child { border-left-width: 1px; }
 .filtro-abas button:hover { color: var(--texto); }
 .filtro-abas button[aria-pressed="true"] { background: var(--texto); color: var(--fundo); font-weight: 700; }
+/* Filtros ativos: uma etiqueta por coluna filtrada (clicar tira), numa linha própria embaixo da barra. */
+.filtros-ativos { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.filtros-ativos[hidden] { display: none; }
+.filtro-ativo, .filtro-limpar { font: inherit; font-size: 13px; padding: 2px 8px; cursor: pointer; }
+.filtro-ativo { color: var(--texto); background: var(--fundo); border: 1px solid var(--borda); }
+.filtro-ativo span { margin-left: 2px; color: var(--texto-fraco); }
+.filtro-ativo:hover { background: var(--texto); color: var(--fundo); }
+.filtro-ativo:hover span { color: inherit; }
+.filtro-limpar { color: var(--texto-fraco); background: transparent; border: 0; text-decoration: underline; }
+.filtro-limpar:hover { color: var(--texto); }
 tr[hidden] { display: none; }
 
 /* Colunas que ordenam ao clicar no nome. */
@@ -854,6 +864,8 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
   .filtro-abas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .filtro-abas::-webkit-scrollbar { display: none; }
   .filtro-abas button { flex: none; min-height: 44px; padding: 10px 16px; white-space: nowrap; }
+  .filtros-ativos { flex-basis: auto; }
+  .filtro-ativo, .filtro-limpar { min-height: 36px; }
 
   .ordenar-movel {
     display: flex;
@@ -1003,7 +1015,7 @@ td.objetivo { white-space: normal; min-width: 200px; max-width: 420px; }
 .barra.filtros select, .barra.filtros input[type="search"], .ordenar-movel select,
 .rolagem, .aviso, .cartao, .paleta, .convite,
 .campos fieldset.opcoes, .mensagem, .anexo-imagem, .anexo-arquivo, .anexo-pendente,
-dialog, .avatar, .triagem-cor, .relacionadas-lista li { border-radius: var(--raio); }
+dialog, .avatar, .triagem-cor, .relacionadas-lista li, .filtro-ativo { border-radius: var(--raio); }
 
 .status, .anexo-pendente img { border-radius: 3px; }
 
