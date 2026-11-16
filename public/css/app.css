@@ -65,6 +65,51 @@ nav a[aria-current="page"] {
 /* Marca, frase da tela de entrada, títulos dos grupos do menu e ícones: só o estilo DevBoard
    (public/css/devboard.css) os mostra. */
 .marca, .marca-frase, .nav-grupo, .icone { display: none; }
+/* Transições: só para quem não pediu ao sistema menos movimento. O DevBoard tem as suas e passa por cima. */
+@media (prefers-reduced-motion: no-preference) {
+  .botao, nav a, .modal-abas button, .filtro-abas button, .filtro-ativo, .modal-x, tbody tr, th[data-ordenavel], .mensagem {
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease, transform .1s ease;
+  }
+  .botao:active { transform: scale(.95); }
+  .botao.so-icone:hover .icone { transform: scale(1.15); }
+  .so-icone .icone { transition: transform .15s ease; }
+  dialog[open] { animation: surge .2s ease-out; }
+  dialog::backdrop { animation: aparece .2s ease-out; }
+  /* A conversa é redesenhada inteira a cada envio: só a última mensagem (a nova) entra deslizando. */
+  .mensagens > .mensagem:last-child { animation: chega .25s ease-out; }
+  .filtros-ativos:not([hidden]), .erros { animation: aparece .2s ease-out; }
+  .modal-dados, .chat { animation: aparece .2s ease-out; }
+
+  /* Abas: de uma página para outra (e entre as abas do filtro), o destaque da aba ativa desliza até a nova.
+     Navegadores sem View Transitions (Firefox, por enquanto) só trocam de página, como antes. */
+  @view-transition { navigation: auto; }
+  nav:not(.sub) a[aria-current="page"] { view-transition-name: aba-ativa; }
+  nav.sub a[aria-current="page"] { view-transition-name: subaba-ativa; }
+  .filtro-abas button[aria-pressed="true"] { view-transition-name: filtro-ativo; }
+  ::view-transition-group(aba-ativa),
+  ::view-transition-group(subaba-ativa),
+  ::view-transition-group(filtro-ativo) { animation-duration: .35s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
+
+  /* Clássico: ao passar o mouse numa aba, um traço cresce do meio para as pontas. */
+  [data-estilo="classico"] nav a, [data-estilo="classico"] .filtro-abas button { position: relative; }
+  [data-estilo="classico"] nav a::after, [data-estilo="classico"] .filtro-abas button::after {
+    content: "";
+    position: absolute;
+    left: 20%;
+    right: 20%;
+    bottom: 3px;
+    height: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transition: transform .2s ease;
+  }
+  [data-estilo="classico"] nav a:hover::after, [data-estilo="classico"] .filtro-abas button:hover::after { transform: scaleX(1); }
+}
+@keyframes surge { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes aparece { from { opacity: 0; } }
+@keyframes chega { from { opacity: 0; transform: translateY(6px); } }
+
 /* Botões só com ícone (Editar, Excluir, Enviar...): o nome fica no title e no aria-label */
 .botao.so-icone { display: inline-flex; align-items: center; justify-content: center; padding-inline: 8px; }
 .so-icone .icone { display: block; width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

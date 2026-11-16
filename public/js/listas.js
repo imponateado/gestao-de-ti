@@ -8,6 +8,9 @@
   let estado = { projeto: '', valor: '', ordens: {} };
   try { estado = { ...estado, ...JSON.parse(sessionStorage.getItem(chave) || '{}') }; } catch { /* sem armazenamento: segue sem lembrar */ }
   const guardar = () => { try { sessionStorage.setItem(chave, JSON.stringify(estado)); } catch { /* idem */ } };
+  // Trocar de aba do filtro anima a tela (o destaque desliza até a aba nova; ver app.css), onde o navegador permite.
+  const movimento = matchMedia('(prefers-reduced-motion: no-preference)');
+  const animado = (mudar) => (document.startViewTransition && movimento.matches ? document.startViewTransition(mudar) : mudar());
 
   // Linhas de dados: as de aviso ("Nenhuma tarefa") ficam de fora.
   const linhasDe = (tabela) => [...tabela.tBodies[0].rows].filter((linha) => !linha.querySelector('td.vazio'));
@@ -268,7 +271,7 @@
         aba.type = 'button';
         aba.textContent = rotulo;
         if (valor !== null) aba.dataset.valor = valor;
-        aba.addEventListener('click', () => { escolher(filtro.coluna, valor); aplicar(); });
+        aba.addEventListener('click', () => animado(() => { escolher(filtro.coluna, valor); aplicar(); }));
         abas.append(aba);
       };
       criar('Todos', null); // sempre a primeira: nenhum valor escolhido nesta coluna
