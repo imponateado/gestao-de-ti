@@ -63,6 +63,21 @@ class Gmail implements CaixaDeEmail
         return base64_decode(strtr((string) $resposta->throw()->json('raw'), '-_', '+/'));
     }
 
+    public function enviar(string $token, string $mime, ?string $threadId): ?string
+    {
+        $id = $this->api($token)->post(self::API.'/messages/send', array_filter([
+            'raw' => rtrim(strtr(base64_encode($mime), '+/', '-_'), '='),
+            'threadId' => $threadId,
+        ]))->throw()->json('id');
+
+        // O Gmail pode trocar o Message-ID. Sem throw: a mensagem já saiu, uma falha aqui não é falha de envio.
+        $cabecalhos = $this->api($token)->get(self::API.'/messages/'.rawurlencode((string) $id), [
+            'format' => 'metadata', 'metadataHeaders' => 'Message-ID',
+        ])->json('payload.headers') ?? [];
+
+        return collect($cabecalhos)->first(fn (array $cabecalho) => strcasecmp($cabecalho['name'] ?? '', 'Message-ID') === 0)['value'] ?? null;
+    }
+
     /**
      * Tudo o que tem o marcador, de qualquer data (a listagem do Gmail já deixa de fora spam e lixeira).
      *

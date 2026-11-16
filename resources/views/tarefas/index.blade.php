@@ -81,7 +81,7 @@
 
   <p class="rodape">{{ $tarefas->count() }} {{ $tarefas->count() === 1 ? 'tarefa' : 'tarefas' }}</p>
 
-  {{-- Modal único: "Nova tarefa" mostra só os dados; "Interagir" tem as abas Conversa e Informações.
+  {{-- Modal único: "Nova tarefa" mostra só os dados; "Interagir" mostra Informações e Conversa lado a lado (abas no celular).
        Sem tarefas.editar, as Informações ficam só para leitura; sem tarefas.comentar, a conversa não tem o campo de envio (chat.js). --}}
   <dialog id="modal"
           data-url="{{ route('tarefas.index') }}"

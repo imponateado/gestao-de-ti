@@ -135,6 +135,7 @@ class ConexaoController extends Controller
         if ($pasta !== $conexao->pasta) {
             $conexao->update(['pasta' => $pasta, 'pasta_nome' => $pasta ? $pastas[$pasta] : null, 'cursor' => null, 'erro_de_busca' => null]);
         }
+        $conexao->update(['responder_por_email' => $request->boolean('responder_por_email')]);
 
         return $this->voltar($pasta
             ? "Os e-mails de «{$pastas[$pasta]}» vão aparecer na aba E-mails."

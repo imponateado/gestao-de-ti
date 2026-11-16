@@ -33,6 +33,7 @@
               {{-- A pasta (no Gmail, o marcador) cujos e-mails vão para a revisão na aba E-mails --}}
               <td @class(['fraco' => ! $provedor['conexao']->pasta])>
                 {{ $provedor['conexao']->pasta ? '«'.$provedor['conexao']->pasta_nome.'»' : 'nenhuma pasta' }}
+                @if ($provedor['conexao']->responder_por_email) · responde por e-mail @endif
                 @if ($provedor['conexao']->erro_de_busca) <span class="status atrasada">{{ $provedor['conexao']->erro_de_busca }}</span> @endif
               </td>
               <td>

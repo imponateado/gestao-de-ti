@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Anexo;
 use App\Models\Mensagem;
 use App\Models\Tarefa;
+use App\Services\RespostaPorEmail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,7 @@ class MensagemController extends Controller
         return response()->json($mensagens->map($this->formatar(...))->values());
     }
 
-    public function store(Request $request, Tarefa $tarefa): JsonResponse
+    public function store(Request $request, Tarefa $tarefa, RespostaPorEmail $respostaPorEmail): JsonResponse
     {
         // Vale mensagem só com texto, só com anexos ou com os dois.
         $dados = $request->validate([
@@ -52,6 +53,8 @@ class MensagemController extends Controller
             return $mensagem;
         });
 
+        $enviou = $respostaPorEmail->enviar($mensagem);
+
         // Relacionar muda a tarefa: a menção só relaciona para quem pode editar tarefas.
         $mencionadas = $request->user()->can('tarefas.editar')
             ? $this->relacionarMencionadas($request, $tarefa, (string) ($dados['texto'] ?? ''))
@@ -59,7 +62,11 @@ class MensagemController extends Controller
 
         // "relacionadas": tarefas que passaram a ser relacionadas por esta mensagem, para a tela
         // atualizar o campo e recarregar a conversa (que ganhou as linhas automáticas).
-        return response()->json($this->formatar($mensagem->load(['autor', 'anexos'])) + ['relacionadas' => $mencionadas], 201);
+        // "recarregar": a conversa ganhou linhas automáticas (relação, falha no envio por e-mail).
+        return response()->json($this->formatar($mensagem->load(['autor', 'anexos'])) + [
+            'relacionadas' => $mencionadas,
+            'recarregar' => $mencionadas !== [] || ! $enviou,
+        ], 201);
     }
 
     /**

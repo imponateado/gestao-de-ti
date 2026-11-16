@@ -97,6 +97,8 @@ MICROSOFT_TENANT=common
 
 As credenciais vêm de um aplicativo OAuth criado no Google Cloud Console e no portal do Azure (Microsoft Entra). O endereço de retorno a cadastrar lá aparece, para administradores, na própria tela de Conexões. As permissões pedidas são as de identificar a conta, ler e-mails e enviar e-mails. Os tokens recebidos ficam cifrados no banco com a chave do app (`APP_KEY`).
 
+Na tela de escolher a pasta há também a opção **Responder por e-mail**: ligada, tudo o que for escrito na conversa de uma tarefa que veio daquela caixa sai por ela como resposta a todos da conversa, com o nome de quem escreveu embaixo. Se o envio falhar, a mensagem fica na tarefa com um aviso logo abaixo.
+
 ### Busca de e-mails
 
 Depois de conectar a conta, clique em "Escolher marcador" (Gmail) ou "Escolher pasta" (Microsoft) na tela de Conexões. Na primeira busca vem tudo o que já está naquela pasta, de qualquer data (numa pasta cheia ela demora e enche a aba E-mails); depois, só o que chegar. No Gmail, o jeito mais simples é criar um marcador (por exemplo, «GSTI») e um filtro que o aplique, ou marcar à mão os e-mails que devem virar tarefa.

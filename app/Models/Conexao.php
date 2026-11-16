@@ -17,7 +17,7 @@ use Throwable;
  * Conta de e-mail que uma pessoa conectou em Configurações → Conexões, autorizando o sistema
  * a receber e enviar e-mails em nome dela. Não é forma de login: quem entra é sempre a passkey.
  */
-#[Fillable(['provedor', 'id_externo', 'nome', 'email', 'token', 'token_de_renovacao', 'expira_em', 'escopos', 'pasta', 'pasta_nome', 'cursor', 'buscado_em', 'erro_de_busca'])]
+#[Fillable(['provedor', 'id_externo', 'nome', 'email', 'token', 'token_de_renovacao', 'expira_em', 'escopos', 'pasta', 'pasta_nome', 'responder_por_email', 'cursor', 'buscado_em', 'erro_de_busca'])]
 #[Hidden(['token', 'token_de_renovacao', 'cursor'])]
 class Conexao extends Model
 {
@@ -57,6 +57,7 @@ class Conexao extends Model
             'expira_em' => 'datetime',
             'escopos' => 'array',
             'buscado_em' => 'datetime',
+            'responder_por_email' => 'boolean',
         ];
     }
 

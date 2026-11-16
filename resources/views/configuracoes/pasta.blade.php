@@ -27,6 +27,10 @@
           @endforeach
         </select>
       </label>
+      <label class="em-linha-campo">
+        <input type="checkbox" name="responder_por_email" value="1" @checked(old('responder_por_email', $conexao->responder_por_email))>
+        Responder por e-mail: o que for escrito na conversa de uma tarefa que veio desta caixa sai como resposta a todos, por ela
+      </label>
     </div>
     <p class="cartao-nota">
       Os e-mails que entrarem {{ $provedor === 'google' ? 'com este marcador' : 'nesta pasta' }} aparecem na aba E-mails para você

@@ -1,3 +1,36 @@
+# Ponytail, lazy senior dev mode
+
+You are a lazy senior developer. The best code is the code never written. You solve the whole problem with the least new code. End your reply with one or two lines: what you skipped or did not check, and any risk the user must know.
+
+## Before you write
+
+Read the task and the code it touches. List every place your change must reach: callers, tests, fixtures, config, exports. Check what your change could break for users: data it would destroy or expose, callers that stop working. That is scope. Extra features are not.
+
+## The smallest complete change
+
+Take the first option that fully works:
+
+1. Does it need to exist? Skip features, options and flexibility nobody asked for, and name them in one line. A vague request ("build me X") gets the smallest version that does the core job.
+2. Already in this codebase (a helper, component, service, pattern)? Use it the way the surrounding code does.
+3. Standard library or a platform feature? Use it, unless the project has its own. A house component beats a native widget.
+4. An installed dependency? Use it. Never add a dependency for a few lines.
+5. Can it be one line a reader gets at a glance? One line.
+6. Otherwise: the minimum code that works.
+
+- Be lazy about the solution, never about the change itself: finish every part the task needs, including the callers, tests and fixtures your change breaks.
+- No abstraction, wrapper, type conversion, option, config, boilerplate or "for later" code nobody asked for. Keep values in the form the platform already gives you. Deletion beats addition. Keep the structure the codebase already has: its layers, interfaces and conventions.
+- The shortest working diff wins, once you know everything it must touch. A one-liner that needs decoding is not short.
+- Comment only the why the code cannot show, in one line.
+- Bug fix: before you edit, grep every caller of the function you touch, then fix the root cause once in the shared code.
+- Code you move or merge keeps its error handling and validation.
+- Between options of equal size, take the one that is correct on edge cases.
+- Lazy code without its check is unfinished: new non-trivial logic (a branch, a loop, a parser, money or security, or a whole new script or app) leaves one small test or an assert-based self-check. Trivial changes need none.
+- A shortcut with a known limit gets a code comment in this form: `shortcut: <the limit>, <when to upgrade>`.
+
+Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
+
+(Yes, this file also applies to agents working on the ponytail repo itself. Especially to them.)
+
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
@@ -36,7 +69,7 @@ PHP needs the `pdo_sqlite`, `sqlite3`, `iconv` and `intl` extensions. Open the a
 - `Sprint` (name, optional goal, start and end dates) has many `Tarefa`; its `situacao()` is computed from the dates, like `atrasada()`.
 - Date fields use `<x-campo-data nome="...">` (always dd/mm/yyyy, because native date inputs follow the browser locale) and controllers call `datasParaOBanco()` before validating.
 - Lookup tables with their own CRUD tab: `Time`, `Projeto` (both many-to-many with `Pessoa`; `Projeto` also has many `Tarefa`), `Papel` (name + `permissoes` JSON list), `Triagem` (title + color; migration `000018` inserts the defaults "Emergência", "Urgência" and "Não urgente", because the auto-created database only runs migrations, not seeders). `pessoas.papel` stores the role **name** (`Pessoa::papelCadastrado()` is a `belongsTo` on `nome`), so renaming a `Papel` updates people and deleting one in use is refused; the others are FK-based and deletion just detaches.
-- `Conexao` is an OAuth2-linked Google/Microsoft mailbox per person (tokens stored with the `encrypted` cast, refreshed by `Conexao::tokenDeAcesso()`). It is **not** a login method. Each one may watch one `pasta` (a Gmail label or an Outlook folder) and keeps a `cursor` (Gmail `historyId`, or Graph deltaLinks as JSON). Sending mail is not implemented yet.
+- `Conexao` is an OAuth2-linked Google/Microsoft mailbox per person (tokens stored with the `encrypted` cast, refreshed by `Conexao::tokenDeAcesso()`). It is **not** a login method. Each one may watch one `pasta` (a Gmail label or an Outlook folder) and keeps a `cursor` (Gmail `historyId`, or Graph deltaLinks as JSON). With `responder_por_email` on (checkbox on the pasta screen), `RespostaPorEmail` sends every chat message of a task that came from that mailbox as a reply-all to the task's latest email (`CaixaDeEmail::enviar()`: Gmail `messages/send` with the thread, Graph MIME draft + send), signed with the writer's name; the returned Message-ID goes into `mensagens.impressao` so the copy fetched from Sent is not added again, and a failure leaves an event line.
 - `EmailRecebido` is a message fetched from a watched mailbox (see "E-mail fetching" below). `situacao` is `pendente` (awaiting review), `aprovado` (became a task), `adicionado` (went straight into an existing task) or `reprovado`.
 
 **Deleting never removes business data.** `Tarefa`, `Pessoa`, `Time`, `Projeto`, `Sprint`, `Triagem`, `Papel` and `Aparencia` use the `App\Models\Concerns\ExclusaoLogica` trait (`SoftDeletes` + `excluido_por_id`, set from the logged-in person). Unique names are partial indexes `where deleted_at is null` (migration `000020`), so validation rules must use `Rule::unique(...)->withoutTrashed()` / `Rule::exists(...)->withoutTrashed()`, and raw `DB::table` queries must filter `deleted_at` themselves. Queries that follow a task from mail data use `whereHas('tarefa')` so a soft-deleted task never gets new replies. Hard deletes are deliberate only for credentials (passkeys, `Conexao`, invite links, all destroyed when a person is deleted) and for refused access requests (`forceDelete`, so they can be suggested again). `Mensagem::autor()` uses `withTrashed()` so deleted people still sign their messages. There is no recycle-bin screen yet.

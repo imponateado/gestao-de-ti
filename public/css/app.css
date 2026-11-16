@@ -220,19 +220,17 @@ dialog h2 {
 .erros[hidden] { display: none; }
 form.em-linha { display: inline; }
 
-/* Modal "Interagir": abas Conversa e Informações, uma de cada vez */
-dialog.com-chat { width: 90vw; height: 90vh; max-width: none; max-height: none; }
+/* Modal "Interagir": Informações à esquerda e Conversa à direita; no celular, abas (uma de cada vez) */
+dialog.com-chat { width: 85vw; height: 85vh; max-width: none; max-height: none; }
 dialog.com-chat[open] { display: flex; flex-direction: column; }
 dialog.com-chat .modal-corpo {
   flex: 1;
   min-height: 0;
   display: flex;
-  flex-direction: column;
 }
 .modal-dados { display: flex; flex-direction: column; min-width: 0; }
 .modal-dados .modal-acoes { margin-top: auto; }
-dialog.com-chat .modal-dados { flex: 1; min-height: 0; overflow-y: auto; }
-dialog.com-chat .campos { width: 100%; max-width: 640px; }
+dialog.com-chat .modal-dados { flex: 0 0 min(380px, 40%); min-height: 0; overflow-y: auto; border-right: 1px solid var(--borda); }
 
 .modal-abas {
   display: flex;
@@ -256,8 +254,10 @@ dialog.com-chat .campos { width: 100%; max-width: 640px; }
   color: var(--fundo);
   font-weight: 700;
 }
-dialog[data-aba="conversa"] .modal-dados,
-dialog[data-aba="dados"] .chat { display: none; }
+/* Lado a lado não precisa das abas nem do resumo (os campos já estão à vista). */
+@media (min-width: 721px) {
+  .modal-abas, .chat [data-resumo] { display: none; }
+}
 
 .chat {
   display: flex;
@@ -957,6 +957,9 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
   .revisao .previa { border-left: 0; border-top: 1px solid var(--borda); }
   .revisao .previa .mensagens { flex: none; max-height: none; overflow: visible; }
   .modal-abas button { flex: 1; padding: 13px 8px; }
+  dialog#modal.com-chat .modal-dados { flex: 1; border-right: 0; }
+  dialog[data-aba="conversa"] .modal-dados,
+  dialog[data-aba="dados"] .chat { display: none; }
   .modal-acoes .botao { flex: 1; }
   .confirmacao .modal-acoes .botao { flex: 1; }
 

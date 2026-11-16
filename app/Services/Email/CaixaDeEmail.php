@@ -32,4 +32,7 @@ interface CaixaDeEmail
 
     /** A mensagem em MIME, ou null se ela não existe mais. */
     public function bruto(string $token, string $id): ?string;
+
+    /** Envia uma mensagem MIME (na conversa $threadId, se houver) e devolve o Message-ID com que ela saiu, se souber. */
+    public function enviar(string $token, string $mime, ?string $threadId): ?string;
 }

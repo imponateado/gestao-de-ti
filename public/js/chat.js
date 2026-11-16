@@ -301,12 +301,12 @@
         pendentes = [];
         desenharPendentes();
         desenhar();
-        // A mensagem mencionou "#0012" e relacionou tarefas: o campo da aba Informações é avisado,
-        // e a conversa é recarregada para mostrar as linhas automáticas da relação.
+        // A mensagem mencionou "#0012" e relacionou tarefas: o campo da aba Informações é avisado.
         if (dados.relacionadas?.length) {
           modal.dispatchEvent(new CustomEvent('tarefa:relacionadas', { detail: { relacionadas: dados.relacionadas } }));
-          carregar(id);
         }
+        // A conversa ganhou linhas automáticas (relação, falha no envio por e-mail): recarrega.
+        if (dados.recarregar) carregar(id);
       }
     } catch (falha) {
       mostrarErro(falha.message);

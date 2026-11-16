@@ -86,6 +86,16 @@ class Outlook implements CaixaDeEmail
         return $resposta->throw()->body();
     }
 
+    public function enviar(string $token, string $mime, ?string $threadId): ?string
+    {
+        // O Graph aceita MIME (em base64, como text/plain) ao criar um rascunho; depois é só enviá-lo.
+        $rascunho = Http::withToken($token)->timeout(30)->withBody(base64_encode($mime), 'text/plain')
+            ->post(self::API.'/messages')->throw();
+        $this->api($token)->post(self::API.'/messages/'.rawurlencode((string) $rascunho->json('id')).'/send')->throw();
+
+        return $rascunho->json('internetMessageId');
+    }
+
     /**
      * Segue as páginas de uma consulta delta até o deltaLink, que é o ponto de partida da próxima.
      * Um deltaLink vencido (410) recomeça a pasta do zero.
