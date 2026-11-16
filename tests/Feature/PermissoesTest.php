@@ -76,7 +76,7 @@ class PermissoesTest extends TestCase
         $this->entrarComPapel(['times.ver', 'times.criar']);
         $suporte = Time::create(['nome' => 'Suporte']);
 
-        $this->get('/times')->assertOk()->assertSee('+ Adicionar time')->assertDontSee('>Editar<', false)->assertDontSee('>Excluir<', false);
+        $this->get('/times')->assertOk()->assertSee('+ Adicionar time')->assertDontSee('aria-label="Editar"', false)->assertDontSee('aria-label="Excluir"', false);
         $this->post('/times', ['nome' => 'Infra'])->assertRedirect('/times');
         $this->put("/times/{$suporte->id}", ['nome' => 'Outro'])->assertForbidden();
         $this->delete("/times/{$suporte->id}")->assertForbidden();
@@ -84,7 +84,7 @@ class PermissoesTest extends TestCase
 
         Papel::where('nome', 'Restrito')->update(['permissoes' => json_encode(['times.ver', 'times.excluir'])]);
         auth()->user()->unsetRelation('papelCadastrado');
-        $this->get('/times')->assertOk()->assertDontSee('+ Adicionar time')->assertSee('>Excluir<', false);
+        $this->get('/times')->assertOk()->assertDontSee('+ Adicionar time')->assertSee('aria-label="Excluir"', false);
         $this->delete("/times/{$suporte->id}")->assertRedirect('/times');
         $this->assertSoftDeleted($suporte);
     }
@@ -95,7 +95,7 @@ class PermissoesTest extends TestCase
         $tarefa = $this->tarefa();
         $outra = $this->tarefa('Outra');
 
-        $this->get('/tarefas')->assertOk()->assertDontSee('+ Nova tarefa')->assertDontSee('>Excluir<', false)
+        $this->get('/tarefas')->assertOk()->assertDontSee('+ Nova tarefa')->assertDontSee('aria-label="Excluir"', false)
             ->assertSee('data-pode-editar="0"', false)->assertSee('data-pode-comentar="1"', false);
         $this->post('/tarefas', ['titulo' => 'Nova', 'status' => 'Aberta'])->assertForbidden();
         $this->put("/tarefas/{$tarefa->id}", ['titulo' => 'Mudou', 'status' => 'Aberta'])->assertForbidden();

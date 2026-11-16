@@ -65,6 +65,9 @@ nav a[aria-current="page"] {
 /* Marca, frase da tela de entrada, títulos dos grupos do menu e ícones: só o estilo DevBoard
    (public/css/devboard.css) os mostra. */
 .marca, .marca-frase, .nav-grupo, .icone { display: none; }
+/* Botões só com ícone (Editar, Excluir, Enviar...): o nome fica no title e no aria-label */
+.botao.so-icone { display: inline-flex; align-items: center; justify-content: center; padding-inline: 8px; }
+.so-icone .icone { display: block; width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Tela da aba */
 main { padding: 16px; }

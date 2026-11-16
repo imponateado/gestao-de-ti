@@ -48,7 +48,7 @@
             <td class="fraco">{{ $tarefa->abertura->format('d/m/Y') }}</td>
             <td @class(['fraco' => ! $tarefa->atrasada()])>{{ $tarefa->prazo?->format('d/m/Y') ?? '—' }}</td>
             <td>
-              <button class="botao" type="button" data-editar="{{ json_encode([
+              <button title="Interagir" aria-label="Interagir" class="botao so-icone" type="button" data-editar="{{ json_encode([
                 'id' => $tarefa->id,
                 'titulo' => $tarefa->titulo,
                 'status' => $tarefa->status,
@@ -61,13 +61,13 @@
                 'atrasada' => $tarefa->atrasada(),
                 // Só as que a pessoa enxerga: as outras ficam fora do formulário e não são tocadas ao salvar.
                 'relacionadas' => $relacionadas->pluck('id')->intersect($tarefas->modelKeys())->values()->all(),
-              ]) }}">Interagir</button>
+              ]) }}"><x-icone nome="lapis" /></button>
               @can('tarefas.excluir')
                 <form class="em-linha" method="post" action="{{ route('tarefas.destroy', $tarefa) }}"
                       data-confirmar="Excluir a tarefa {{ str_pad($tarefa->id, 4, '0', STR_PAD_LEFT) }}? Ela sai da lista; a conversa e os anexos ficam guardados." data-confirmar-acao="Excluir">
                   @csrf
                   @method('DELETE')
-                  <button class="botao" type="submit">Excluir</button>
+                  <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit"><x-icone nome="lixeira" /></button>
                 </form>
               @endcan
             </td>
@@ -176,7 +176,7 @@
           </fieldset>
         </div>
         <div class="modal-acoes">
-          <button class="botao" type="button" data-cancelar>Fechar</button>
+          <button title="Fechar" aria-label="Fechar" class="botao so-icone" type="button" data-cancelar><x-icone nome="fechar" /></button>
           {{-- O endereço é preenchido pelo chat.js com a tarefa aberta --}}
           <a class="botao" data-exportar hidden>Exportar conversa</a>
           <button class="botao cheio" type="submit" data-salvar>Salvar</button>
@@ -196,8 +196,8 @@
           <div class="chat-acoes">
             <input type="file" multiple hidden data-anexos-arquivos
                    data-maximo="{{ \App\Models\Anexo::MAXIMO_POR_MENSAGEM }}" data-limite-kb="{{ \App\Models\Anexo::limiteEmKb() }}">
-            <button class="botao" type="button" data-anexar title="Até {{ \App\Models\Anexo::MAXIMO_POR_MENSAGEM }} arquivos de {{ number_format(\App\Models\Anexo::limiteEmKb() / 1024, 0, ',', '.') }} MB cada">Anexar</button>
-            <button class="botao cheio" type="submit">Enviar</button>
+            <button aria-label="Anexar" class="botao so-icone" type="button" data-anexar title="Anexar: até {{ \App\Models\Anexo::MAXIMO_POR_MENSAGEM }} arquivos de {{ number_format(\App\Models\Anexo::limiteEmKb() / 1024, 0, ',', '.') }} MB cada"><x-icone nome="anexar" /></button>
+            <button title="Enviar" aria-label="Enviar" class="botao so-icone cheio" type="submit"><x-icone nome="enviar" /></button>
           </div>
         </form>
       </section>

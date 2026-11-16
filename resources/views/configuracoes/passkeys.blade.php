@@ -45,7 +45,7 @@
                     data-confirmar-acao="Excluir">
                 @csrf
                 @method('DELETE')
-                <button class="botao" type="submit">Excluir</button>
+                <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit"><x-icone nome="lixeira" /></button>
               </form>
             </td>
           </tr>

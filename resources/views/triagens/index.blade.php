@@ -31,14 +31,14 @@
             @canany(['triagens.editar', 'triagens.excluir'])
             <td>
               @can('triagens.editar')
-                <button class="botao" type="button" data-editar="{{ json_encode(['id' => $triagem->id, 'titulo' => $triagem->titulo, 'cor' => $triagem->cor]) }}">Editar</button>
+                <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="{{ json_encode(['id' => $triagem->id, 'titulo' => $triagem->titulo, 'cor' => $triagem->cor]) }}"><x-icone nome="lapis" /></button>
               @endcan
               @can('triagens.excluir')
                 <form class="em-linha" method="post" action="{{ route('triagens.destroy', $triagem) }}"
                       data-confirmar="Excluir a triagem {{ $triagem->titulo }}?{{ $triagem->tarefas_count ? ' '.$triagem->tarefas_count.($triagem->tarefas_count === 1 ? ' tarefa fica' : ' tarefas ficam').' sem triagem.' : '' }}" data-confirmar-acao="Excluir">
                   @csrf
                   @method('DELETE')
-                  <button class="botao" type="submit">Excluir</button>
+                  <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit"><x-icone nome="lixeira" /></button>
                 </form>
               @endcan
             </td>

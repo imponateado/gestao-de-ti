@@ -77,7 +77,7 @@
                 {{-- Aprovar cria uma tarefa: sem tarefas.criar, a conversa só pode ser vista aqui. --}}
                 <span class="fraco" title="O seu papel não permite criar tarefas">sem permissão para aprovar</span>
               @elseif ($conversa['situacao'] === EmailRecebido::PENDENTE)
-                <button class="botao" type="button" data-editar="{{ json_encode([
+                <button title="Revisar" aria-label="Revisar" class="botao so-icone" type="button" data-editar="{{ json_encode([
                   'id' => $email->id,
                   'titulo' => $conversa['titulo'],
                   'status' => 'Aberta',
@@ -88,7 +88,7 @@
                   'prazo' => '',
                   'assunto' => $conversa['assunto'],
                   'mensagens' => $conversa['mensagens'],
-                ]) }}">Revisar</button>
+                ]) }}"><x-icone nome="lapis" /></button>
               @elseif ($conversa['situacao'] === EmailRecebido::REPROVADO)
                 <form class="em-linha" method="post" action="{{ route('emails.restaurar', $email) }}">
                   @csrf
@@ -188,7 +188,7 @@
       </div>
 
       <div class="modal-acoes">
-        <button class="botao" type="button" data-cancelar>Fechar</button>
+        <button title="Fechar" aria-label="Fechar" class="botao so-icone" type="button" data-cancelar><x-icone nome="fechar" /></button>
         {{-- Envia o formulário de reprovar, logo abaixo (formulários não podem ficar um dentro do outro) --}}
         <button class="botao" type="submit" form="reprovar-conversa">Reprovar</button>
         <button class="botao cheio" type="submit">Aprovar e criar tarefa</button>

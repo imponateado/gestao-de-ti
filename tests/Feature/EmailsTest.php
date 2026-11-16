@@ -281,7 +281,7 @@ class EmailsTest extends TestCase
 
         $primeiro = EmailRecebido::where('id_externo', 'm1')->sole();
         $this->get('/emails')->assertOk()->assertSee('Impressora parou')->assertSee('Revisar')
-            ->assertDontSee('x1') // os e-mails da outra pessoa não aparecem
+            ->assertSee('1 conversa (2 e-mails)') // a cópia na caixa da outra pessoa não aparece
             // Na linha só há "Revisar"; reprovar fica no modal, num formulário que o script aponta para a conversa.
             ->assertSee('form="reprovar-conversa"', false)
             ->assertDontSee(route('emails.reprovar', $primeiro), false);

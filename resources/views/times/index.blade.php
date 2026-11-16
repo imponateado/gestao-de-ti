@@ -29,14 +29,14 @@
             @canany(['times.editar', 'times.excluir'])
             <td>
               @can('times.editar')
-                <button class="botao" type="button" data-editar="{{ json_encode(['id' => $time->id, 'nome' => $time->nome]) }}">Editar</button>
+                <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="{{ json_encode(['id' => $time->id, 'nome' => $time->nome]) }}"><x-icone nome="lapis" /></button>
               @endcan
               @can('times.excluir')
                 <form class="em-linha" method="post" action="{{ route('times.destroy', $time) }}"
                       data-confirmar="Excluir o time {{ $time->nome }}?{{ $time->pessoas_count ? ' '.$time->pessoas_count.($time->pessoas_count === 1 ? ' pessoa deixa' : ' pessoas deixam').' de fazer parte dele.' : '' }}" data-confirmar-acao="Excluir">
                   @csrf
                   @method('DELETE')
-                  <button class="botao" type="submit">Excluir</button>
+                  <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit"><x-icone nome="lixeira" /></button>
                 </form>
               @endcan
             </td>

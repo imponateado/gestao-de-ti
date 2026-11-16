@@ -40,12 +40,12 @@
             </td>
             @can('administrar')
             <td>
-              <button class="botao" type="button" data-editar="{{ json_encode(['id' => $papel->id, 'nome' => $papel->nome, 'permissoes' => $marcadas]) }}">Editar</button>
+              <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="{{ json_encode(['id' => $papel->id, 'nome' => $papel->nome, 'permissoes' => $marcadas]) }}"><x-icone nome="lapis" /></button>
               <form class="em-linha" method="post" action="{{ route('papeis.destroy', $papel) }}"
                     data-confirmar="Excluir o papel {{ $papel->nome }}?" data-confirmar-acao="Excluir">
                 @csrf
                 @method('DELETE')
-                <button class="botao" type="submit">Excluir</button>
+                <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit"><x-icone nome="lixeira" /></button>
               </form>
             </td>
             @endcan

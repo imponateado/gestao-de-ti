@@ -46,20 +46,20 @@
             @canany(['sprints.editar', 'sprints.excluir'])
             <td>
               @can('sprints.editar')
-                <button class="botao" type="button" data-editar="{{ json_encode([
+                <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="{{ json_encode([
                   'id' => $sprint->id,
                   'nome' => $sprint->nome,
                   'objetivo' => $sprint->objetivo,
                   'inicio' => $sprint->inicio->format('d/m/Y'),
                   'fim' => $sprint->fim->format('d/m/Y'),
-                ]) }}">Editar</button>
+                ]) }}"><x-icone nome="lapis" /></button>
               @endcan
               @can('sprints.excluir')
                 <form class="em-linha" method="post" action="{{ route('sprints.destroy', $sprint) }}"
                       data-confirmar="Excluir a sprint {{ $sprint->nome }}?{{ $sprint->tarefas_count ? ' '.$sprint->tarefas_count.($sprint->tarefas_count === 1 ? ' tarefa fica' : ' tarefas ficam').' sem sprint.' : '' }}" data-confirmar-acao="Excluir">
                   @csrf
                   @method('DELETE')
-                  <button class="botao" type="submit">Excluir</button>
+                  <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit"><x-icone nome="lixeira" /></button>
                 </form>
               @endcan
             </td>

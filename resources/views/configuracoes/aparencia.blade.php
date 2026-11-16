@@ -103,8 +103,8 @@
             <span class="paleta-fraco">{{ $aparencia->autor ? 'Criada por '.$aparencia->autor->nome : 'Sem autor' }}</span>
             @if ($aparencia->podeSerAlteradaPor(auth()->user()))
               <span class="paleta-acoes">
-                <button class="botao" type="button" data-editar="{{ json_encode(['id' => $aparencia->id, 'nome' => $aparencia->nome, 'cor_fundo' => $aparencia->cor_fundo, 'cor_texto' => $aparencia->cor_texto]) }}">Editar</button>
-                <button class="botao" type="submit" form="excluir-aparencia-{{ $aparencia->id }}">Excluir</button>
+                <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="{{ json_encode(['id' => $aparencia->id, 'nome' => $aparencia->nome, 'cor_fundo' => $aparencia->cor_fundo, 'cor_texto' => $aparencia->cor_texto]) }}"><x-icone nome="lapis" /></button>
+                <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit" form="excluir-aparencia-{{ $aparencia->id }}"><x-icone nome="lixeira" /></button>
               </span>
             @endif
           </label>

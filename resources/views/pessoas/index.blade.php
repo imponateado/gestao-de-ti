@@ -65,7 +65,7 @@
                 {{-- Quem não é administrador só mexe em quem não é administrador nem tem papel mais forte que o seu --}}
                 @can('gerenciar', $pessoa)
                   @can('pessoas.editar')
-                    <button class="botao" type="button" data-editar="{{ json_encode([
+                    <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="{{ json_encode([
                       'id' => $pessoa->id,
                       'nome' => $pessoa->nome,
                       'email' => $pessoa->email,
@@ -73,12 +73,12 @@
                       'projetos' => $pessoa->projetos->pluck('id'),
                       'papel' => $pessoa->papel,
                       'admin' => $pessoa->admin ? '1' : '0',
-                    ]) }}">Editar</button>
+                    ]) }}"><x-icone nome="lapis" /></button>
                   @endcan
                   @can('pessoas.gerar_link')
                     <form class="em-linha" method="post" action="{{ route('pessoas.convite', $pessoa) }}">
                       @csrf
-                      <button class="botao" type="submit" title="Gera um link para a pessoa cadastrar uma passkey">Link de acesso</button>
+                      <button aria-label="Link de acesso" class="botao so-icone" type="submit" title="Gera um link para a pessoa cadastrar uma passkey"><x-icone nome="link" /></button>
                     </form>
                   @endcan
                   @can('pessoas.excluir')
@@ -88,7 +88,7 @@
                             data-confirmar-acao="Excluir">
                         @csrf
                         @method('DELETE')
-                        <button class="botao" type="submit">Excluir</button>
+                        <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit"><x-icone nome="lixeira" /></button>
                       </form>
                     @endunless
                   @endcan
