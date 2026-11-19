@@ -1,0 +1,48 @@
+@model PedidoDeAcessoController.Tela
+<form class="cartao" method="post" action="/pedir-acesso">
+  @Csrf()
+  <h2>Pedir acesso</h2>
+
+  @ListaDeErros()
+
+  <div class="campos">
+    <label>Nome <input name="nome" value="@Old("nome")" required maxlength="120" autofocus autocomplete="name"></label>
+    <label>E-mail <input name="email" type="email" value="@Old("email")" required maxlength="255" autocomplete="email"></label>
+    @if (Model.Times.Count > 0)
+    {
+      <fieldset class="opcoes">
+        <legend>Times</legend>
+        @foreach (var time in Model.Times)
+        {
+          <label class="em-linha-campo"><input type="checkbox" name="times[]" value="@time.Id" @(Se(OldLista("times").Contains(time.Id.ToString()), "checked"))> @time.Nome</label>
+        }
+      </fieldset>
+    }
+    @if (Model.Projetos.Count > 0)
+    {
+      <fieldset class="opcoes">
+        <legend>Projetos</legend>
+        @foreach (var projeto in Model.Projetos)
+        {
+          <label class="em-linha-campo"><input type="checkbox" name="projetos[]" value="@projeto.Id" @(Se(OldLista("projetos").Contains(projeto.Id.ToString()), "checked"))> @projeto.Nome</label>
+        }
+      </fieldset>
+    }
+    <label>Papel
+      <select name="papel" required>
+        @foreach (var papel in Model.Papeis)
+        {
+          <option @(Se(Old("papel") == papel.Nome, "selected"))>@papel.Nome</option>
+        }
+      </select>
+    </label>
+  </div>
+  <p class="cartao-nota">
+    No próximo passo você cadastra a sua passkey. O pedido fica pendente até um administrador aprovar;
+    só depois disso você consegue entrar.
+  </p>
+  <div class="modal-acoes">
+    <a class="botao" href="/entrar">Voltar</a>
+    <button class="botao cheio" type="submit">Continuar</button>
+  </div>
+</form>

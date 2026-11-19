@@ -1,0 +1,94 @@
+@model List<TriagemController.Linha>
+@{ var acoes = PodeAlgum("triagens.editar", "triagens.excluir"); }
+
+<div class="barra">
+  <h2>Triagem</h2>
+  @if (Pode("triagens.criar"))
+  {
+    <button class="botao" type="button" data-novo>+ Adicionar triagem</button>
+  }
+</div>
+
+@Filtros()
+
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th data-sem-filtro>Cor</th>
+        <th data-sem-filtro>Título</th>
+        <th>Tarefas</th>
+        @if (acoes) {<th>Ações</th>}
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var (triagem, tarefas) in Model)
+      {
+        <tr>
+          <td class="fraco">@Texto.Numero(triagem.Id)</td>
+          <td data-ordem="@triagem.Cor" data-valores="@triagem.Cor">@CorDaTriagem(triagem) <span class="fraco">@triagem.Cor</span></td>
+          <td class="titulo">@triagem.Titulo</td>
+          <td>@tarefas</td>
+          @if (acoes)
+          {
+            <td>
+              @if (Pode("triagens.editar"))
+              {
+                <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = triagem.Id, titulo = triagem.Titulo, cor = triagem.Cor })">@Icone("lapis")</button>
+              }
+              @if (Pode("triagens.excluir"))
+              {
+                <form class="em-linha" method="post" action="/triagens/@triagem.Id"
+                      data-confirmar="Excluir a triagem @(triagem.Titulo)?@(tarefas > 0 ? $" {tarefas}{(tarefas == 1 ? " tarefa fica" : " tarefas ficam")} sem triagem." : "")" data-confirmar-acao="Excluir">
+                  @Csrf()
+                  @Metodo("DELETE")
+                  <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+                </form>
+              }
+            </td>
+          }
+        </tr>
+      }
+      @if (Model.Count == 0)
+      {
+        <tr><td class="vazio" colspan="@(acoes ? 5 : 4)">Nenhuma triagem cadastrada</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<p class="rodape">
+  @Model.Count @(Model.Count == 1 ? "triagem" : "triagens")
+</p>
+
+@if (PodeAlgum("triagens.criar", "triagens.editar"))
+{
+  @* Modal único: serve para adicionar e editar *@
+  <dialog id="modal"
+          data-url="/triagens"
+          data-titulo-novo="Adicionar triagem"
+          data-titulo-editar="Editar triagem"
+          data-padrao="@ParaJson(new { titulo = "", cor = "#cc0000" })"
+          @Reabrir()>
+    <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+    <form method="post">
+      @Csrf()
+      <input type="hidden" name="_method" value="POST">
+      <input type="hidden" name="_id">
+      <h2></h2>
+
+      @ListaDeErros()
+
+      <div class="campos">
+        <label># <input name="numero" disabled></label>
+        <label>Título <input name="titulo" required maxlength="60" autocomplete="off"></label>
+        <label>Cor <input name="cor" type="color" required></label>
+      </div>
+      <div class="modal-acoes">
+        <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
+        <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit">@Icone("salvar")</button>
+      </div>
+    </form>
+  </dialog>
+}

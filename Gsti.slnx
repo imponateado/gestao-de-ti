@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Gsti/Gsti.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Gsti.Testes/Gsti.Testes.csproj" />
+  </Folder>
+</Solution>

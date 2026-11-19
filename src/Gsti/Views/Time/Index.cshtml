@@ -1,0 +1,91 @@
+@model List<TimeController.Linha>
+@{ var acoes = PodeAlgum("times.editar", "times.excluir"); }
+
+<div class="barra">
+  <h2>Times</h2>
+  @if (Pode("times.criar"))
+  {
+    <button class="botao" type="button" data-novo>+ Adicionar time</button>
+  }
+</div>
+
+@Filtros()
+
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th data-sem-filtro>Nome</th>
+        <th>Pessoas</th>
+        @if (acoes) {<th>Ações</th>}
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var (time, pessoas) in Model)
+      {
+        <tr>
+          <td class="fraco">@Texto.Numero(time.Id)</td>
+          <td class="titulo">@time.Nome</td>
+          <td>@pessoas</td>
+          @if (acoes)
+          {
+            <td>
+              @if (Pode("times.editar"))
+              {
+                <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = time.Id, nome = time.Nome })">@Icone("lapis")</button>
+              }
+              @if (Pode("times.excluir"))
+              {
+                <form class="em-linha" method="post" action="/times/@time.Id"
+                      data-confirmar="Excluir o time @(time.Nome)?@(pessoas > 0 ? $" {pessoas}{(pessoas == 1 ? " pessoa deixa" : " pessoas deixam")} de fazer parte dele." : "")" data-confirmar-acao="Excluir">
+                  @Csrf()
+                  @Metodo("DELETE")
+                  <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+                </form>
+              }
+            </td>
+          }
+        </tr>
+      }
+      @if (Model.Count == 0)
+      {
+        <tr><td class="vazio" colspan="@(acoes ? 4 : 3)">Nenhum time cadastrado</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<p class="rodape">
+  @Model.Count @(Model.Count == 1 ? "time" : "times")
+</p>
+
+@if (PodeAlgum("times.criar", "times.editar"))
+{
+  @* Modal único: serve para adicionar e editar *@
+  <dialog id="modal"
+          data-url="/times"
+          data-titulo-novo="Adicionar time"
+          data-titulo-editar="Editar time"
+          data-padrao="@ParaJson(new { nome = "" })"
+          @Reabrir()>
+    <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+    <form method="post">
+      @Csrf()
+      <input type="hidden" name="_method" value="POST">
+      <input type="hidden" name="_id">
+      <h2></h2>
+
+      @ListaDeErros()
+
+      <div class="campos">
+        <label># <input name="numero" disabled></label>
+        <label>Nome <input name="nome" required maxlength="60" autocomplete="off"></label>
+      </div>
+      <div class="modal-acoes">
+        <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
+        <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit">@Icone("salvar")</button>
+      </div>
+    </form>
+  </dialog>
+}

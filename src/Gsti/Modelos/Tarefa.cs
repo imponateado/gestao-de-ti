@@ -1,0 +1,160 @@
+using Ganss.Xss;
+using Gsti.Infra;
+using Markdig;
+
+namespace Gsti.Modelos;
+
+public class Tarefa : Registro, IExclusaoLogica
+{
+    public static readonly string[] StatusPossiveis = ["Aberta", "Em andamento", "Pausada", "Concluída"];
+
+    /// <summary>Ordem em que os status aparecem na lista: o que está sendo feito primeiro, o que acabou por último.</summary>
+    public static readonly string[] OrdemNaLista = ["Em andamento", "Aberta", "Pausada", "Concluída"];
+
+    public string Titulo { get; set; } = "";
+    public string Status { get; set; } = "Aberta";
+    public int? ResponsavelId { get; set; }
+    public Pessoa? Responsavel { get; set; }
+    public DateOnly Abertura { get; set; }
+    public DateOnly? Prazo { get; set; }
+    public int? ProjetoId { get; set; }
+    public Projeto? Projeto { get; set; }
+    public int? TriagemId { get; set; }
+    public Triagem? Triagem { get; set; }
+    public int? SprintId { get; set; }
+    public Sprint? Sprint { get; set; }
+    public DateTime? DeletedAt { get; set; }
+    public int? ExcluidoPorId { get; set; }
+
+    public List<Mensagem> Mensagens { get; set; } = [];
+
+    /// <summary>As duas metades da relação (cada par fica uma vez só, com o id menor em tarefa_a_id). Leia com Relacionadas().</summary>
+    public List<Tarefa> RelacionadasComoA { get; set; } = [];
+    public List<Tarefa> RelacionadasComoB { get; set; } = [];
+
+    /// <summary>Tarefas relacionadas a esta, nos dois sentidos, em ordem de número (as excluídas ficam de fora).</summary>
+    public List<Tarefa> Relacionadas() => RelacionadasComoA.Concat(RelacionadasComoB).DistinctBy(t => t.Id).OrderBy(t => t.Id).ToList();
+
+    /// <summary>
+    /// Atrasada: o prazo já passou e a tarefa não foi concluída. O dia do prazo ainda conta como em dia.
+    /// Calculado na hora, não guardado.
+    /// </summary>
+    public bool Atrasada() => Prazo is not null && Status != "Concluída" && Prazo < Relogio.Hoje;
+
+    public string Numero() => Texto.Numero(Id);
+}
+
+/// <summary>Uma linha de tarefas_relacionadas.</summary>
+public class TarefaRelacionada : Registro
+{
+    public int TarefaAId { get; set; }
+    public int TarefaBId { get; set; }
+}
+
+public class Mensagem : Registro
+{
+    public const string TipoMensagem = "mensagem";
+    public const string TipoEvento = "evento";
+    public const string TextoPuro = "texto";
+
+    /// <summary>Como o texto de uma mensagem é lido. E-mails e eventos são sempre texto puro.</summary>
+    public static readonly OrderedDictionary<string, string> Formatos = new() { [TextoPuro] = "Texto puro", ["markdown"] = "Markdown", ["html"] = "HTML" };
+
+    public int TarefaId { get; set; }
+    public Tarefa? Tarefa { get; set; }
+    public int? AutorId { get; set; }
+    public Pessoa? Autor { get; set; }
+    public string? AutorNome { get; set; }
+    public string Tipo { get; set; } = TipoMensagem;
+    public string Texto { get; set; } = "";
+    public string Formato { get; set; } = TextoPuro;
+    public string? Impressao { get; set; }
+    public List<Anexo> Anexos { get; set; } = [];
+
+    /// <summary>O texto em HTML já higienizado; null em texto puro.</summary>
+    public string? Html() => ParaHtml(Texto, Formato);
+
+    private static readonly MarkdownPipeline Markdown = new MarkdownPipelineBuilder()
+        .UseAdvancedExtensions()
+        .UseSoftlineBreakAsHardlineBreak() // Enter no chat é quebra de linha também no Markdown.
+        .Build();
+
+    private static readonly HtmlSanitizer Higienizador = CriarHigienizador();
+
+    /// <summary>Markdown ou HTML convertido e higienizado; null em texto puro. Também usado pelas diretrizes.</summary>
+    public static string? ParaHtml(string texto, string? formato)
+    {
+        if (formato is not ("markdown" or "html"))
+        {
+            return null;
+        }
+
+        var html = formato == "markdown" ? Markdig.Markdown.ToHtml(texto, Markdown) : texto;
+        return Higienizador.Sanitize(html);
+    }
+
+    /// <summary>Só passam marcações de formatação, sem scripts, estilos nem imagens; links só http, https e mailto.</summary>
+    private static HtmlSanitizer CriarHigienizador()
+    {
+        var opcoes = new HtmlSanitizerOptions
+        {
+            AllowedTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "p", "br", "hr", "strong", "b", "em", "i", "u", "s", "del", "code", "pre", "blockquote", "ul", "ol", "li",
+                "h1", "h2", "h3", "h4", "h5", "h6", "table", "thead", "tbody", "tr", "th", "td", "a",
+            },
+            AllowedAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "href" },
+            AllowedSchemes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "http", "https", "mailto" },
+            UriAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "href" },
+        };
+        var higienizador = new HtmlSanitizer(opcoes);
+        higienizador.PostProcessNode += (_, evento) =>
+        {
+            if (evento.Node is not AngleSharp.Dom.IElement elemento || elemento.LocalName != "a")
+            {
+                return;
+            }
+
+            // Link relativo não passa (o Symfony também recusa), e todo link abre fora, sem acesso a esta janela.
+            var href = elemento.GetAttribute("href");
+            if (href is not null && !System.Text.RegularExpressions.Regex.IsMatch(href, "^(https?|mailto):", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            {
+                elemento.RemoveAttribute("href");
+            }
+            elemento.SetAttribute("target", "_blank");
+            elemento.SetAttribute("rel", "noopener noreferrer");
+        };
+        return higienizador;
+    }
+}
+
+/// <summary>
+/// Arquivo anexado a uma mensagem. Fica no disco privado (storage/app/private) e só sai pelo
+/// AnexoController, para quem enxerga a tarefa.
+/// </summary>
+public class Anexo : Registro
+{
+    public const int MaximoPorMensagem = 5;
+
+    /// <summary>Limite de cada arquivo, em MB (o Kestrel é configurado para aceitar 5 deles por envio).</summary>
+    public const int MaximoEmMb = 10;
+
+    /// <summary>Imagens que o navegador mostra direto no chat. SVG fica de fora: pode carregar script.</summary>
+    public static readonly string[] Imagens = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+
+    public int MensagemId { get; set; }
+    public Mensagem? Mensagem { get; set; }
+    public string Nome { get; set; } = "";
+    public string Caminho { get; set; } = "";
+    public string Tipo { get; set; } = "";
+    public long Tamanho { get; set; }
+    public string? Impressao { get; set; }
+
+    public bool EhImagem() => Imagens.Contains(Tipo);
+
+    public static string PastaDaTarefa(int tarefaId) => $"anexos/{tarefaId}";
+
+    public static int LimiteEmKb() => MaximoEmMb * 1024;
+
+    public string TamanhoLegivel() => Infra.Texto.Tamanho(Tamanho);
+}

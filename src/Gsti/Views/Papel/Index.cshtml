@@ -1,0 +1,113 @@
+@model PapelController.Tela
+@{ var admin = Pode("administrar"); }
+
+<div class="barra">
+  <h2>Papéis</h2>
+  @if (admin)
+  {
+    <button class="botao" type="button" data-novo>+ Adicionar papel</button>
+  }
+</div>
+
+@Filtros()
+
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th data-sem-filtro>Nome</th>
+        <th>Pessoas</th>
+        <th data-sem-filtro>Permissões</th>
+        @if (admin) {<th>Ações</th>}
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var papel in Model.Papeis)
+      {
+        var marcadas = papel.ListaDePermissoes();
+        <tr>
+          <td class="fraco">@Texto.Numero(papel.Id)</td>
+          <td class="titulo">@papel.Nome</td>
+          <td>@Model.Usos.GetValueOrDefault(papel.Nome)</td>
+          @* Por recurso, as ações que o papel permite (ex.: "Tarefas: Ver, Criar") *@
+          <td class="permissoes" data-ordem="@marcadas.Count">
+            @foreach (var grupo in Papel.PermissoesExistentes)
+            {
+              var acoes = grupo.Acoes.Where(a => marcadas.Contains($"{grupo.Recurso}.{a.Acao}")).Select(a => a.Rotulo).ToList();
+              if (acoes.Count > 0)
+              {
+                <span class="permissao"><strong>@(grupo.Rotulo):</strong> @(string.Join(", ", acoes))</span>
+              }
+            }
+            @if (marcadas.Count == 0) {<span class="fraco">nenhuma</span>}
+          </td>
+          @if (admin)
+          {
+            <td>
+              <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = papel.Id, nome = papel.Nome, permissoes = marcadas })">@Icone("lapis")</button>
+              <form class="em-linha" method="post" action="/papeis/@papel.Id"
+                    data-confirmar="Excluir o papel @(papel.Nome)?" data-confirmar-acao="Excluir">
+                @Csrf()
+                @Metodo("DELETE")
+                <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+              </form>
+            </td>
+          }
+        </tr>
+      }
+      @if (Model.Papeis.Count == 0)
+      {
+        <tr><td class="vazio" colspan="@(admin ? 5 : 4)">Nenhum papel cadastrado</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<p class="rodape">
+  @Model.Papeis.Count @(Model.Papeis.Count == 1 ? "papel" : "papéis") ·
+  o papel decide o que a pessoa pode fazer; administradores podem tudo, qualquer que seja o papel.
+</p>
+
+@if (admin)
+{
+  @* Modal único: serve para adicionar e editar *@
+  <dialog id="modal" class="largo"
+          data-url="/papeis"
+          data-titulo-novo="Adicionar papel"
+          data-titulo-editar="Editar papel"
+          data-padrao="@ParaJson(new { nome = "", permissoes = Papel.Padrao })"
+          @Reabrir()>
+    <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+    <form method="post">
+      @Csrf()
+      <input type="hidden" name="_method" value="POST">
+      <input type="hidden" name="_id">
+      <h2></h2>
+
+      @ListaDeErros()
+
+      <div class="campos">
+        <label># <input name="numero" disabled></label>
+        <label>Nome <input name="nome" required maxlength="60" autocomplete="off"></label>
+        @* Uma caixa por permissão. Sem o marcador _permissoes, o servidor deixaria as permissões como estão. *@
+        <input type="hidden" name="_permissoes" value="1">
+        @foreach (var grupo in Papel.PermissoesExistentes)
+        {
+          <fieldset class="opcoes">
+            <legend>@grupo.Rotulo</legend>
+            @foreach (var (acao, rotulo) in grupo.Acoes)
+            {
+              <label class="em-linha-campo"><input type="checkbox" name="permissoes[]" value="@(grupo.Recurso).@acao"> @rotulo</label>
+            }
+          </fieldset>
+        }
+        <p class="fraco">Criar, editar e excluir papéis e tornar alguém administrador ficam só com os administradores.</p>
+      </div>
+      <div class="modal-acoes">
+        <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
+        <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit">@Icone("salvar")</button>
+      </div>
+    </form>
+  </dialog>
+}

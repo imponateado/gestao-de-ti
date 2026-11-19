@@ -1,0 +1,107 @@
+@model List<ConexaoController.Provedor_>
+@section subabas { @await Html.PartialAsync("~/Views/Configuracoes/_Subabas.cshtml") }
+
+<div class="barra">
+  <h2>Conexões</h2>
+</div>
+
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        <th>Provedor</th>
+        <th>Conta</th>
+        <th>Conectada em</th>
+        <th>Vira tarefa</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var provedor in Model)
+      {
+        <tr>
+          <td class="titulo">@provedor.Nome</td>
+          @if (provedor.Conexao is { } conexao)
+          {
+            <td>
+              @(conexao.Email ?? conexao.Nome ?? "conta conectada")
+              @if (!conexao.PodeUsarEmail()) {<span class="status atrasada">Sem permissão de e-mail</span>}
+            </td>
+            <td class="fraco">@conexao.UpdatedAt?.ToString("dd/MM/yyyy HH:mm")</td>
+            @* A pasta (no Gmail, o marcador) cujos e-mails vão para a revisão na aba E-mails *@
+            <td @(Se(conexao.Pasta is null, "class=\"fraco\""))>
+              @(conexao.Pasta is not null ? $"«{conexao.PastaNome}»" : "nenhuma pasta")
+              @if (conexao.ResponderPorEmail) {<text> · responde por e-mail </text>}
+              @if (conexao.ErroDeBusca is not null) {<span class="status atrasada">@conexao.ErroDeBusca</span>}
+            </td>
+            <td>
+              @if (conexao.PodeUsarEmail())
+              {
+                <a class="botao" href="/configuracoes/conexoes/@provedor.Chave/pasta">@(provedor.Chave == "google" ? "Escolher marcador" : "Escolher pasta")</a>
+              }
+              <form class="em-linha" method="post" action="/configuracoes/conexoes/@provedor.Chave"
+                    data-confirmar="Desconectar a conta @(provedor.Nome)?" data-confirmar-acao="Desconectar">
+                @Csrf()
+                @Metodo("DELETE")
+                <button class="botao" type="submit">Desconectar</button>
+              </form>
+              @if (!conexao.PodeUsarEmail())
+              {
+                <a class="botao" href="/configuracoes/conexoes/@provedor.Chave/conectar">Entrar de novo</a>
+              }
+            </td>
+          }
+          else if (provedor.Configurado)
+          {
+            <td class="fraco">nenhuma</td>
+            <td class="fraco">—</td>
+            <td class="fraco">—</td>
+            <td><a class="botao" href="/configuracoes/conexoes/@provedor.Chave/conectar">Entrar com a conta @provedor.Nome</a></td>
+          }
+          else
+          {
+            <td class="fraco">nenhuma</td>
+            <td class="fraco">—</td>
+            <td class="fraco">—</td>
+            <td class="fraco">não configurado</td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<p class="rodape">
+  Ao entrar com uma conta, você autoriza o sistema a ler e enviar e-mails em seu nome por ela.
+  Isso não muda a forma de entrar no sistema: o login continua sendo só por passkey.
+</p>
+
+@if (Pode("administrar") && Model.Any(p => !p.Configurado))
+{
+  <div class="barra secao">
+    <h2>Provedores não configurados</h2>
+  </div>
+  <p class="rodape">
+    Só administradores veem isto. Cada provedor precisa de um aplicativo OAuth criado no site dele,
+    com as credenciais no arquivo <code>.env</code> (veja o README) e este endereço de retorno:
+  </p>
+  <div class="rolagem">
+    <table>
+      <thead>
+        <tr>
+          <th>Provedor</th>
+          <th>Endereço de retorno</th>
+        </tr>
+      </thead>
+      <tbody>
+        @foreach (var provedor in Model.Where(p => !p.Configurado))
+        {
+          <tr>
+            <td class="titulo">@provedor.Nome</td>
+            <td class="fraco">@provedor.Retorno</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

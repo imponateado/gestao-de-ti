@@ -1,0 +1,266 @@
+@model PessoaController.Tela
+@{
+    var convite = Gsti.Infra.Flash.Ler(Context, "convite");
+    string Nomes(IEnumerable<string> nomes, string separador) => nomes.Any() ? string.Join(separador, nomes) : "nenhum";
+}
+
+@if (convite is not null)
+{
+  @* Link de acesso recém-gerado: só aparece agora, porque o banco guarda apenas o hash dele. *@
+  <div class="convite" role="status">
+    <p>
+      Link de acesso de <strong>@(convite["nome"]?.GetValue<string>())</strong>. Envie para a pessoa: com ele, ela cadastra a passkey
+      e entra. Vale @Pessoa.HorasDoConvite horas, funciona uma vez só e não será mostrado de novo.
+    </p>
+    <div class="convite-linha">
+      <input class="campo-solto" readonly value="@(convite["url"]?.GetValue<string>())" aria-label="Link de acesso" data-copiar-origem>
+      <button class="botao" type="button" data-copiar>Copiar</button>
+    </div>
+  </div>
+}
+
+<div class="barra">
+  <h2>Pessoas</h2>
+  <div class="barra-acoes">
+    @if (Pode("pessoas.solicitar"))
+    {
+      <button class="botao" type="button" data-novo
+              data-titulo="Solicitar adição de pessoa"
+              data-extra="@ParaJson(new { solicitacao = "1" })">Solicitar adição de pessoa</button>
+    }
+    @if (Pode("pessoas.criar"))
+    {
+      <button class="botao" type="button" data-novo>+ Nova pessoa</button>
+    }
+  </div>
+</div>
+
+@Filtros("Times")
+
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th data-sem-filtro>Nome</th>
+        <th data-sem-filtro>E-mail</th>
+        <th>Times</th>
+        <th>Projetos</th>
+        <th>Papel</th>
+        <th>Tarefas</th>
+        <th>Passkeys</th>
+        @if (PodeAlgum("pessoas.editar", "pessoas.gerar_link", "pessoas.excluir")) { <th>Ações</th> }
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var linha in Model.Pessoas)
+      {
+        var pessoa = linha.Pessoa;
+        <tr>
+          <td class="fraco">@Texto.Numero(pessoa.Id)</td>
+          <td class="manchete">@Avatar(pessoa, ampliar: true) @pessoa.Nome</td>
+          <td class="fraco">@pessoa.Email</td>
+          <td @(Se(pessoa.Times.Count == 0, "class=\"fraco\"")) data-valores="@Nomes(pessoa.Times.Select(t => t.Nome), "|")">@Nomes(pessoa.Times.Select(t => t.Nome), ", ")</td>
+          <td @(Se(pessoa.Projetos.Count == 0, "class=\"fraco\"")) data-valores="@Nomes(pessoa.Projetos.Select(p => p.Nome), "|")">@Nomes(pessoa.Projetos.Select(p => p.Nome), ", ")</td>
+          <td data-valores="@(pessoa.Papel + (pessoa.Admin ? "|Admin" : ""))">
+            <span class="status">@pessoa.Papel</span>
+            @if (pessoa.Admin) {<span class="status andamento">Admin</span>}
+          </td>
+          <td>@linha.Tarefas</td>
+          <td @(Se(linha.Passkeys == 0, "class=\"fraco\""))>@(linha.Passkeys == 0 ? "nenhuma" : linha.Passkeys.ToString())</td>
+          @if (PodeAlgum("pessoas.editar", "pessoas.gerar_link", "pessoas.excluir"))
+          {
+            <td>
+              @* Quem não é administrador só mexe em quem não é administrador nem tem papel mais forte que o seu *@
+              @if (Eu!.PodeGerenciar(pessoa))
+              {
+                if (Pode("pessoas.editar"))
+                {
+                  <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new Dictionary<string, object?>
+                  {
+                      ["id"] = pessoa.Id,
+                      ["nome"] = pessoa.Nome,
+                      ["email"] = pessoa.Email,
+                      ["times"] = pessoa.Times.Select(t => t.Id).ToList(),
+                      ["projetos"] = pessoa.Projetos.Select(p => p.Id).ToList(),
+                      ["papel"] = pessoa.Papel,
+                      ["admin"] = pessoa.Admin ? "1" : "0",
+                  })">@Icone("lapis")</button>
+                }
+                if (Pode("pessoas.gerar_link"))
+                {
+                  <form class="em-linha" method="post" action="/pessoas/@pessoa.Id/convite">
+                    @Csrf()
+                    <button aria-label="Link de acesso" class="botao so-icone" type="submit" title="Gera um link para a pessoa cadastrar uma passkey">@Icone("link")</button>
+                  </form>
+                }
+                if (Pode("pessoas.excluir") && pessoa.Id != Eu.Id)
+                {
+                  <form class="em-linha" method="post" action="/pessoas/@pessoa.Id"
+                        data-confirmar="Excluir @(pessoa.Nome)?@(linha.Tarefas > 0 ? " As tarefas dessa pessoa ficam sem responsável." : "") As mensagens continuam com o nome dela; as passkeys e as contas de e-mail conectadas são removidas."
+                        data-confirmar-acao="Excluir">
+                    @Csrf()
+                    @Metodo("DELETE")
+                    <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+                  </form>
+                }
+              }
+              else
+              {
+                <span class="fraco">—</span>
+              }
+            </td>
+          }
+        </tr>
+      }
+      @if (Model.Pessoas.Count == 0)
+      {
+        <tr><td class="vazio" colspan="9">Nenhuma pessoa</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<p class="rodape">@Model.Pessoas.Count @(Model.Pessoas.Count == 1 ? "pessoa" : "pessoas")</p>
+
+@* Solicitações de adição: viram pessoas do sistema quando alguém com pessoas.aprovar aprova. *@
+<div class="barra secao">
+  <h2>Solicitações de adição</h2>
+</div>
+
+@Filtros("Times")
+
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th data-sem-filtro>Nome</th>
+        <th data-sem-filtro>E-mail</th>
+        <th>Times</th>
+        <th>Projetos</th>
+        <th>Papel</th>
+        <th>Solicitada em</th>
+        <th>Passkeys</th>
+        @if (Pode("pessoas.aprovar")) { <th>Ações</th> }
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var linha in Model.Solicitacoes)
+      {
+        var solicitacao = linha.Pessoa;
+        <tr>
+          <td class="fraco">@Texto.Numero(solicitacao.Id)</td>
+          <td class="manchete">@Avatar(solicitacao, ampliar: true) @solicitacao.Nome</td>
+          <td class="fraco">@solicitacao.Email</td>
+          <td @(Se(solicitacao.Times.Count == 0, "class=\"fraco\"")) data-valores="@Nomes(solicitacao.Times.Select(t => t.Nome), "|")">@Nomes(solicitacao.Times.Select(t => t.Nome), ", ")</td>
+          <td @(Se(solicitacao.Projetos.Count == 0, "class=\"fraco\"")) data-valores="@Nomes(solicitacao.Projetos.Select(p => p.Nome), "|")">@Nomes(solicitacao.Projetos.Select(p => p.Nome), ", ")</td>
+          <td><span class="status pausada">@solicitacao.Papel</span></td>
+          <td class="fraco">@solicitacao.CreatedAt?.ToString("dd/MM/yyyy HH:mm")@if (solicitacao.Origem is not null) {<text><br>@solicitacao.Origem</text>}</td>
+          <td @(Se(linha.Passkeys == 0, "class=\"fraco\""))>@(linha.Passkeys == 0 ? "nenhuma" : linha.Passkeys.ToString())</td>
+          @if (Pode("pessoas.aprovar"))
+          {
+            <td>
+              @* Só aprova quem tem tudo o que o papel pedido permite *@
+              @if (!Eu!.PodeGerenciar(solicitacao))
+              {
+                <span class="fraco" title="O papel pedido permite coisas que o seu não permite">papel acima do seu</span>
+              }
+              else
+              {
+                <form class="em-linha" method="post" action="/pessoas/@solicitacao.Id/aprovar">
+                  @Csrf()
+                  <button aria-label="Aprovar" title="Aprovar" class="botao so-icone" type="submit">@Icone("aprovar")</button>
+                </form>
+                <form class="em-linha" method="post" action="/pessoas/@solicitacao.Id"
+                      data-confirmar="Recusar a solicitação de @(solicitacao.Nome)? Ela será apagada."
+                      data-confirmar-acao="Recusar">
+                  @Csrf()
+                  @Metodo("DELETE")
+                  <button aria-label="Recusar" title="Recusar" class="botao so-icone" type="submit">@Icone("recusar")</button>
+                </form>
+              }
+            </td>
+          }
+        </tr>
+      }
+      @if (Model.Solicitacoes.Count == 0)
+      {
+        <tr><td class="vazio" colspan="9">Nenhuma solicitação pendente</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<p class="rodape">
+  @Model.Solicitacoes.Count @(Model.Solicitacoes.Count == 1 ? "solicitação pendente" : "solicitações pendentes").
+  Quem pode aprovar ou recusar depende do papel.
+</p>
+
+@* Modal único: serve para adicionar, solicitar adição e editar *@
+<dialog id="modal"
+        data-url="/pessoas"
+        data-titulo-novo="Nova pessoa"
+        data-titulo-editar="Editar pessoa"
+        data-titulo-solicitacao="Solicitar adição de pessoa"
+        data-padrao="@ParaJson(new Dictionary<string, object> { ["times"] = Array.Empty<int>(), ["projetos"] = Array.Empty<int>(), ["papel"] = Model.Papeis.FirstOrDefault()?.Nome ?? "", ["admin"] = "0" })"
+        @Reabrir()>
+  <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+  <form method="post">
+    @Csrf()
+    <input type="hidden" name="_method" value="POST">
+    <input type="hidden" name="_id">
+    @* "1" quando o modal foi aberto pelo botão de solicitar adição *@
+    <input type="hidden" name="solicitacao">
+    <h2></h2>
+
+    @ListaDeErros()
+
+    <div class="campos">
+      <label># <input name="numero" disabled></label>
+      <label>Nome <input name="nome" required maxlength="120" autocomplete="off"></label>
+      <label>E-mail <input name="email" type="email" required maxlength="255" autocomplete="off"></label>
+      <fieldset class="opcoes">
+        @* Cadastrados na aba Times; a pessoa pode estar em nenhum, um ou vários *@
+        <legend>Times</legend>
+        @foreach (var time in Model.Times)
+        {
+          <label class="em-linha-campo"><input type="checkbox" name="times[]" value="@time.Id"> @time.Nome</label>
+        }
+        @if (Model.Times.Count == 0) { <span class="fraco">Nenhum time cadastrado ainda.</span> }
+      </fieldset>
+      <fieldset class="opcoes">
+        @* Cadastrados na aba Projetos; a pessoa pode estar em nenhum, um ou vários *@
+        <legend>Projetos</legend>
+        @foreach (var projeto in Model.Projetos)
+        {
+          <label class="em-linha-campo"><input type="checkbox" name="projetos[]" value="@projeto.Id"> @projeto.Nome</label>
+        }
+        @if (Model.Projetos.Count == 0) { <span class="fraco">Nenhum projeto cadastrado ainda.</span> }
+      </fieldset>
+      <label>Papel
+        <select name="papel">
+          @* Cadastrados na aba Papéis *@
+          @foreach (var papel in Model.Papeis)
+          {
+            <option>@papel.Nome</option>
+          }
+        </select>
+      </label>
+      @if (Pode("administrar"))
+      {
+        @* Não aparece em solicitações: quem é solicitado nunca entra como administrador. *@
+        <label data-so-sem="solicitacao">Administrador
+          <select name="admin">
+            <option value="0">Não</option>
+            <option value="1">Sim</option>
+          </select>
+        </label>
+      }
+    </div>
+    <div class="modal-acoes">
+      <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
+      <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit">@Icone("salvar")</button>
+    </div>
+  </form>
+</dialog>

@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- shortcut: o dotnet do Arch/CachyOS vem sem o aspnet-targeting-pack; assim o SDK baixa a referência do NuGet. Com o pacote instalado, dá para apagar. -->
+    <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
+  </PropertyGroup>
+</Project>

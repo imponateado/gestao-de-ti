@@ -1,0 +1,294 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using Gsti.Infra;
+using Gsti.Modelos;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+namespace Gsti.Dados;
+
+/// <summary>
+/// O banco SQLite, com as mesmas tabelas e colunas do sistema em Laravel: o database.sqlite de lá abre aqui.
+/// Excluídos logicamente somem de todas as consultas (filtro global); para vê-los, IgnoreQueryFilters().
+/// </summary>
+public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
+{
+    /// <summary>Quem está logado nesta requisição: assina os eventos e as exclusões. Nulo em tarefas de fundo.</summary>
+    public int? UsuarioAtualId { get; set; }
+
+    public DbSet<Pessoa> Pessoas => Set<Pessoa>();
+    public DbSet<Papel> Papeis => Set<Papel>();
+    public DbSet<Tarefa> Tarefas => Set<Tarefa>();
+    public DbSet<TarefaRelacionada> TarefasRelacionadas => Set<TarefaRelacionada>();
+    public DbSet<Mensagem> Mensagens => Set<Mensagem>();
+    public DbSet<Anexo> Anexos => Set<Anexo>();
+    public DbSet<Time> Times => Set<Time>();
+    public DbSet<Projeto> Projetos => Set<Projeto>();
+    public DbSet<Triagem> Triagens => Set<Triagem>();
+    public DbSet<Sprint> Sprints => Set<Sprint>();
+    public DbSet<Diretriz> Diretrizes => Set<Diretriz>();
+    public DbSet<Aparencia> Aparencias => Set<Aparencia>();
+    public DbSet<Conexao> Conexoes => Set<Conexao>();
+    public DbSet<EmailRecebido> EmailsRecebidos => Set<EmailRecebido>();
+    public DbSet<Passkey> Passkeys => Set<Passkey>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configuracao)
+    {
+        configuracao.Properties<DateOnly>().HaveConversion<ConversorData>();
+        configuracao.Properties<DateTime>().HaveConversion<ConversorDataHora>();
+        configuracao.Properties<List<string>>().HaveConversion<ConversorLista, ComparadorLista>();
+    }
+
+    // Conexão e mensagem de pessoa/tarefa excluída sumirem junto com ela é o desejado, como o whereHas('tarefa') do Laravel.
+    protected override void OnConfiguring(DbContextOptionsBuilder opcoes) =>
+        opcoes.ConfigureWarnings(w => w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
+
+    protected override void OnModelCreating(ModelBuilder modelo)
+    {
+        modelo.Entity<Pessoa>(e =>
+        {
+            e.ToTable("pessoas");
+            e.HasQueryFilter(p => p.DeletedAt == null);
+            e.HasIndex(p => p.Email).IsUnique().HasFilter("deleted_at is null");
+            e.HasOne(p => p.Aparencia).WithMany().HasForeignKey(p => p.AparenciaId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(p => p.Conexoes).WithOne(c => c.Pessoa).HasForeignKey(c => c.PessoaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(p => p.Passkeys).WithOne().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(p => p.Times).WithMany(t => t.Pessoas).UsingEntity("pessoa_time",
+                r => r.HasOne(typeof(Time)).WithMany().HasForeignKey("time_id").OnDelete(DeleteBehavior.Cascade),
+                l => l.HasOne(typeof(Pessoa)).WithMany().HasForeignKey("pessoa_id").OnDelete(DeleteBehavior.Cascade),
+                j => j.HasKey("pessoa_id", "time_id"));
+            e.HasMany(p => p.Projetos).WithMany(p => p.Pessoas).UsingEntity("pessoa_projeto",
+                r => r.HasOne(typeof(Projeto)).WithMany().HasForeignKey("projeto_id").OnDelete(DeleteBehavior.Cascade),
+                l => l.HasOne(typeof(Pessoa)).WithMany().HasForeignKey("pessoa_id").OnDelete(DeleteBehavior.Cascade),
+                j => j.HasKey("pessoa_id", "projeto_id"));
+        });
+
+        modelo.Entity<Papel>(e =>
+        {
+            e.ToTable("papeis");
+            e.HasQueryFilter(p => p.DeletedAt == null);
+            e.HasIndex(p => p.Nome).IsUnique().HasFilter("deleted_at is null");
+        });
+
+        modelo.Entity<Tarefa>(e =>
+        {
+            e.ToTable("tarefas");
+            e.HasQueryFilter(t => t.DeletedAt == null);
+            e.HasOne(t => t.Responsavel).WithMany().HasForeignKey(t => t.ResponsavelId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(t => t.Projeto).WithMany(p => p.Tarefas).HasForeignKey(t => t.ProjetoId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(t => t.Triagem).WithMany(t => t.Tarefas).HasForeignKey(t => t.TriagemId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(t => t.Sprint).WithMany(s => s.Tarefas).HasForeignKey(t => t.SprintId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(t => t.Mensagens).WithOne(m => m.Tarefa).HasForeignKey(m => m.TarefaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(t => t.RelacionadasComoA).WithMany(t => t.RelacionadasComoB).UsingEntity<TarefaRelacionada>(
+                r => r.HasOne<Tarefa>().WithMany().HasForeignKey(x => x.TarefaBId).OnDelete(DeleteBehavior.Cascade),
+                l => l.HasOne<Tarefa>().WithMany().HasForeignKey(x => x.TarefaAId).OnDelete(DeleteBehavior.Cascade),
+                j =>
+                {
+                    j.ToTable("tarefas_relacionadas");
+                    j.HasKey(x => x.Id);
+                    j.HasIndex(x => new { x.TarefaAId, x.TarefaBId }).IsUnique();
+                });
+        });
+
+        modelo.Entity<Mensagem>(e =>
+        {
+            e.ToTable("mensagens");
+            e.HasOne(m => m.Autor).WithMany().HasForeignKey(m => m.AutorId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(m => m.Anexos).WithOne(a => a.Mensagem).HasForeignKey(a => a.MensagemId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(m => new { m.TarefaId, m.Impressao }).IsUnique();
+            e.HasIndex(m => m.Impressao);
+        });
+
+        modelo.Entity<Anexo>(e =>
+        {
+            e.ToTable("anexos");
+            e.HasIndex(a => a.Impressao);
+        });
+
+        modelo.Entity<Time>(e =>
+        {
+            e.ToTable("times");
+            e.HasQueryFilter(t => t.DeletedAt == null);
+            e.HasIndex(t => t.Nome).IsUnique().HasFilter("deleted_at is null");
+        });
+
+        modelo.Entity<Projeto>(e =>
+        {
+            e.ToTable("projetos");
+            e.HasQueryFilter(p => p.DeletedAt == null);
+            e.HasIndex(p => p.Nome).IsUnique().HasFilter("deleted_at is null");
+        });
+
+        modelo.Entity<Triagem>(e =>
+        {
+            e.ToTable("triagens");
+            e.HasQueryFilter(t => t.DeletedAt == null);
+            e.HasIndex(t => t.Titulo).IsUnique().HasFilter("deleted_at is null");
+        });
+
+        modelo.Entity<Sprint>(e =>
+        {
+            e.ToTable("sprints");
+            e.HasQueryFilter(s => s.DeletedAt == null);
+            e.HasIndex(s => s.Nome).IsUnique().HasFilter("deleted_at is null");
+        });
+
+        modelo.Entity<Diretriz>(e =>
+        {
+            e.ToTable("diretrizes");
+            e.HasQueryFilter(d => d.DeletedAt == null);
+            e.HasMany(d => d.Projetos).WithMany().UsingEntity("diretriz_projeto",
+                r => r.HasOne(typeof(Projeto)).WithMany().HasForeignKey("projeto_id").OnDelete(DeleteBehavior.Cascade),
+                l => l.HasOne(typeof(Diretriz)).WithMany().HasForeignKey("diretriz_id").OnDelete(DeleteBehavior.Cascade),
+                j => j.HasKey("diretriz_id", "projeto_id"));
+        });
+
+        modelo.Entity<Aparencia>(e =>
+        {
+            e.ToTable("aparencias");
+            e.HasQueryFilter(a => a.DeletedAt == null);
+            e.HasOne(a => a.Autor).WithMany().HasForeignKey(a => a.PessoaId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelo.Entity<Conexao>(e =>
+        {
+            e.ToTable("conexoes");
+            e.Property(c => c.EscoposConcedidos).HasColumnName("escopos");
+            var cifrado = new ValueConverter<string?, string?>(v => v == null ? null : CifraLaravel.Cifrar(v), v => v == null ? null : CifraLaravel.Decifrar(v));
+            e.Property(c => c.Token).HasConversion(cifrado);
+            e.Property(c => c.TokenDeRenovacao).HasConversion(cifrado);
+            e.HasMany(c => c.EmailsRecebidos).WithOne(m => m.Conexao).HasForeignKey(m => m.ConexaoId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(c => new { c.PessoaId, c.Provedor }).IsUnique();     // uma conta de cada provedor por pessoa
+            e.HasIndex(c => new { c.Provedor, c.IdExterno }).IsUnique();    // a mesma conta externa não serve a duas pessoas
+        });
+
+        modelo.Entity<EmailRecebido>(e =>
+        {
+            e.ToTable("emails_recebidos");
+            e.Ignore(m => m.Referencias);
+            e.Property(m => m.ReferenciasJson).HasColumnName("referencias");
+            e.HasOne(m => m.Tarefa).WithMany().HasForeignKey(m => m.TarefaId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(m => new { m.ConexaoId, m.IdExterno }).IsUnique();
+            e.HasIndex(m => new { m.ConexaoId, m.Impressao }).IsUnique();
+            e.HasIndex(m => new { m.ConexaoId, m.ThreadId });
+            e.HasIndex(m => m.Impressao);
+        });
+
+        modelo.Entity<Passkey>(e =>
+        {
+            e.ToTable("passkeys");
+            e.HasIndex(p => p.CredentialId).IsUnique();
+            e.HasIndex(p => p.UserId);
+        });
+
+        // Colunas em snake_case, como as do Laravel (ResponsavelId → responsavel_id).
+        foreach (var entidade in modelo.Model.GetEntityTypes())
+        {
+            foreach (var propriedade in entidade.GetProperties())
+            {
+                if (propriedade.GetColumnName() is var nome && nome == propriedade.Name)
+                {
+                    propriedade.SetColumnName(SnakeCase(nome));
+                }
+            }
+        }
+    }
+
+    private static string SnakeCase(string nome)
+    {
+        var texto = new StringBuilder();
+        foreach (var (letra, i) in nome.Select((c, i) => (c, i)))
+        {
+            if (char.IsUpper(letra) && i > 0)
+            {
+                texto.Append('_');
+            }
+            texto.Append(char.ToLowerInvariant(letra));
+        }
+
+        return texto.ToString();
+    }
+
+    /// <summary>created_at e updated_at, como o Eloquent: created_at já preenchido (data do e-mail) é respeitado.</summary>
+    public override int SaveChanges(bool aceitar)
+    {
+        var agora = Relogio.Agora;
+        foreach (var entrada in ChangeTracker.Entries<Registro>())
+        {
+            if (entrada.State == EntityState.Added)
+            {
+                entrada.Entity.CreatedAt ??= agora;
+                entrada.Entity.UpdatedAt ??= agora;
+            }
+            else if (entrada.State == EntityState.Modified)
+            {
+                entrada.Entity.UpdatedAt = agora;
+            }
+        }
+
+        return base.SaveChanges(aceitar);
+    }
+
+    public override Task<int> SaveChangesAsync(bool aceitar, CancellationToken cancelamento = default) =>
+        Task.FromResult(SaveChanges(aceitar));
+
+    /// <summary>Exclusão lógica: guarda quando e quem. Quem chama salva.</summary>
+    public void Excluir(IExclusaoLogica registro)
+    {
+        registro.DeletedAt = Relogio.Agora;
+        registro.ExcluidoPorId = UsuarioAtualId;
+    }
+
+    /// <summary>Desfaz a exclusão lógica (o restore() do Laravel) e esquece quem excluiu. Quem chama salva.</summary>
+    public void Restaurar(IExclusaoLogica registro)
+    {
+        registro.DeletedAt = null;
+        registro.ExcluidoPorId = null;
+    }
+
+    /// <summary>
+    /// O banco não vai para o repositório: num clone novo o arquivo ainda não existe. Aqui ele é criado
+    /// com o esquema final das migrations do Laravel e os dados que elas inseriam.
+    /// </summary>
+    public void CriarSeNaoExistir()
+    {
+        // shortcut: sem migrations do EF, o esquema só nasce inteiro; ao mudar o modelo, adotar `dotnet ef migrations`.
+        if (!Database.EnsureCreated())
+        {
+            return;
+        }
+
+        // Migration 000006 (Analista, Gestor), 000021 (Papel::PADRAO), 000022 (ver_todas) e 000025 (diretrizes).
+        Papeis.Add(new Papel { Nome = "Analista", Permissoes = [.. Papel.Padrao] });
+        Papeis.Add(new Papel { Nome = "Gestor", Permissoes = [.. Papel.Padrao, "tarefas.ver_todas", "diretrizes.ver", "diretrizes.criar", "diretrizes.excluir"] });
+        // Migration 000018: as triagens padrão.
+        Triagens.AddRange(
+            new Triagem { Titulo = "Emergência", Cor = "#d32f2f" },
+            new Triagem { Titulo = "Urgência", Cor = "#f9a825" },
+            new Triagem { Titulo = "Não urgente", Cor = "#388e3c" });
+        SaveChanges();
+    }
+}
+
+/// <summary>Datas como o Laravel grava os casts "date": "2026-11-18 00:00:00".</summary>
+public class ConversorData() : ValueConverter<DateOnly, string>(
+    d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " 00:00:00",
+    s => DateOnly.ParseExact(s.Substring(0, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+/// <summary>Data e hora como o Laravel grava: "2026-11-18 14:05:00", no fuso do sistema.</summary>
+public class ConversorDataHora() : ValueConverter<DateTime, string>(
+    d => d.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+    s => DateTime.Parse(s, CultureInfo.InvariantCulture, DateTimeStyles.None));
+
+/// <summary>Colunas JSON com lista de textos (permissões, escopos, nomes de anexos).</summary>
+public class ConversorLista() : ValueConverter<List<string>, string>(
+    l => JsonSerializer.Serialize(l, (JsonSerializerOptions?)null),
+    s => JsonSerializer.Deserialize<List<string>>(s, (JsonSerializerOptions?)null) ?? new List<string>());
+
+public class ComparadorLista() : ValueComparer<List<string>>(
+    (a, b) => a == null ? b == null : b != null && a.SequenceEqual(b),
+    l => l.Aggregate(0, (h, v) => HashCode.Combine(h, v.GetHashCode())),
+    l => l.ToList());

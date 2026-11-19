@@ -1,0 +1,64 @@
+@model PasskeyController.Tela
+@section subabas { @await Html.PartialAsync("~/Views/Configuracoes/_Subabas.cshtml") }
+
+<div class="barra">
+  <h2>Passkeys</h2>
+  <form class="barra-acoes" data-passkey-cadastrar data-opcoes="/user/passkeys/options" data-url="/user/passkeys">
+    <input class="campo-solto" name="nome" required maxlength="255" autocomplete="off"
+           placeholder="Nome (ex.: Notebook, Celular)" aria-label="Nome da passkey">
+    <button class="botao" type="submit">+ Adicionar passkey</button>
+  </form>
+</div>
+<p class="chat-erro" role="alert" data-passkey-erro hidden></p>
+
+@Filtros()
+
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th data-sem-filtro>Nome</th>
+        <th>Dispositivo</th>
+        <th>Criada em</th>
+        <th>Último uso</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var passkey in Model.Passkeys)
+      {
+        var autenticador = Gsti.Servicos.Passkeys.Autenticador(passkey);
+        <tr>
+          <td class="fraco">@Texto.Numero(passkey.Id)</td>
+          <td class="titulo">@passkey.Name</td>
+          <td @(Se(autenticador is null, "class=\"fraco\""))>@(autenticador ?? "—")</td>
+          <td class="fraco">@passkey.CreatedAt?.ToString("dd/MM/yyyy HH:mm")</td>
+          <td class="fraco">@(passkey.LastUsedAt?.ToString("dd/MM/yyyy HH:mm") ?? "nunca")</td>
+          <td>
+            <form class="em-linha" method="post" action="/user/passkeys/@passkey.Id"
+                  data-confirmar="Excluir a passkey @(passkey.Name)? Não será mais possível entrar com ela.@(Model.Passkeys.Count == 1 ? " É a sua única passkey: sem ela, você só volta a entrar com um novo link de acesso gerado por um administrador." : "")"
+                  data-confirmar-acao="Excluir">
+              @Csrf()
+              @Metodo("DELETE")
+              <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+            </form>
+          </td>
+        </tr>
+      }
+      @if (Model.Passkeys.Count == 0)
+      {
+        <tr><td class="vazio" colspan="6">Nenhuma passkey cadastrada</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<p class="rodape">
+  A passkey é o único jeito de entrar: a digital, o rosto ou o PIN do próprio aparelho.
+  Cadastre uma em cada aparelho que você usa, para não ficar de fora se perder um deles.
+</p>
+
+@section scripts {
+  <script src="@Asset("js/passkeys.js")"></script>
+}

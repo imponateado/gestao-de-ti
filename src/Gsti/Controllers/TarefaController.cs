@@ -1,0 +1,207 @@
+using System.Globalization;
+using Gsti.Dados;
+using Gsti.Infra;
+using Gsti.Modelos;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace Gsti.Controllers;
+
+public class TarefaController : ControladorBase
+{
+    public record Tela(List<Tarefa> Tarefas, List<Pessoa> Pessoas, List<Projeto> Projetos, List<Triagem> Triagens, List<SprintController.Linha> Sprints, List<Diretriz> Diretrizes);
+
+    [HttpGet("/tarefas"), Pode("tarefas.ver")]
+    public IActionResult Index() => View(new Tela(
+        // Agrupa por status na ordem de Tarefa.OrdemNaLista; dentro do grupo, a mais antiga primeiro.
+        // Sem tarefas.ver_todas, só as da pessoa (Banco.TarefasVisiveisPara).
+        Banco.TarefasVisiveisPara(Eu)
+            .Include(t => t.Responsavel).Include(t => t.Projeto).Include(t => t.Triagem).Include(t => t.Sprint)
+            .Include(t => t.RelacionadasComoA).Include(t => t.RelacionadasComoB)
+            .AsSplitQuery()
+            .OrderBy(t => t.Id).ToList()
+            .OrderBy(t => Array.IndexOf(Tarefa.OrdemNaLista, t.Status)).ToList(),
+        Banco.PessoasAtivasEmOrdem(),
+        Banco.Projetos.ToList().EmOrdemAlfabetica(p => p.Nome),
+        Banco.Triagens.ToList().EmOrdemAlfabetica(t => t.Titulo),
+        SprintController.DaMaisRecente(Banco),
+        // Todas: o chat.js mostra as da tarefa aberta.
+        DiretrizController.Todas(Banco)));
+
+    [HttpPost("/tarefas"), Pode("tarefas.criar")]
+    public async Task<IActionResult> Salvar()
+    {
+        var entrada = await LerEntrada();
+        ValidarCampos(Banco, entrada);
+        var relacionadas = RelacionadasDoFormulario(entrada);
+
+        using var transacao = Banco.Database.BeginTransaction();
+        // A abertura é sempre o dia da criação e nunca vem do formulário.
+        var tarefa = new Tarefa { Abertura = Relogio.Hoje };
+        PreencherCampos(tarefa, entrada);
+        Banco.Tarefas.Add(tarefa);
+        Banco.SaveChanges();
+        Banco.RegistrarEvento(tarefa.Id, "Tarefa aberta.");
+        SincronizarRelacionadas(tarefa, relacionadas ?? []);
+        transacao.Commit();
+
+        return Voltar("/tarefas", "Tarefa criada.");
+    }
+
+    [HttpPut("/tarefas/{id:int}"), Pode("tarefas.editar")]
+    public async Task<IActionResult> Atualizar(int id)
+    {
+        if (Banco.Tarefas.FirstOrDefault(t => t.Id == id) is not { } tarefa)
+        {
+            return NotFound();
+        }
+        if (!Banco.TarefaVisivelPara(tarefa, Eu))
+        {
+            return Proibido();
+        }
+
+        var (tituloAntes, statusAntes, prazoAntes) = (tarefa.Titulo, tarefa.Status, tarefa.Prazo);
+        var (responsavelAntes, projetoAntes, triagemAntes, sprintAntes) = (tarefa.ResponsavelId, tarefa.ProjetoId, tarefa.TriagemId, tarefa.SprintId);
+        // Com os excluídos: se o responsável, o projeto, a triagem ou a sprint foram excluídos, o registro
+        // de alteração ainda mostra de onde a tarefa saiu.
+        string? NomeDaPessoa(int? id) => Banco.Pessoas.IgnoreQueryFilters().Where(p => p.Id == id).Select(p => p.Nome).FirstOrDefault();
+        string? NomeDoProjeto(int? id) => Banco.Projetos.IgnoreQueryFilters().Where(p => p.Id == id).Select(p => p.Nome).FirstOrDefault();
+        string? TituloDaTriagem(int? id) => Banco.Triagens.IgnoreQueryFilters().Where(t => t.Id == id).Select(t => t.Titulo).FirstOrDefault();
+        string? NomeDaSprint(int? id) => Banco.Sprints.IgnoreQueryFilters().Where(s => s.Id == id).Select(s => s.Nome).FirstOrDefault();
+
+        var entrada = await LerEntrada();
+        ValidarCampos(Banco, entrada);
+        var relacionadas = RelacionadasDoFormulario(entrada);
+        PreencherCampos(tarefa, entrada);
+        Banco.SaveChanges();
+        if (relacionadas is not null)
+        {
+            SincronizarRelacionadas(tarefa, relacionadas);
+        }
+
+        // Uma linha automática por campo alterado (mantenha ao criar campos novos).
+        if (tarefa.Titulo != tituloAntes)
+        {
+            Banco.RegistrarEvento(tarefa.Id, $"Título: «{tituloAntes}» → «{tarefa.Titulo}»");
+        }
+        if (tarefa.Status != statusAntes)
+        {
+            Banco.RegistrarEvento(tarefa.Id, $"Status: {statusAntes} → {tarefa.Status}");
+        }
+        if (tarefa.ResponsavelId != responsavelAntes)
+        {
+            Banco.RegistrarEvento(tarefa.Id, $"Responsável: {NomeDaPessoa(responsavelAntes) ?? "ninguém"} → {NomeDaPessoa(tarefa.ResponsavelId) ?? "ninguém"}");
+        }
+        if (tarefa.SprintId != sprintAntes)
+        {
+            Banco.RegistrarEvento(tarefa.Id, $"Sprint: {NomeDaSprint(sprintAntes) ?? "nenhuma"} → {NomeDaSprint(tarefa.SprintId) ?? "nenhuma"}");
+        }
+        if (tarefa.TriagemId != triagemAntes)
+        {
+            Banco.RegistrarEvento(tarefa.Id, $"Triagem: {TituloDaTriagem(triagemAntes) ?? "nenhuma"} → {TituloDaTriagem(tarefa.TriagemId) ?? "nenhuma"}");
+        }
+        if (tarefa.ProjetoId != projetoAntes)
+        {
+            Banco.RegistrarEvento(tarefa.Id, $"Projeto: {NomeDoProjeto(projetoAntes) ?? "nenhum"} → {NomeDoProjeto(tarefa.ProjetoId) ?? "nenhum"}");
+        }
+        if (tarefa.Prazo != prazoAntes)
+        {
+            Banco.RegistrarEvento(tarefa.Id, $"Prazo: {Data(prazoAntes) ?? "sem prazo"} → {Data(tarefa.Prazo) ?? "sem prazo"}");
+        }
+
+        return Voltar("/tarefas", "Tarefa atualizada.");
+    }
+
+    [HttpDelete("/tarefas/{id:int}"), Pode("tarefas.excluir")]
+    public IActionResult Excluir(int id)
+    {
+        if (Banco.Tarefas.FirstOrDefault(t => t.Id == id) is not { } tarefa)
+        {
+            return NotFound();
+        }
+        if (!Banco.TarefaVisivelPara(tarefa, Eu))
+        {
+            return Proibido();
+        }
+
+        // Exclusão lógica: a tarefa some da lista, mas a conversa, os anexos e as relações ficam guardados.
+        Banco.RegistrarEvento(tarefa.Id, "Tarefa excluída.");
+        Banco.Excluir(tarefa);
+        Banco.SaveChanges();
+        return Voltar("/tarefas", "Tarefa excluída.");
+    }
+
+    private static string? Data(DateOnly? data) => data?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Regras dos campos da tarefa. Valem também ao aprovar um e-mail, que cria a tarefa por outra tela.
+    /// O prazo chega em dd/mm/aaaa e é convertido aqui.
+    /// </summary>
+    public static void ValidarCampos(Banco banco, Entrada entrada)
+    {
+        entrada.DatasParaOBanco("prazo");
+        Validador.Regra Existe<T>(IQueryable<T> tabela) where T : Registro => Validador.Existe(v => int.TryParse(v, out var id) && tabela.Any(x => x.Id == id));
+
+        new Validador(entrada)
+            .Campo("titulo", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(200))
+            .Campo("status", Validador.Obrigatorio, Validador.Em(Tarefa.StatusPossiveis))
+            .Campo("responsavel_id", Validador.Inteiro, Existe(banco.Pessoas.Where(p => p.Situacao == Pessoa.Ativa)))
+            .Campo("projeto_id", Validador.Inteiro, Existe(banco.Projetos))
+            .Campo("triagem_id", Validador.Inteiro, Existe(banco.Triagens))
+            .Campo("sprint_id", Validador.Inteiro, Existe(banco.Sprints))
+            .Campo("prazo", Validador.Data)
+            .Validar();
+    }
+
+    /// <summary>Grava os campos validados. Campo que não veio fica como está (como o update() do Laravel); vazio vira nulo.</summary>
+    public static void PreencherCampos(Tarefa tarefa, Entrada entrada)
+    {
+        tarefa.Titulo = entrada.Texto("titulo")!;
+        tarefa.Status = entrada.Texto("status")!;
+        if (entrada.Tem("responsavel_id")) tarefa.ResponsavelId = entrada.Inteiro("responsavel_id");
+        if (entrada.Tem("projeto_id")) tarefa.ProjetoId = entrada.Inteiro("projeto_id");
+        if (entrada.Tem("triagem_id")) tarefa.TriagemId = entrada.Inteiro("triagem_id");
+        if (entrada.Tem("sprint_id")) tarefa.SprintId = entrada.Inteiro("sprint_id");
+        if (entrada.Tem("prazo")) tarefa.Prazo = entrada.Texto("prazo") is { } prazo ? DateOnly.Parse(prazo, CultureInfo.InvariantCulture) : null;
+    }
+
+    /// <summary>
+    /// Tarefas relacionadas escolhidas no formulário (relacionadas[]). Null quando o formulário não tem o
+    /// marcador _relacionadas: aí as relações ficam como estão.
+    /// </summary>
+    private List<int>? RelacionadasDoFormulario(Entrada entrada)
+    {
+        if (!entrada.Tem("_relacionadas"))
+        {
+            return null;
+        }
+
+        new Validador(entrada)
+            .Lista("relacionadas", [], [Validador.Inteiro, Validador.Existe(v => int.TryParse(v, out var id) && Banco.Tarefas.Any(t => t.Id == id))])
+            .Validar();
+        return entrada.Lista("relacionadas").Select(int.Parse).Distinct().ToList();
+    }
+
+    /// <summary>
+    /// Deixa a tarefa relacionada exatamente às da lista, registrando o que mudou nas duas pontas. Só mexe
+    /// nas relações com tarefas que a pessoa enxerga: as outras nem chegam ao formulário.
+    /// </summary>
+    private void SincronizarRelacionadas(Tarefa tarefa, List<int> ids)
+    {
+        List<int> Visiveis(List<int> lista) => Banco.TarefasVisiveisPara(Eu).Where(t => lista.Contains(t.Id)).Select(t => t.Id).ToList();
+        var atuais = Visiveis(Banco.IdsRelacionadas(tarefa.Id));
+        var desejadas = Visiveis(ids.Where(id => id != tarefa.Id).ToList());
+
+        var novas = desejadas.Except(atuais).ToList();
+        foreach (var outra in Banco.Tarefas.Where(t => novas.Contains(t.Id)).OrderBy(t => t.Id).ToList())
+        {
+            Banco.Relacionar(tarefa, outra);
+        }
+
+        var desfeitas = atuais.Except(desejadas).ToList();
+        foreach (var outra in Banco.Tarefas.Where(t => desfeitas.Contains(t.Id)).OrderBy(t => t.Id).ToList())
+        {
+            Banco.Desrelacionar(tarefa, outra);
+        }
+    }
+}

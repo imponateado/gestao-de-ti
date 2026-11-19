@@ -1,0 +1,44 @@
+@model ConexaoController.TelaDaPasta
+@section subabas { @await Html.PartialAsync("~/Views/Configuracoes/_Subabas.cshtml") }
+@{
+    var google = Model.Provedor == "google";
+    var escolhida = Old("pasta", Model.Conexao.Pasta);
+    var responder = Old("responder_por_email") is not null || Model.Conexao.ResponderPorEmail;
+}
+
+<form class="cartao" method="post" action="/configuracoes/conexoes/@Model.Provedor/pasta">
+  @Csrf()
+  @Metodo("PUT")
+  <h2>@(google ? "Marcador" : "Pasta") da conta @Model.Nome</h2>
+
+  @ListaDeErros()
+
+  <div class="campos">
+    <label>@(google ? "Marcador" : "Pasta")
+      <select name="pasta" autofocus>
+        <option value="">— não buscar e-mails —</option>
+        @foreach (var (id, pasta) in Model.Pastas)
+        {
+          <option value="@id" @(Se(escolhida == id, "selected"))>@pasta</option>
+        }
+      </select>
+    </label>
+    <label class="em-linha-campo">
+      <input type="checkbox" name="responder_por_email" value="1" @(Se(responder, "checked"))>
+      Responder por e-mail: o que for escrito na conversa de uma tarefa que veio desta caixa sai como resposta a todos, por ela
+    </label>
+  </div>
+  <p class="cartao-nota">
+    Os e-mails que entrarem @(google ? "com este marcador" : "nesta pasta") aparecem na aba E-mails para você
+    aprovar ou reprovar; na primeira busca vem tudo o que já está @(google ? "com ele" : "nela"), de qualquer data.
+    Respostas de conversas que já viraram tarefa entram direto na tarefa, estejam onde estiverem.
+    @if (google && Model.Pastas.Count == 0)
+    {
+      <text>Você ainda não tem marcadores: crie um no Gmail (por exemplo, «GSTI») e volte aqui.</text>
+    }
+  </p>
+  <div class="modal-acoes">
+    <a class="botao" href="/configuracoes/conexoes">Voltar</a>
+    <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit">@Icone("salvar")</button>
+  </div>
+</form>

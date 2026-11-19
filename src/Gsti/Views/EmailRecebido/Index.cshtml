@@ -1,0 +1,218 @@
+@model EmailRecebidoController.Tela
+@{
+    var classeSituacao = new Dictionary<string, string>
+    {
+        [EmailRecebido.Pendente] = "andamento", [EmailRecebido.Aprovado] = "concluida",
+        [EmailRecebido.Adicionado] = "concluida", [EmailRecebido.Reprovado] = "pausada",
+    };
+    var buscando = Model.Conexoes.Where(c => c.BuscaEmails()).ToList();
+    var variasContas = Model.Conexoes.Count > 1;
+    var situacoes = EmailRecebido.Situacoes.Keys.ToList();
+}
+
+<div class="barra">
+  <h2>E-mails</h2>
+  @if (buscando.Count > 0)
+  {
+    <form class="em-linha" method="post" action="/emails/buscar">
+      @Csrf()
+      <button class="botao" type="submit">Buscar agora</button>
+    </form>
+  }
+</div>
+
+@if (buscando.Count == 0)
+{
+  <p class="rodape">
+    Nenhuma conta está trazendo e-mails. Em <a href="/configuracoes/conexoes">Configurações → Conexões</a>,
+    conecte a sua conta Google ou Microsoft e escolha a pasta (no Gmail, o marcador) cujos e-mails devem virar tarefa.
+  </p>
+}
+else
+{
+  <ul class="contas-vigiadas">
+    @foreach (var conexao in buscando)
+    {
+      <li>
+        @Conexao.Provedores[conexao.Provedor] · «@conexao.PastaNome» ·
+        @(conexao.BuscadoEm is { } quando ? "última busca em " + quando.ToString("dd/MM/yyyy HH:mm") : "ainda não buscou")
+        @if (conexao.ErroDeBusca is not null) {<span class="status atrasada">@conexao.ErroDeBusca</span>}
+      </li>
+    }
+  </ul>
+}
+
+@Filtros("Situação")
+
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        <th data-sem-filtro>Última mensagem</th>
+        <th data-sem-filtro>Conversa</th>
+        <th>Participantes</th>
+        <th data-sem-filtro>Mensagens</th>
+        @if (variasContas) {<th>Conta</th>}
+        <th data-abas="@(string.Join("|", EmailRecebido.Situacoes.Values))">Situação</th>
+        <th data-sem-filtro>Tarefa</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var conversa in Model.Conversas)
+      {
+        var email = conversa.Email;
+        <tr>
+          <td class="fraco" data-ordem="@(conversa.Ultima?.ToString("yyyy-MM-dd HH:mm:ss") ?? "")">@(conversa.Ultima?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+          <td class="titulo">@conversa.Assunto</td>
+          <td data-valores="@(string.Join("|", conversa.Participantes))">@(string.Join(", ", conversa.Participantes))</td>
+          <td data-ordem="@conversa.Quantidade">@conversa.Quantidade</td>
+          @if (variasContas) {<td>@conversa.Conta</td>}
+          <td data-ordem="@situacoes.IndexOf(conversa.Situacao)" data-valores="@EmailRecebido.Situacoes[conversa.Situacao]">
+            <span class="status @classeSituacao[conversa.Situacao]">@EmailRecebido.Situacoes[conversa.Situacao]</span>
+          </td>
+          <td @(Se(conversa.Tarefa is null, "class=\"fraco\""))>
+            @(conversa.Tarefa is { } tarefa ? $"{tarefa.Numero()} · {tarefa.Titulo}" : "—")
+          </td>
+          <td>
+            @if (conversa.Situacao == EmailRecebido.Pendente && !Pode("tarefas.criar"))
+            {
+              @* Aprovar cria uma tarefa: sem tarefas.criar, a conversa só pode ser vista aqui. *@
+              <span class="fraco" title="O seu papel não permite criar tarefas">sem permissão para aprovar</span>
+            }
+            else if (conversa.Situacao == EmailRecebido.Pendente)
+            {
+              <button title="Revisar" aria-label="Revisar" class="botao so-icone" type="button" data-editar="@ParaJson(new Dictionary<string, object?>
+              {
+                  ["id"] = email.Id,
+                  ["titulo"] = conversa.Titulo,
+                  ["status"] = "Aberta",
+                  ["responsavel_id"] = "",
+                  ["triagem_id"] = "",
+                  ["projeto_id"] = "",
+                  ["sprint_id"] = "",
+                  ["prazo"] = "",
+                  ["assunto"] = conversa.Assunto,
+                  ["mensagens"] = conversa.Mensagens.Select(m => new Dictionary<string, object?>
+                  {
+                      ["autor"] = m.Autor, ["autor_id"] = m.AutorId, ["autor_avatar"] = m.AutorAvatar,
+                      ["anexos"] = m.Anexos, ["quando"] = m.Quando, ["texto"] = m.Texto,
+                  }).ToList(),
+              })">@Icone("lapis")</button>
+            }
+            else if (conversa.Situacao == EmailRecebido.Reprovado)
+            {
+              <form class="em-linha" method="post" action="/emails/@email.Id/restaurar">
+                @Csrf()
+                <button class="botao" type="submit">Voltar para revisão</button>
+              </form>
+            }
+            else
+            {
+              <span class="fraco">—</span>
+            }
+          </td>
+        </tr>
+      }
+      @if (Model.Conversas.Count == 0)
+      {
+        <tr><td class="vazio" colspan="@(variasContas ? 8 : 7)">Nenhum e-mail recebido</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<p class="rodape">
+  @Model.Conversas.Count @(Model.Conversas.Count == 1 ? "conversa" : "conversas") (@Model.TotalDeEmails @(Model.TotalDeEmails == 1 ? "e-mail" : "e-mails")) ·
+  as suas respostas, que ficam nos Enviados, também entram na conversa · respostas a conversas que já viraram tarefa entram direto nela.
+</p>
+
+@* Modal de revisão: aprovar cria a tarefa com estes campos e a conversa mostrada embaixo. *@
+<dialog id="modal" class="largo revisar"
+        data-url="/emails"
+        data-titulo-editar="Revisar conversa"
+        data-usuario="@Eu!.Id"
+        data-chat="@Eu.ModoDeChat()"
+        data-padrao="@ParaJson(Array.Empty<int>())"
+        @Reabrir()>
+  <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+  <form class="modal-dados" method="post">
+    @Csrf()
+    <input type="hidden" name="_method" value="PUT">
+    <input type="hidden" name="_id">
+    <h2></h2>
+
+    @ListaDeErros()
+
+    @* Campos da tarefa à esquerda e a conversa à direita (empilhados no celular) *@
+    <div class="revisao">
+      <div class="campos">
+        <label># do e-mail <input name="numero" disabled></label>
+        <label>Título da tarefa <input name="titulo" required maxlength="200" autocomplete="off"></label>
+        <label>Status
+          <select name="status">
+            @foreach (var status in Tarefa.StatusPossiveis)
+            {
+              <option>@status</option>
+            }
+          </select>
+        </label>
+        <label>Responsável
+          <select name="responsavel_id">
+            <option value="">— sem responsável —</option>
+            @foreach (var pessoa in Model.Pessoas)
+            {
+              <option value="@pessoa.Id">@pessoa.Nome</option>
+            }
+          </select>
+        </label>
+        <label>Triagem
+          <select name="triagem_id">
+            <option value="">— sem triagem —</option>
+            @foreach (var triagem in Model.Triagens)
+            {
+              <option value="@triagem.Id">@triagem.Titulo</option>
+            }
+          </select>
+        </label>
+        <label>Projeto
+          <select name="projeto_id">
+            <option value="">— sem projeto —</option>
+            @foreach (var projeto in Model.Projetos)
+            {
+              <option value="@projeto.Id">@projeto.Nome</option>
+            }
+          </select>
+        </label>
+        <label>Sprint
+          <select name="sprint_id">
+            <option value="">— sem sprint —</option>
+            @foreach (var linha in Model.Sprints)
+            {
+              <option value="@linha.Sprint.Id">@linha.Sprint.Nome (@linha.Sprint.Periodo())</option>
+            }
+          </select>
+        </label>
+        <label>Prazo (opcional) @CampoData("prazo")</label>
+      </div>
+      <section class="previa">
+        <h3 data-email-cabecalho></h3>
+        <ol class="mensagens"></ol>
+      </section>
+    </div>
+    <div class="modal-acoes">
+      <button title="Fechar" aria-label="Fechar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
+      @* Envia o formulário de reprovar, logo abaixo (formulários não podem ficar um dentro do outro) *@
+      <button aria-label="Reprovar" title="Reprovar" class="botao so-icone" type="submit" form="reprovar-conversa">@Icone("recusar")</button>
+      <button aria-label="Aprovar e criar tarefa" title="Aprovar e criar tarefa" class="botao so-icone cheio" type="submit">@Icone("aprovar")</button>
+    </div>
+  </form>
+  @* O endereço e o texto da confirmação são preenchidos pelo emails.js ao abrir o modal *@
+  <form id="reprovar-conversa" method="post" hidden data-confirmar-acao="Reprovar">
+    @Csrf()
+  </form>
+</dialog>
+
+@section scripts {
+  <script src="@Asset("js/emails.js")"></script>
+}

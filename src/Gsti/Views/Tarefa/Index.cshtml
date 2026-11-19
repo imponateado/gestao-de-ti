@@ -1,0 +1,258 @@
+@model TarefaController.Tela
+@{
+    var classeStatus = new Dictionary<string, string> { ["Aberta"] = "", ["Em andamento"] = "andamento", ["Pausada"] = "pausada", ["Concluída"] = "concluida" };
+    var visiveis = Model.Tarefas.Select(t => t.Id).ToHashSet();
+    string Data(DateOnly? data) => data?.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+}
+
+<div class="barra">
+  <h2>Tarefas</h2>
+  @if (Pode("tarefas.criar"))
+  {
+    <button class="botao" type="button" data-novo>+ Nova tarefa</button>
+  }
+</div>
+
+@Filtros("Status")
+
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Triagem</th>
+        <th data-sem-filtro>Título</th>
+        <th data-abas="@(string.Join("|", Tarefa.OrdemNaLista))">Status</th>
+        <th>Projeto</th>
+        <th>Sprint</th>
+        <th>Responsável</th>
+        <th>Abertura</th>
+        <th>Prazo</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var tarefa in Model.Tarefas)
+      {
+        var relacionadas = tarefa.Relacionadas();
+        <tr>
+          <td class="fraco">@tarefa.Numero()</td>
+          @* Só a cor: o título da triagem aparece ao passar o mouse, no filtro e no modal *@
+          <td @(Se(tarefa.Triagem is null, "class=\"fraco\"")) data-ordem="@(tarefa.Triagem?.Titulo ?? "—")" data-valores="@(tarefa.Triagem?.Titulo ?? "—")">@if (tarefa.Triagem is not null) {@CorDaTriagem(tarefa.Triagem)} else {<text>—</text>}</td>
+          <td class="titulo">@(tarefa.Titulo)@if (relacionadas.Count > 0) {<text> </text><span class="relacoes" title="Relacionada a @(string.Join(", ", relacionadas.Select(r => r.Numero())))">↔ @relacionadas.Count</span>}</td>
+          <td data-ordem="@Array.IndexOf(Tarefa.OrdemNaLista, tarefa.Status)" data-valores="@(tarefa.Status + (tarefa.Atrasada() ? "|Atrasada" : ""))">
+            <span class="status @classeStatus.GetValueOrDefault(tarefa.Status)">@tarefa.Status</span>
+            @if (tarefa.Atrasada()) {<span class="status atrasada">Atrasada</span>}
+          </td>
+          <td @(Se(tarefa.Projeto is null, "class=\"fraco\""))>@(tarefa.Projeto?.Nome ?? "—")</td>
+          <td @(Se(tarefa.Sprint is null, "class=\"fraco\"")) @(Se(tarefa.Sprint is not null, $"title=\"{tarefa.Sprint?.Periodo()}\""))>@(tarefa.Sprint?.Nome ?? "—")</td>
+          <td @(Se(tarefa.Responsavel is null, "class=\"fraco\"")) data-valores="@(tarefa.Responsavel?.Nome ?? "—")">@Avatar(tarefa.Responsavel) @(tarefa.Responsavel?.Nome ?? "—")</td>
+          <td class="fraco">@Data(tarefa.Abertura)</td>
+          <td @(Se(!tarefa.Atrasada(), "class=\"fraco\""))>@(tarefa.Prazo is null ? "—" : Data(tarefa.Prazo))</td>
+          <td>
+            <button title="Interagir" aria-label="Interagir" class="botao so-icone" type="button" data-editar="@ParaJson(new Dictionary<string, object?>
+            {
+                ["id"] = tarefa.Id,
+                ["titulo"] = tarefa.Titulo,
+                ["status"] = tarefa.Status,
+                ["responsavel_id"] = tarefa.ResponsavelId,
+                ["projeto_id"] = tarefa.ProjetoId,
+                ["triagem_id"] = tarefa.TriagemId,
+                ["sprint_id"] = tarefa.SprintId,
+                ["abertura"] = Data(tarefa.Abertura),
+                ["prazo"] = tarefa.Prazo is null ? null : Data(tarefa.Prazo),
+                ["atrasada"] = tarefa.Atrasada(),
+                // Só as que a pessoa enxerga: as outras ficam fora do formulário e não são tocadas ao salvar.
+                ["relacionadas"] = relacionadas.Select(r => r.Id).Where(visiveis.Contains).ToList(),
+            })">@Icone("lapis")</button>
+            @if (Pode("tarefas.excluir"))
+            {
+              <form class="em-linha" method="post" action="/tarefas/@tarefa.Id"
+                    data-confirmar="Excluir a tarefa @tarefa.Numero()? Ela sai da lista; a conversa e os anexos ficam guardados." data-confirmar-acao="Excluir">
+                @Csrf()
+                @Metodo("DELETE")
+                <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+              </form>
+            }
+          </td>
+        </tr>
+      }
+      @if (Model.Tarefas.Count == 0)
+      {
+        <tr><td class="vazio" colspan="10">Nenhuma tarefa</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<p class="rodape">@Model.Tarefas.Count @(Model.Tarefas.Count == 1 ? "tarefa" : "tarefas")</p>
+
+@*
+  Modal único: "Nova tarefa" mostra só os dados; "Interagir" mostra Informações e Conversa lado a lado (abas no celular).
+  Sem tarefas.editar, as Informações ficam só para leitura; sem tarefas.comentar, a conversa não tem o campo de envio (chat.js).
+*@
+<dialog id="modal"
+        data-url="/tarefas"
+        data-pode-editar="@(Pode("tarefas.editar") ? "1" : "0")"
+        data-pode-comentar="@(Pode("tarefas.comentar") ? "1" : "0")"
+        data-titulo-novo="Nova tarefa"
+        data-titulo-editar="Interagir com a tarefa"
+        data-usuario="@Eu!.Id"
+        data-chat="@Eu.ModoDeChat()"
+        data-padrao="@ParaJson(new { status = "Aberta", responsavel_id = "", projeto_id = "", triagem_id = "", sprint_id = "", abertura = Data(Relogio.Hoje), prazo = "" })"
+        @Reabrir()>
+  <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+  <h2></h2>
+
+  <div class="modal-abas" role="tablist" hidden>
+    <button type="button" role="tab" data-aba="conversa">Conversa</button>
+    <button type="button" role="tab" data-aba="dados">Informações</button>
+  </div>
+
+  <div class="modal-corpo">
+    <form class="modal-dados" method="post">
+      @Csrf()
+      <input type="hidden" name="_method" value="POST">
+      <input type="hidden" name="_id">
+
+      @ListaDeErros()
+
+      <div class="campos">
+        <label># <input name="numero" disabled></label>
+        <label>Título <input name="titulo" required maxlength="200" autocomplete="off"></label>
+        <label>Status
+          <select name="status">
+            @foreach (var status in Tarefa.StatusPossiveis)
+            {
+              <option>@status</option>
+            }
+          </select>
+        </label>
+        <label>Responsável
+          <select name="responsavel_id">
+            <option value="">— sem responsável —</option>
+            @foreach (var pessoa in Model.Pessoas)
+            {
+              <option value="@pessoa.Id">@pessoa.Nome</option>
+            }
+          </select>
+        </label>
+        <label>Triagem
+          <select name="triagem_id">
+            <option value="">— sem triagem —</option>
+            @foreach (var triagem in Model.Triagens)
+            {
+              <option value="@triagem.Id">@triagem.Titulo</option>
+            }
+          </select>
+        </label>
+        <label>Projeto
+          <select name="projeto_id">
+            <option value="">— sem projeto —</option>
+            @foreach (var projeto in Model.Projetos)
+            {
+              <option value="@projeto.Id">@projeto.Nome</option>
+            }
+          </select>
+        </label>
+        <label>Sprint
+          <select name="sprint_id">
+            <option value="">— sem sprint —</option>
+            @foreach (var linha in Model.Sprints)
+            {
+              <option value="@linha.Sprint.Id">@linha.Sprint.Nome (@linha.Sprint.Periodo())</option>
+            }
+          </select>
+        </label>
+        @* Só leitura: a abertura é definida pelo servidor na criação e nunca muda. *@
+        <label>Abertura <input name="abertura" disabled></label>
+        <label>Prazo (opcional) @CampoData("prazo")</label>
+        @*
+          Preenchido pelo relacionadas.js: cada tarefa escolhida vira uma etiqueta com um relacionadas[] oculto.
+          Escrever #0012 numa mensagem da conversa também relaciona.
+        *@
+        <fieldset class="opcoes relacionadas" data-relacionadas>
+          <legend>Tarefas relacionadas</legend>
+          <input type="hidden" name="_relacionadas" value="1">
+          <ul class="relacionadas-lista" data-relacionadas-lista></ul>
+          <input class="relacionadas-busca" list="tarefas-para-relacionar" autocomplete="off"
+                 placeholder="Número ou título da tarefa" aria-label="Relacionar a outra tarefa" data-relacionadas-busca>
+          <datalist id="tarefas-para-relacionar">
+            @foreach (var opcao in Model.Tarefas)
+            {
+              <option value="#@opcao.Numero() · @opcao.Titulo"></option>
+            }
+          </datalist>
+        </fieldset>
+      </div>
+      <div class="modal-acoes">
+        <button title="Fechar" aria-label="Fechar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
+        @* O endereço é preenchido pelo chat.js com a tarefa aberta *@
+        <a aria-label="Exportar conversa" title="Exportar conversa" class="botao so-icone" data-exportar hidden>@Icone("baixar")</a>
+        <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit" data-salvar>@Icone("salvar")</button>
+      </div>
+    </form>
+
+    <section class="chat" hidden>
+      @* Resumo da tarefa, para não perder o contexto enquanto conversa *@
+      <h3 data-resumo></h3>
+      @if (Model.Diretrizes.Count > 0)
+      {
+        @* Vêm todas; o chat.js mostra as da tarefa aberta (sem projeto = todas) e marca como nova a criada depois da abertura. *@
+        <details class="diretrizes" data-diretrizes>
+          <summary>Diretrizes (<span data-diretrizes-total></span>) <span class="status andamento" data-diretrizes-novas hidden></span></summary>
+          <ul>
+            @foreach (var diretriz in Model.Diretrizes)
+            {
+              <li data-projetos="@(string.Join("|", diretriz.Projetos.Select(p => p.Id)))" data-criada="@diretriz.CreatedAt?.ToString("yyyy-MM-dd")">
+                @if (diretriz.Html() is { } html)
+                {
+                  <details>
+                    <summary>@diretriz.Titulo <span class="status andamento" data-nova hidden>nova</span></summary>
+                    <div class="texto formatado">@Html.Raw(html)</div>
+                  </details>
+                }
+                else
+                {
+                  <text>@diretriz.Titulo <span class="status andamento" data-nova hidden>nova</span></text>
+                }
+              </li>
+            }
+          </ul>
+        </details>
+      }
+      <ol class="mensagens" aria-live="polite"></ol>
+      <form class="chat-envio">
+        @* Aparece ao selecionar um trecho; o chat.js põe a marcação do formato escolhido em Configurações → Aparência *@
+        @if (Eu.FormatoDeTexto() is var formato && formato != Mensagem.TextoPuro)
+        {
+          <div class="ferramentas" role="toolbar" aria-label="Formatação (@Mensagem.Formatos[formato])" data-ferramentas="@formato" hidden>
+            <button class="botao so-icone" type="button" data-ferramenta="negrito" title="Negrito" aria-label="Negrito"><b>B</b></button>
+            <button class="botao so-icone" type="button" data-ferramenta="italico" title="Itálico" aria-label="Itálico"><i>I</i></button>
+            <button class="botao so-icone" type="button" data-ferramenta="riscado" title="Riscado" aria-label="Riscado"><s>S</s></button>
+            <button class="botao so-icone" type="button" data-ferramenta="codigo" title="Código" aria-label="Código">&lt;/&gt;</button>
+            <button class="botao so-icone" type="button" data-ferramenta="link" title="Link" aria-label="Link">@Icone("link")</button>
+            <button class="botao so-icone" type="button" data-ferramenta="lista" title="Lista" aria-label="Lista">•</button>
+            <button class="botao so-icone" type="button" data-ferramenta="citacao" title="Citação" aria-label="Citação">❝</button>
+          </div>
+        }
+        <textarea name="texto" rows="2" maxlength="2000"
+                  placeholder="Escreva uma mensagem. Enter envia, Shift+Enter quebra a linha."></textarea>
+        @* Arquivos escolhidos e ainda não enviados, com miniatura quando são imagens *@
+        <ul class="anexos pendentes" data-anexos-pendentes hidden></ul>
+        <p class="chat-erro" role="alert" hidden></p>
+        <div class="chat-acoes">
+          <input type="file" multiple hidden data-anexos-arquivos
+                 data-maximo="@Anexo.MaximoPorMensagem" data-limite-kb="@Anexo.LimiteEmKb()">
+          <button aria-label="Anexar" class="botao so-icone" type="button" data-anexar title="Anexar: até @Anexo.MaximoPorMensagem arquivos de @(Anexo.LimiteEmKb() / 1024) MB cada">@Icone("anexar")</button>
+          <button title="Enviar" aria-label="Enviar" class="botao so-icone cheio" type="submit">@Icone("enviar")</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</dialog>
+
+@section scripts {
+  <script src="@Asset("js/chat.js")"></script>
+  <script src="@Asset("js/relacionadas.js")"></script>
+}

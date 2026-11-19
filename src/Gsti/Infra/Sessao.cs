@@ -1,0 +1,125 @@
+using System.Security.Claims;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Gsti.Dados;
+using Gsti.Modelos;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.EntityFrameworkCore;
+
+namespace Gsti.Infra;
+
+/// <summary>
+/// Flash de sessão como o do Laravel: o que é gravado numa requisição vale só na seguinte
+/// (avisos, link de acesso recém-gerado, erros de validação e o formulário enviado, para o old()).
+/// </summary>
+public static class Flash
+{
+    private const string Novo = "_flash.novo";
+    private const string Atual = "_flash.atual";
+
+    /// <summary>No começo de cada requisição: o que foi gravado na anterior passa a ser o atual, e só por esta.</summary>
+    public static async Task Envelhecer(HttpContext contexto)
+    {
+        await contexto.Session.LoadAsync();
+        var gravado = contexto.Session.GetString(Novo);
+        contexto.Items[Atual] = gravado is null ? new JsonObject() : JsonNode.Parse(gravado)!.AsObject();
+        contexto.Session.Remove(Novo);
+    }
+
+    public static void Gravar(HttpContext contexto, string chave, object? valor)
+    {
+        var novo = contexto.Items[Novo] as JsonObject ?? JsonNode.Parse(contexto.Session.GetString(Novo) ?? "{}")!.AsObject();
+        novo[chave] = JsonSerializer.SerializeToNode(valor);
+        contexto.Items[Novo] = novo;
+        contexto.Session.SetString(Novo, novo.ToJsonString());
+    }
+
+    /// <summary>O que foi gravado na requisição anterior (ou nesta, se já foi gravado aqui).</summary>
+    public static JsonNode? Ler(HttpContext contexto, string chave) =>
+        (contexto.Items[Novo] as JsonObject)?[chave] ?? (contexto.Items[Atual] as JsonObject)?[chave];
+
+    /// <summary>Tudo o que esta requisição gravou (os testes leem por aqui).</summary>
+    public static JsonObject? GravadoNesta(HttpContext contexto) => contexto.Items[Novo] as JsonObject;
+
+    /// <summary>Repete o flash atual na próxima requisição (o reflash do Laravel), para quem só redireciona.</summary>
+    public static void Manter(HttpContext contexto)
+    {
+        if (contexto.Items[Atual] is JsonObject atual)
+        {
+            foreach (var (chave, valor) in atual)
+            {
+                Gravar(contexto, chave, valor?.DeepClone());
+            }
+        }
+    }
+}
+
+/// <summary>Quem está logado nesta requisição (o auth()->user() do Laravel).</summary>
+public static class Autenticacao
+{
+    private const string Chave = "_eu";
+
+    public static Pessoa? Eu(this HttpContext contexto) => contexto.Items[Chave] as Pessoa;
+
+    public static Pessoa EuLogado(this HttpContext contexto) => contexto.Eu() ?? throw new InvalidOperationException("Ninguém logado.");
+
+    /// <summary>
+    /// Depois do cookie de login: carrega a pessoa (com papel e aparência). Pessoa excluída ou que não
+    /// está mais ativa perde a sessão, como acontece no Laravel quando o model some.
+    /// </summary>
+    public static async Task CarregarUsuario(HttpContext contexto)
+    {
+        var id = contexto.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (id is null)
+        {
+            return;
+        }
+
+        var banco = contexto.RequestServices.GetRequiredService<Banco>();
+        var pessoa = banco.Pessoas.Include(p => p.Aparencia).FirstOrDefault(p => p.Id == int.Parse(id));
+        if (pessoa is null || pessoa.Situacao != Pessoa.Ativa)
+        {
+            await contexto.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            contexto.User = new ClaimsPrincipal(new ClaimsIdentity());
+            return;
+        }
+
+        banco.CarregarPapeis([pessoa]);
+        banco.UsuarioAtualId = pessoa.Id;
+        contexto.Items[Chave] = pessoa;
+    }
+
+    /// <summary>Entra como a pessoa. "Lembrar" mantém o login por 400 dias, como o remember me do Laravel.</summary>
+    public static async Task Entrar(HttpContext contexto, Pessoa pessoa, bool lembrar = false)
+    {
+        var identidade = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, pessoa.Id.ToString())], CookieAuthenticationDefaults.AuthenticationScheme);
+        // Sessão nova a cada login (o session()->regenerate() do Laravel), sem perder o flash.
+        var flash = contexto.Session.GetString("_flash.novo");
+        contexto.Session.Clear();
+        if (flash is not null)
+        {
+            contexto.Session.SetString("_flash.novo", flash);
+        }
+
+        await contexto.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identidade),
+            new AuthenticationProperties { IsPersistent = lembrar, ExpiresUtc = lembrar ? DateTimeOffset.UtcNow.AddDays(400) : null });
+        contexto.User = new ClaimsPrincipal(identidade);
+        contexto.Items[Chave] = pessoa;
+    }
+
+    public static async Task Sair(HttpContext contexto)
+    {
+        await contexto.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        contexto.Session.Clear();
+        contexto.Items.Remove(Chave);
+    }
+
+    /// <summary>Endereço por onde a requisição chegou ("https://exemplo.com"), para montar links absolutos.</summary>
+    public static string EnderecoBase(this HttpContext contexto) => $"{contexto.Request.Scheme}://{contexto.Request.Host}";
+
+    /// <summary>Se a requisição espera JSON de volta (o expectsJson do Laravel).</summary>
+    public static bool QuerJson(this HttpRequest requisicao) =>
+        requisicao.Headers.Accept.ToString().Contains("json", StringComparison.OrdinalIgnoreCase)
+        || requisicao.Headers.XRequestedWith == "XMLHttpRequest";
+}

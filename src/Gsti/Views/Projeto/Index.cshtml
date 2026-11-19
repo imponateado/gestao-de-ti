@@ -1,0 +1,93 @@
+@model List<ProjetoController.Linha>
+@{ var acoes = PodeAlgum("projetos.editar", "projetos.excluir"); }
+
+<div class="barra">
+  <h2>Projetos</h2>
+  @if (Pode("projetos.criar"))
+  {
+    <button class="botao" type="button" data-novo>+ Adicionar projeto</button>
+  }
+</div>
+
+@Filtros()
+
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th data-sem-filtro>Nome</th>
+        <th>Pessoas</th>
+        <th>Tarefas</th>
+        @if (acoes) {<th>Ações</th>}
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var (projeto, pessoas, tarefas) in Model)
+      {
+        <tr>
+          <td class="fraco">@Texto.Numero(projeto.Id)</td>
+          <td class="titulo">@projeto.Nome</td>
+          <td>@pessoas</td>
+          <td>@tarefas</td>
+          @if (acoes)
+          {
+            <td>
+              @if (Pode("projetos.editar"))
+              {
+                <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = projeto.Id, nome = projeto.Nome })">@Icone("lapis")</button>
+              }
+              @if (Pode("projetos.excluir"))
+              {
+                <form class="em-linha" method="post" action="/projetos/@projeto.Id"
+                      data-confirmar="Excluir o projeto @(projeto.Nome)?@(pessoas > 0 ? $" {pessoas}{(pessoas == 1 ? " pessoa deixa" : " pessoas deixam")} de fazer parte dele." : "")" data-confirmar-acao="Excluir">
+                  @Csrf()
+                  @Metodo("DELETE")
+                  <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+                </form>
+              }
+            </td>
+          }
+        </tr>
+      }
+      @if (Model.Count == 0)
+      {
+        <tr><td class="vazio" colspan="@(acoes ? 5 : 4)">Nenhum projeto cadastrado</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<p class="rodape">
+  @Model.Count @(Model.Count == 1 ? "projeto" : "projetos")
+</p>
+
+@if (PodeAlgum("projetos.criar", "projetos.editar"))
+{
+  @* Modal único: serve para adicionar e editar *@
+  <dialog id="modal"
+          data-url="/projetos"
+          data-titulo-novo="Adicionar projeto"
+          data-titulo-editar="Editar projeto"
+          data-padrao="@ParaJson(new { nome = "" })"
+          @Reabrir()>
+    <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+    <form method="post">
+      @Csrf()
+      <input type="hidden" name="_method" value="POST">
+      <input type="hidden" name="_id">
+      <h2></h2>
+
+      @ListaDeErros()
+
+      <div class="campos">
+        <label># <input name="numero" disabled></label>
+        <label>Nome <input name="nome" required maxlength="60" autocomplete="off"></label>
+      </div>
+      <div class="modal-acoes">
+        <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
+        <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit">@Icone("salvar")</button>
+      </div>
+    </form>
+  </dialog>
+}

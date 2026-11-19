@@ -1,0 +1,104 @@
+@model DiretrizController.Tela
+
+<div class="barra">
+  <h2>Diretrizes</h2>
+  @if (Pode("diretrizes.criar"))
+  {
+    <button class="botao" type="button" data-novo>+ Adicionar diretriz</button>
+  }
+</div>
+
+@Filtros()
+
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th data-sem-filtro>Diretriz</th>
+        <th>Vale para</th>
+        <th>Criada em</th>
+        @if (Pode("diretrizes.excluir")) {<th>Ações</th>}
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var diretriz in Model.Diretrizes)
+      {
+        var nomes = diretriz.Projetos.Where(p => p.DeletedAt is null).Select(p => p.Nome).ToList();
+        <tr>
+          <td class="fraco">@Texto.Numero(diretriz.Id)</td>
+          <td class="titulo">
+            @diretriz.Titulo
+            @if (diretriz.Html() is { } html) {<div class="texto formatado fraco">@Html.Raw(html)</div>}
+          </td>
+          @if (diretriz.Projetos.Count == 0)
+          {
+            <td data-valores="Todos os projetos">Todos os projetos</td>
+          }
+          else
+          {
+            <td data-valores="@(nomes.Count > 0 ? string.Join("|", nomes) : "Projeto excluído")">@(nomes.Count > 0 ? string.Join(", ", nomes) : "Projeto excluído")</td>
+          }
+          <td data-ordem="@diretriz.CreatedAt?.ToString("yyyy-MM-dd HH:mm")">@diretriz.CreatedAt?.ToString("dd/MM/yyyy")</td>
+          @if (Pode("diretrizes.excluir"))
+          {
+            <td>
+              <form class="em-linha" method="post" action="/diretrizes/@diretriz.Id"
+                    data-confirmar="Excluir a diretriz «@diretriz.Titulo»? Ela some das tarefas." data-confirmar-acao="Excluir">
+                @Csrf()
+                @Metodo("DELETE")
+                <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+              </form>
+            </td>
+          }
+        </tr>
+      }
+      @if (Model.Diretrizes.Count == 0)
+      {
+        <tr><td class="vazio" colspan="@(Pode("diretrizes.excluir") ? 5 : 4)">Nenhuma diretriz cadastrada</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<p class="rodape">
+  @Model.Diretrizes.Count @(Model.Diretrizes.Count == 1 ? "diretriz" : "diretrizes")
+</p>
+
+@if (Pode("diretrizes.criar"))
+{
+  @* Só adicionar: diretriz não se edita *@
+  <dialog id="modal"
+          data-url="/diretrizes"
+          data-titulo-novo="Adicionar diretriz"
+          data-padrao="@ParaJson(new { titulo = "", descricao = "", projetos = Array.Empty<int>() })"
+          @Reabrir()>
+    <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+    <form method="post">
+      @Csrf()
+      <input type="hidden" name="_method" value="POST">
+      <input type="hidden" name="_id">
+      <h2></h2>
+
+      @ListaDeErros()
+
+      <div class="campos">
+        <label># <input name="numero" disabled></label>
+        <label>Título <input name="titulo" required maxlength="120" autocomplete="off" placeholder="Ex.: Usar skeleton loading"></label>
+        <label>Descrição (opcional, aceita Markdown) <textarea name="descricao" rows="6" maxlength="5000"></textarea></label>
+        <fieldset class="opcoes">
+          <legend>Projetos (nenhum marcado = todos, inclusive os que forem criados depois)</legend>
+          @foreach (var projeto in Model.Projetos)
+          {
+            <label class="em-linha-campo"><input type="checkbox" name="projetos[]" value="@projeto.Id"> @projeto.Nome</label>
+          }
+          @if (Model.Projetos.Count == 0) { <span class="fraco">Nenhum projeto cadastrado: a diretriz vale para todas as tarefas.</span> }
+        </fieldset>
+      </div>
+      <div class="modal-acoes">
+        <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
+        <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit">@Icone("salvar")</button>
+      </div>
+    </form>
+  </dialog>
+}

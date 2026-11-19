@@ -1,0 +1,715 @@
+using System.Globalization;
+using System.Text;
+using Gsti.Infra;
+using Gsti.Modelos;
+using Microsoft.EntityFrameworkCore;
+
+namespace Gsti.Testes;
+
+public class CrudTest : TesteBase
+{
+    private readonly Pessoa _admin;
+
+    public CrudTest() => _admin = EntrarComo();
+
+    private Pessoa Pessoa(string nome = "Fulano", string email = "fulano@exemplo.com", string papel = "Gestor") => CriarPessoa(nome, email, papel);
+
+    private Pessoa PorEmail(string email) => Banco.Pessoas.Include(p => p.Times.OrderBy(t => t.Nome)).Include(p => p.Projetos.OrderBy(p => p.Nome)).Single(p => p.Email == email);
+
+    private static string Data(DateOnly data) => data.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    private void AssertExcluidoLogicamente<T>(DbSet<T> tabela, int id) where T : Registro, IExclusaoLogica =>
+        Assert.NotNull(tabela.IgnoreQueryFilters().Single(r => r.Id == id).DeletedAt);
+
+    [Fact]
+    public void Raiz_redireciona_para_tarefas() => Get("/").AssertRedirect("/tarefas");
+
+    [Fact]
+    public void Lista_tarefas_e_pessoas()
+    {
+        var pessoa = Pessoa();
+        CriarTarefa("Trocar o toner", extra: t => { t.ResponsavelId = pessoa.Id; t.Abertura = new DateOnly(2026, 11, 12); });
+
+        Get("/tarefas").AssertOk().AssertSee("Trocar o toner").AssertSee("12/11/2026").AssertSee("Fulano");
+        Get("/pessoas").AssertOk().AssertSee("fulano@exemplo.com");
+    }
+
+    [Fact]
+    public void Cria_edita_e_exclui_tarefa()
+    {
+        var pessoa = Pessoa();
+
+        // A abertura enviada pelo formulário é ignorada: vale sempre o dia da criação.
+        Post("/tarefas", new { titulo = "Nova", status = "Aberta", responsavel_id = pessoa.Id, abertura = "2020-01-01" }).AssertRedirect("/tarefas");
+        var tarefa = Banco.Tarefas.Single();
+        Assert.Equal("Nova", tarefa.Titulo);
+        Assert.Equal(Relogio.Hoje, tarefa.Abertura);
+
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Editada", status = "Concluída", responsavel_id = "", abertura = "2020-01-01" }).AssertRedirect("/tarefas");
+        tarefa = Banco.Tarefas.Single();
+        Assert.Equal("Editada", tarefa.Titulo);
+        Assert.Equal("Concluída", tarefa.Status);
+        Assert.Null(tarefa.ResponsavelId);
+        Assert.Equal(Relogio.Hoje, tarefa.Abertura);
+
+        // Criação e cada alteração viram linhas automáticas na conversa, em nome de quem fez.
+        var eventos = Banco.Mensagens.Where(m => m.TarefaId == tarefa.Id).OrderBy(m => m.Id).ToList();
+        Assert.Equal(["Tarefa aberta.", "Título: «Nova» → «Editada»", "Status: Aberta → Concluída", "Responsável: Fulano → ninguém"], eventos.Select(e => e.Texto));
+        Assert.Equal([_admin.Id], eventos.Select(e => e.AutorId).Distinct());
+
+        Delete($"/tarefas/{tarefa.Id}").AssertRedirect("/tarefas");
+        Assert.Equal(0, Banco.Tarefas.Count());
+    }
+
+    [Fact]
+    public void Tarefa_invalida_volta_com_erros_e_reabre_o_modal()
+    {
+        var invalida = new { titulo = "", status = "Inventado", responsavel_id = 999 };
+
+        Cliente.DefaultRequestHeaders.Referrer = new Uri("http://localhost/tarefas");
+        Post("/tarefas", invalida).AssertRedirect("/tarefas").AssertSessionHasErrors("titulo", "status", "responsavel_id");
+        Assert.Equal(0, Banco.Tarefas.Count());
+
+        Post("/tarefas", invalida).Seguir()
+            .AssertSee("data-reabrir", false)
+            .AssertSee("O campo título é obrigatório.");
+    }
+
+    [Fact]
+    public void Salvar_sem_mudar_nada_nao_gera_evento()
+    {
+        var pessoa = Pessoa();
+        var tarefa = CriarTarefa("Igual", extra: t => t.ResponsavelId = pessoa.Id);
+
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Igual", status = "Aberta", responsavel_id = pessoa.Id.ToString() }).AssertRedirect("/tarefas");
+
+        Assert.Equal(0, Banco.Mensagens.Count(m => m.TarefaId == tarefa.Id));
+    }
+
+    [Fact]
+    public void Lista_de_tarefas_agrupa_por_status()
+    {
+        foreach (var (status, i) in new[] { "Concluída", "Pausada", "Aberta", "Em andamento", "Aberta" }.Select((s, i) => (s, i)))
+        {
+            CriarTarefa($"Tarefa {i + 1}", status);
+        }
+
+        // Em andamento, depois abertas (a mais antiga primeiro), pausadas e concluídas.
+        Get("/tarefas").AssertOk().AssertSeeInOrder("Tarefa 4", "Tarefa 3", "Tarefa 5", "Tarefa 2", "Tarefa 1");
+    }
+
+    [Fact]
+    public void Conversa_da_tarefa_e_assinada_por_quem_esta_logado()
+    {
+        var autor = Pessoa();
+        var tarefa = CriarTarefa("Com chat");
+
+        Assert.Equal("[]", GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertOk().Corpo);
+
+        // O autor vem do login: um autor_id enviado pelo formulário é ignorado.
+        Entrar(autor);
+        PostJson($"/tarefas/{tarefa.Id}/mensagens", new { texto = "Olá", autor_id = _admin.Id }).AssertCreated()
+            .AssertJsonPath("tipo", "mensagem").AssertJsonPath("texto", "Olá").AssertJsonPath("autor", "Fulano").AssertJsonPath("autor_id", autor.Id);
+
+        PostJson($"/tarefas/{tarefa.Id}/mensagens", new { texto = "" }).AssertUnprocessable().AssertJsonValidationErrors("texto");
+
+        // Excluir o autor (exclusão lógica) mantém a mensagem assinada por ele.
+        Entrar(_admin);
+        Delete($"/pessoas/{autor.Id}").AssertRedirect("/pessoas");
+        var conversa = GetJson($"/tarefas/{tarefa.Id}/mensagens");
+        Assert.Single(conversa.Json()!.AsArray());
+        conversa.AssertJsonPath("0.autor", "Fulano").AssertJsonPath("0.texto", "Olá");
+
+        // Excluir a tarefa guarda a conversa e registra a exclusão nela; a tarefa some da lista.
+        Delete($"/tarefas/{tarefa.Id}");
+        Assert.Equal(["Olá", "Tarefa excluída."], Banco.Mensagens.Where(m => m.TarefaId == tarefa.Id).OrderBy(m => m.Id).Select(m => m.Texto));
+        Get("/tarefas").AssertDontSee("Com chat");
+        GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertNotFound();
+    }
+
+    [Fact]
+    public void Cria_edita_e_exclui_pessoa()
+    {
+        Post("/pessoas", new { nome = "Ciclano", email = "ciclano@exemplo.com", papel = "Analista", admin = "0" })
+            .AssertRedirect("/pessoas").AssertSessionHasNoErrors();
+        var pessoa = PorEmail("ciclano@exemplo.com");
+        Assert.Equal(Modelos.Pessoa.Ativa, pessoa.Situacao);
+        Assert.False(pessoa.Admin);
+        // Salvar sem trocar o e-mail não esbarra no e-mail único.
+        Put($"/pessoas/{pessoa.Id}", new { nome = "Ciclano da Silva", email = "ciclano@exemplo.com", papel = "Gestor", admin = "1" })
+            .AssertRedirect("/pessoas").AssertSessionHasNoErrors();
+        pessoa = PorEmail("ciclano@exemplo.com");
+        Assert.Equal("Ciclano da Silva", pessoa.Nome);
+        Assert.True(pessoa.Admin);
+
+        Delete($"/pessoas/{pessoa.Id}").AssertRedirect("/pessoas");
+        AssertExcluidoLogicamente(Banco.Pessoas, pessoa.Id);
+        Assert.Null(Banco.Pessoas.FirstOrDefault(p => p.Id == pessoa.Id));
+    }
+
+    [Fact]
+    public void Email_de_pessoa_nao_pode_repetir()
+    {
+        Pessoa();
+
+        Post("/pessoas", new { nome = "Outro", email = "fulano@exemplo.com", papel = "Analista" }).AssertSessionHasErrors("email");
+
+        Assert.Equal(2, Banco.Pessoas.Count()); // só o admin do teste e o Fulano
+    }
+
+    [Fact]
+    public void Excluir_pessoa_deixa_a_tarefa_sem_responsavel()
+    {
+        var pessoa = Pessoa();
+        var tarefa = CriarTarefa("Órfã", extra: t => t.ResponsavelId = pessoa.Id);
+
+        Delete($"/pessoas/{pessoa.Id}").AssertRedirect("/pessoas");
+
+        // A tarefa guarda quem era, mas a pessoa excluída não aparece mais como responsável.
+        Assert.Null(Banco.Tarefas.Include(t => t.Responsavel).Single(t => t.Id == tarefa.Id).Responsavel);
+        Get("/tarefas").AssertOk().AssertSee("Órfã");
+    }
+
+    [Fact]
+    public void Pessoas_em_ordem_alfabetica_sem_ligar_para_acento_ou_maiuscula()
+    {
+        foreach (var (nome, i) in new[] { "Zeca", "bruno", "Álvaro", "Carla" }.Select((n, i) => (n, i)))
+        {
+            Pessoa(nome, $"p{i}@exemplo.com");
+        }
+
+        Get("/pessoas").AssertOk().AssertSeeInOrder("Álvaro", "bruno", "Carla", "Zeca");
+        // A mesma ordem vale para a lista de responsável nas tarefas.
+        Get("/tarefas").AssertOk().AssertSeeInOrder("Álvaro", "bruno", "Carla", "Zeca");
+    }
+
+    [Fact]
+    public void Solicitacao_de_adicao_fica_pendente_ate_ser_aprovada()
+    {
+        // Mesmo pedindo admin, quem entra por solicitação nunca vira administrador.
+        Post("/pessoas", new { nome = "Nova Pessoa", email = "nova@exemplo.com", papel = "Analista", solicitacao = "1", admin = "1" }).AssertRedirect("/pessoas");
+        var pessoa = PorEmail("nova@exemplo.com");
+        Assert.Equal(Modelos.Pessoa.Pendente, pessoa.Situacao);
+        Assert.False(pessoa.Admin);
+
+        // Pendente aparece na tela de pessoas, mas não pode ser responsável por tarefa.
+        Get("/pessoas").AssertOk().AssertSee("Nova Pessoa").AssertSee("1 solicitação pendente");
+        Get("/tarefas").AssertOk().AssertDontSee("Nova Pessoa");
+        Post("/tarefas", new { titulo = "X", status = "Aberta", responsavel_id = pessoa.Id }).AssertSessionHasErrors("responsavel_id");
+
+        Post($"/pessoas/{pessoa.Id}/aprovar").AssertRedirect("/pessoas");
+        Assert.Equal(Modelos.Pessoa.Ativa, PorEmail("nova@exemplo.com").Situacao);
+        Get("/tarefas").AssertSee("Nova Pessoa");
+
+        // Aprovar de novo quem já é ativa não existe.
+        Post($"/pessoas/{pessoa.Id}/aprovar").AssertNotFound();
+    }
+
+    [Fact]
+    public void Recusar_solicitacao_apaga_o_registro()
+    {
+        Post("/pessoas", new { nome = "Recusada", email = "r@exemplo.com", papel = "Analista", solicitacao = "1" });
+        var pessoa = PorEmail("r@exemplo.com");
+
+        Delete($"/pessoas/{pessoa.Id}").Seguir().AssertSee("Solicitação recusada.");
+        Assert.Null(Banco.Pessoas.IgnoreQueryFilters().FirstOrDefault(p => p.Id == pessoa.Id));
+    }
+
+    [Fact]
+    public void Papeis_sao_cadastrados_em_configuracoes()
+    {
+        Get("/configuracoes").AssertRedirect("/configuracoes/aparencia");
+        Get("/configuracoes/papeis").AssertRedirect("/papeis");
+        Get("/papeis").AssertOk().AssertSeeInOrder("Analista", "Gestor");
+
+        Post("/papeis", new { nome = " Estagiário " }).AssertRedirect("/papeis");
+        var papel = Banco.Papeis.Single(p => p.Nome == "Estagiário");
+        Post("/papeis", new { nome = "Estagiário" }).AssertSessionHasErrors("nome");
+
+        // O papel novo vale para pessoas; um papel que não existe, não.
+        Get("/pessoas").AssertSee("Estagiário");
+        Post("/pessoas", new { nome = "Ana", email = "ana@exemplo.com", papel = "Inventado" }).AssertSessionHasErrors("papel");
+        Post("/pessoas", new { nome = "Ana", email = "ana@exemplo.com", papel = "Estagiário" }).AssertSessionHasNoErrors();
+        var ana = PorEmail("ana@exemplo.com");
+
+        // Renomear acompanha quem usa; excluir em uso é barrado.
+        Put($"/papeis/{papel.Id}", new { nome = "Trainee" }).AssertSessionHasNoErrors();
+        Assert.Equal("Trainee", PorEmail("ana@exemplo.com").Papel);
+
+        Delete($"/papeis/{papel.Id}").Seguir().AssertSee("1 pessoa tem esse papel");
+        Assert.NotNull(Banco.Papeis.FirstOrDefault(p => p.Id == papel.Id));
+
+        var rastreada = Banco.Pessoas.Single(p => p.Id == ana.Id);
+        Banco.Excluir(rastreada);
+        Banco.SaveChanges();
+        Delete($"/papeis/{papel.Id}").AssertRedirect("/papeis");
+        AssertExcluidoLogicamente(Banco.Papeis, papel.Id);
+    }
+
+    [Fact]
+    public void Times_sao_um_crud_e_uma_pessoa_pode_estar_em_varios()
+    {
+        Get("/times").AssertOk().AssertSee("Nenhum time cadastrado");
+
+        Post("/times", new { nome = " Suporte " }).AssertRedirect("/times");
+        Post("/times", new { nome = "Infra" }).AssertRedirect("/times");
+        Post("/times", new { nome = "Suporte" }).AssertSessionHasErrors("nome");
+        var suporte = Banco.Times.Single(t => t.Nome == "Suporte");
+        var infra = Banco.Times.Single(t => t.Nome == "Infra");
+        Get("/times").AssertSeeInOrder("Infra", "Suporte");
+
+        // Vários times, nenhum time, e um time que não existe.
+        Post("/pessoas", new { nome = "Ana", email = "ana@exemplo.com", papel = "Analista", times = new[] { 999 } }).AssertSessionHasErrors("times.0");
+        Post("/pessoas", new { nome = "Ana", email = "ana@exemplo.com", papel = "Analista", times = new[] { suporte.Id, infra.Id } }).AssertSessionHasNoErrors();
+        var ana = PorEmail("ana@exemplo.com");
+        Assert.Equal(["Infra", "Suporte"], ana.Times.Select(t => t.Nome));
+        Get("/pessoas").AssertSee("Infra, Suporte");
+
+        Put($"/pessoas/{ana.Id}", new { nome = "Ana", email = "ana@exemplo.com", papel = "Analista", times = new[] { infra.Id } }).AssertSessionHasNoErrors();
+        Assert.Equal(["Infra"], PorEmail("ana@exemplo.com").Times.Select(t => t.Nome));
+        Put($"/pessoas/{ana.Id}", new { nome = "Ana", email = "ana@exemplo.com", papel = "Analista" }).AssertSessionHasNoErrors();
+        Assert.Empty(PorEmail("ana@exemplo.com").Times);
+
+        // Renomear vale para quem está no time; excluir tira o time das pessoas, sem apagá-las.
+        var rastreada = PorEmail("ana@exemplo.com");
+        rastreada.Times.Add(Banco.Times.Single(t => t.Id == infra.Id));
+        Banco.SaveChanges();
+        Put($"/times/{infra.Id}", new { nome = "Infraestrutura" }).AssertRedirect("/times");
+        Assert.Equal(["Infraestrutura"], PorEmail("ana@exemplo.com").Times.Select(t => t.Nome));
+        Delete($"/times/{infra.Id}").AssertRedirect("/times");
+        AssertExcluidoLogicamente(Banco.Times, infra.Id);
+        Assert.Empty(PorEmail("ana@exemplo.com").Times);
+
+        // Quem não é administrador vê a lista, mas não mexe nela.
+        EntrarComo("Comum", "comum@teste.com", admin: false);
+        Get("/times").AssertOk().AssertSee("Suporte").AssertDontSee("Adicionar time");
+        Post("/times", new { nome = "Outro" }).AssertForbidden();
+        Put($"/times/{suporte.Id}", new { nome = "Outro" }).AssertForbidden();
+        Delete($"/times/{suporte.Id}").AssertForbidden();
+    }
+
+    [Fact]
+    public void Projetos_sao_um_crud_e_uma_pessoa_pode_estar_em_varios()
+    {
+        Get("/projetos").AssertOk().AssertSee("Nenhum projeto cadastrado");
+
+        Post("/projetos", new { nome = " Portal " }).AssertRedirect("/projetos");
+        Post("/projetos", new { nome = "Migração" }).AssertRedirect("/projetos");
+        Post("/projetos", new { nome = "Portal" }).AssertSessionHasErrors("nome");
+        var portal = Banco.Projetos.Single(p => p.Nome == "Portal");
+        var migracao = Banco.Projetos.Single(p => p.Nome == "Migração");
+        Get("/projetos").AssertSeeInOrder("Migração", "Portal");
+
+        Post("/pessoas", new { nome = "Ana", email = "ana@exemplo.com", papel = "Analista", projetos = new[] { 999 } }).AssertSessionHasErrors("projetos.0");
+        Post("/pessoas", new { nome = "Ana", email = "ana@exemplo.com", papel = "Analista", projetos = new[] { portal.Id, migracao.Id } }).AssertSessionHasNoErrors();
+        var ana = PorEmail("ana@exemplo.com");
+        Assert.Equal(["Migração", "Portal"], ana.Projetos.Select(p => p.Nome));
+        Get("/pessoas").AssertSee("Migração, Portal");
+
+        Put($"/pessoas/{ana.Id}", new { nome = "Ana", email = "ana@exemplo.com", papel = "Analista", projetos = new[] { migracao.Id } }).AssertSessionHasNoErrors();
+        Assert.Equal(["Migração"], PorEmail("ana@exemplo.com").Projetos.Select(p => p.Nome));
+        Put($"/pessoas/{ana.Id}", new { nome = "Ana", email = "ana@exemplo.com", papel = "Analista" }).AssertSessionHasNoErrors();
+        Assert.Empty(PorEmail("ana@exemplo.com").Projetos);
+
+        var rastreada = PorEmail("ana@exemplo.com");
+        rastreada.Projetos.Add(Banco.Projetos.Single(p => p.Id == migracao.Id));
+        Banco.SaveChanges();
+        Put($"/projetos/{migracao.Id}", new { nome = "Migração de dados" }).AssertRedirect("/projetos");
+        Assert.Equal(["Migração de dados"], PorEmail("ana@exemplo.com").Projetos.Select(p => p.Nome));
+        Delete($"/projetos/{migracao.Id}").AssertRedirect("/projetos");
+        AssertExcluidoLogicamente(Banco.Projetos, migracao.Id);
+        Assert.Empty(PorEmail("ana@exemplo.com").Projetos);
+
+        EntrarComo("Comum", "comum@teste.com", admin: false);
+        Get("/projetos").AssertOk().AssertSee("Portal").AssertDontSee("Adicionar projeto");
+        Post("/projetos", new { nome = "Outro" }).AssertForbidden();
+        Put($"/projetos/{portal.Id}", new { nome = "Outro" }).AssertForbidden();
+        Delete($"/projetos/{portal.Id}").AssertForbidden();
+    }
+
+    [Fact]
+    public void Tarefa_pode_ter_projeto_e_as_listas_trazem_a_barra_de_filtros()
+    {
+        var portal = new Projeto { Nome = "Portal" };
+        var suporte = new Time { Nome = "Suporte" };
+        var admin = PorEmail("admin@teste.com");
+        admin.Projetos.Add(portal);
+        admin.Times.Add(suporte);
+        Banco.SaveChanges();
+
+        Post("/tarefas", new { titulo = "Com projeto", status = "Aberta", projeto_id = 999 }).AssertSessionHasErrors("projeto_id");
+        Post("/tarefas", new { titulo = "Com projeto", status = "Aberta", projeto_id = portal.Id }).AssertSessionHasNoErrors();
+        var tarefa = Banco.Tarefas.Include(t => t.Projeto).Single();
+        Assert.Equal("Portal", tarefa.Projeto!.Nome);
+
+        // A barra de filtros vem em toda lista; a coluna que começa escolhida e os valores vêm da tabela.
+        Get("/tarefas").AssertOk()
+            .AssertSee("data-coluna-padrao=\"Status\"", false)
+            .AssertSee("data-abas=\"Em andamento|Aberta|Pausada|Concluída\"", false)
+            .AssertSee("data-valores=\"Aberta\"", false);
+        Get("/pessoas").AssertOk()
+            .AssertSee("data-coluna-padrao=\"Times\"", false)
+            .AssertSee("data-valores=\"Suporte\"", false)
+            .AssertSee("data-valores=\"Portal\"", false)
+            .AssertSee("data-valores=\"Gestor|Admin\"", false);
+        foreach (var tela in new[] { "/times", "/projetos", "/papeis", "/configuracoes/passkeys" })
+        {
+            Get(tela).AssertOk().AssertSee("data-filtros", false).AssertSee("data-filtro-busca", false);
+        }
+
+        // Tirar o projeto fica registrado na conversa; excluir o projeto não apaga a tarefa.
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Com projeto", status = "Aberta", projeto_id = "" }).AssertSessionHasNoErrors();
+        GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertJsonFragment("texto", "Projeto: Portal → nenhum");
+        // (No PHP, o update daqui não gravava nada: o model em memória já tinha esse projeto_id.)
+        Banco.Tarefas.Where(t => t.Id == tarefa.Id).ExecuteUpdate(s => s.SetProperty(t => t.ProjetoId, portal.Id));
+        Delete($"/projetos/{portal.Id}").AssertRedirect("/projetos");
+        Assert.Null(Banco.Tarefas.Include(t => t.Projeto).Single(t => t.Id == tarefa.Id).Projeto);
+    }
+
+    [Fact]
+    public void Mensagem_aceita_anexos_e_so_quem_esta_logado_os_abre()
+    {
+        Post("/tarefas", new { titulo = "Com anexo", status = "Aberta" });
+        var tarefa = Banco.Tarefas.Single();
+        var url = $"/tarefas/{tarefa.Id}/mensagens";
+
+        // Nem texto nem arquivo: recusada. Arquivo demais ou grande demais: também.
+        PostJson(url, new { }).AssertUnprocessable().AssertJsonValidationErrors("texto");
+        var muitos = Enumerable.Range(0, Anexo.MaximoPorMensagem + 1).Select(_ => ("anexos[]", "a.txt", new byte[1024]));
+        PostMultipart(url, null, muitos).AssertUnprocessable().AssertJsonValidationErrors("anexos");
+        PostMultipart(url, null, [("anexos[]", "grande.bin", new byte[(Anexo.LimiteEmKb() + 1) * 1024])]).AssertUnprocessable().AssertJsonValidationErrors("anexos.0");
+        Assert.Equal(0, Banco.Anexos.Count());
+
+        // Só anexos, sem texto: uma imagem (com miniatura) e um arquivo qualquer.
+        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+        var resposta = PostMultipart(url, null, [("anexos[]", "print.png", png), ("anexos[]", "pagina.html", Encoding.UTF8.GetBytes("<script>alert(1)</script>"))])
+            .AssertCreated()
+            .AssertJsonPath("texto", "")
+            .AssertJsonPath("anexos.0.nome", "print.png").AssertJsonPath("anexos.0.imagem", true)
+            .AssertJsonPath("anexos.1.nome", "pagina.html").AssertJsonPath("anexos.1.imagem", false);
+
+        var anexos = Banco.Anexos.OrderBy(a => a.Id).ToList();
+        var (imagem, pagina) = (anexos[0], anexos[1]);
+        Assert.True(File.Exists(Path.Combine(Disco, imagem.Caminho)));
+        Assert.True(File.Exists(Path.Combine(Disco, pagina.Caminho)));
+        Assert.DoesNotContain("pagina", pagina.Caminho); // o nome original não vira caminho
+        GetJson(url).AssertJsonPath("1.anexos.0.url", resposta.Json("anexos.0.url")!.ToString());
+
+        // A imagem abre no navegador; o HTML é sempre baixado, nunca exibido como página.
+        Get($"/anexos/{imagem.Id}").AssertOk().AssertHeader("Content-Type", "image/png");
+        var baixado = Get($"/anexos/{pagina.Id}").AssertOk().AssertHeader("X-Content-Type-Options", "nosniff");
+        Assert.StartsWith("attachment", baixado.Cabecalho("Content-Disposition"));
+        Assert.Equal("application/octet-stream", baixado.Cabecalho("Content-Type"));
+
+        // Excluir a tarefa (exclusão lógica) guarda os arquivos e os registros deles.
+        Delete($"/tarefas/{tarefa.Id}");
+        AssertExcluidoLogicamente(Banco.Tarefas, tarefa.Id);
+        Assert.True(File.Exists(Path.Combine(Disco, imagem.Caminho)));
+        Assert.Equal(2, Banco.Anexos.Count());
+
+        Sair();
+        Get($"/anexos/{imagem.Id}").AssertRedirect("/entrar");
+    }
+
+    [Fact]
+    public void Conversa_exportada_em_json_com_eventos_e_nomes_dos_anexos()
+    {
+        var tarefa = CriarTarefa("Impressora");
+        Banco.UsuarioAtualId = _admin.Id;
+        Banco.RegistrarEvento(tarefa.Id, "Status: Aberta → Em andamento");
+        Banco.Mensagens.Add(new Mensagem
+        {
+            TarefaId = tarefa.Id, Texto = "Troquei o cabo.", AutorId = _admin.Id,
+            Anexos = [new Anexo { Nome = "foto.png", Caminho = "anexos/x", Tipo = "image/png", Tamanho = 1 }],
+        });
+        Banco.Mensagens.Add(new Mensagem { TarefaId = tarefa.Id, Texto = "Obrigado!", AutorNome = "Cliente <c@x.com>" });
+        Banco.SaveChanges();
+
+        var exportada = Get($"/tarefas/{tarefa.Id}/mensagens/exportar").AssertOk()
+            .AssertHeader("Content-Disposition", $"attachment; filename=\"tarefa-{tarefa.Numero()}.json\"")
+            .AssertJsonPath("tarefa.numero", tarefa.Numero()).AssertJsonPath("tarefa.titulo", "Impressora").AssertJsonPath("tarefa.status", "Aberta")
+            .AssertJsonPath("mensagens.0.tipo", Mensagem.TipoEvento)
+            .AssertJsonPath("mensagens.0.texto", "Status: Aberta → Em andamento")
+            .AssertJsonPath("mensagens.1.autor", "Admin de Teste")
+            .AssertJsonPath("mensagens.1.anexos", (Func<System.Text.Json.Nodes.JsonNode?, bool>)(n => n!.ToJsonString() == "[\"foto.png\"]"))
+            .AssertJsonPath("mensagens.2.autor", "Cliente <c@x.com>")
+            .AssertJsonPath("mensagens.2.texto", "Obrigado!");
+        Assert.Equal(3, exportada.Json("mensagens")!.AsArray().Count);
+    }
+
+    [Fact]
+    public void Mensagem_em_markdown_ou_html_chega_higienizada()
+    {
+        var tarefa = CriarTarefa("Impressora");
+        var url = $"/tarefas/{tarefa.Id}/mensagens";
+
+        // Texto puro é o padrão: nada vira HTML e não há barra de formatação.
+        PostJson(url, new { texto = "**oi**" }).AssertCreated().AssertJsonPath("html", null);
+        Get("/tarefas").AssertDontSee("data-ferramentas", false);
+
+        Put("/configuracoes/aparencia", new { formato_texto = "rtf" }).AssertSessionHasErrors("formato_texto");
+        Put("/configuracoes/aparencia", new { formato_texto = "markdown" }).AssertSessionHasNoErrors();
+        Get("/tarefas").AssertSee("data-ferramentas=\"markdown\"", false);
+        var html = PostJson(url, new { texto = "**oi** <script>alert(1)</script> [x](javascript:alert(1))\nhttps://a.b" }).AssertCreated().Json("html")!.ToString();
+        Assert.Contains("<strong>oi</strong>", html);
+        Assert.Contains("<br", html); // Enter quebra a linha
+        Assert.DoesNotContain("<script", html);
+        Assert.DoesNotContain("javascript:", html);
+
+        Put("/configuracoes/aparencia", new { formato_texto = "html" }).AssertSessionHasNoErrors();
+        html = PostJson(url, new { texto = "<b>oi</b><img src=x onerror=alert(1)><a href=\"https://a.b\" onclick=\"x()\">l</a>" }).AssertCreated().Json("html")!.ToString();
+        Assert.Contains("<b>oi</b>", html);
+        Assert.DoesNotContain("<img", html);
+        Assert.DoesNotContain("onclick", html);
+        Assert.Contains("rel=\"noopener noreferrer\"", html);
+
+        // Cada mensagem guarda o formato em que foi escrita.
+        GetJson(url).AssertJsonPath("0.html", null).AssertJsonPath("1.html", (Func<System.Text.Json.Nodes.JsonNode?, bool>)(h => h!.ToString().Contains("<strong>oi</strong>")));
+        Get($"{url}/exportar").AssertJsonPath("mensagens.1.formato", "markdown");
+    }
+
+    [Fact]
+    public void Modo_do_chat_e_escolhido_em_aparencia()
+    {
+        Get("/tarefas").AssertSee("data-chat=\"baloes\"", false);
+        Get("/configuracoes/aparencia").AssertOk().AssertSee("Modo do chat").AssertSee("Balões").AssertSee("Lista");
+
+        Put("/configuracoes/aparencia", new { paleta = "verde-preto", modo_chat = "irc" }).AssertSessionHasErrors("modo_chat");
+        Put("/configuracoes/aparencia", new { paleta = "verde-preto", modo_chat = "lista" }).AssertSessionHasNoErrors();
+        Get("/tarefas").AssertSee("data-chat=\"lista\"", false);
+
+        // Salvar só a paleta não desfaz o modo escolhido.
+        Put("/configuracoes/aparencia", new { paleta = "" }).AssertSessionHasNoErrors();
+        Assert.Equal("lista", PorEmail("admin@teste.com").ModoChat);
+    }
+
+    [Fact]
+    public void Aparencias_dos_usuarios_sao_um_crud_que_todos_podem_usar()
+    {
+        var admin = PorEmail("admin@teste.com");
+        Get("/configuracoes/aparencia").AssertOk()
+            .AssertSeeInOrder("Aparências fixas", "Aparências dos usuários", "Nenhuma ainda")
+            .AssertDontSee("Personalizada");
+
+        // Duas cores válidas e diferentes entre si; contraste moderado é escolha da pessoa.
+        Post("/configuracoes/aparencias", new { nome = "", cor_fundo = "#000000", cor_texto = "#ffffff" }).AssertSessionHasErrors("nome");
+        Post("/configuracoes/aparencias", new { nome = "Torta", cor_fundo = "azul", cor_texto = "#ffffff" }).AssertSessionHasErrors("cor_fundo");
+        Post("/configuracoes/aparencias", new { nome = "Sumida", cor_fundo = "#102030", cor_texto = "#112233" }).AssertSessionHasErrors("cor_texto");
+        Post("/configuracoes/aparencias", new { nome = " Terra ", cor_fundo = "#846A59", cor_texto = "#FDA85F" }).AssertRedirect("/configuracoes/aparencia");
+        var terra = Banco.Aparencias.Single();
+        Assert.Equal(("Terra", "#846a59", "#fda85f", (int?)admin.Id), (terra.Nome, terra.CorFundo, terra.CorTexto, terra.PessoaId));
+
+        // Quem cria já passa a usar; a página sai com as duas cores.
+        Assert.Equal(terra.Id, PorEmail("admin@teste.com").AparenciaId);
+        Get("/tarefas").AssertSee("data-paleta=\"usuario\"", false)
+            .AssertSee("--cor-fundo: #846a59; --cor-texto: #fda85f; color-scheme: dark;", false);
+
+        // Escolher uma fixa larga a de usuário, e vice-versa.
+        Put("/configuracoes/aparencia", new { paleta = "verde-preto" }).AssertSessionHasNoErrors();
+        Assert.Equal(("verde-preto", (int?)null), (PorEmail("admin@teste.com").Paleta, PorEmail("admin@teste.com").AparenciaId));
+        Get("/tarefas").AssertSee("data-paleta=\"verde-preto\"", false).AssertDontSee("--cor-fundo", false);
+        Put("/configuracoes/aparencia", new { paleta = "usuario-999" }).AssertSessionHasErrors("paleta");
+        Put("/configuracoes/aparencia", new { paleta = "personalizada" }).AssertSessionHasErrors("paleta");
+
+        // Outra pessoa, sem ser administradora: usa a aparência alheia, mas não a altera; cuida só da dela.
+        var comum = EntrarComo("Comum", "comum@teste.com", admin: false);
+        Get("/configuracoes/aparencia").AssertSee("Terra").AssertSee("Criada por Admin de Teste").AssertDontSee("data-editar=", false);
+        Put("/configuracoes/aparencia", new { paleta = $"usuario-{terra.Id}" }).AssertSessionHasNoErrors();
+        Assert.Equal(((string?)null, (int?)terra.Id), (PorEmail("comum@teste.com").Paleta, PorEmail("comum@teste.com").AparenciaId));
+        Put($"/configuracoes/aparencias/{terra.Id}", new { nome = "Minha", cor_fundo = "#000000", cor_texto = "#ffffff" }).AssertForbidden();
+        Delete($"/configuracoes/aparencias/{terra.Id}").AssertForbidden();
+
+        Post("/configuracoes/aparencias", new { nome = "Papel", cor_fundo = "#fff8e7", cor_texto = "#3b2f2f" }).AssertSessionHasNoErrors();
+        var papel = Banco.Aparencias.Single(a => a.Nome == "Papel");
+        Get("/tarefas").AssertSee("color-scheme: light;", false); // fundo claro troca o esquema
+        Get("/configuracoes/aparencia").AssertSee("data-editar=", false);
+        Put($"/configuracoes/aparencias/{papel.Id}", new { nome = "Papel velho", cor_fundo = "#fff8e7", cor_texto = "#3b2f2f" }).AssertSessionHasNoErrors();
+        Assert.Equal("Papel velho", Banco.Aparencias.Single(a => a.Id == papel.Id).Nome);
+
+        // Administrador altera a de qualquer um; excluir devolve quem a usava para a automática.
+        Entrar(admin);
+        Put($"/configuracoes/aparencias/{papel.Id}", new { nome = "Papel", cor_fundo = "#fff8e7", cor_texto = "#000000" }).AssertSessionHasNoErrors();
+        Delete($"/configuracoes/aparencias/{papel.Id}").AssertRedirect("/configuracoes/aparencia");
+        var depois = Banco.Pessoas.Include(p => p.Aparencia).Single(p => p.Id == comum.Id);
+        Assert.Null(depois.Paleta);
+        Assert.Null(depois.Aparencia);
+        Assert.Equal(["Terra"], Banco.Aparencias.Select(a => a.Nome));
+    }
+
+    [Fact]
+    public void Triagem_e_um_crud_e_a_tarefa_mostra_so_a_cor()
+    {
+        // Todo banco começa com as três triagens padrão.
+        Assert.Equal(
+            [("Emergência", "#d32f2f"), ("Não urgente", "#388e3c"), ("Urgência", "#f9a825")],
+            Banco.Triagens.ToList().EmOrdemAlfabetica(t => t.Titulo).Select(t => (t.Titulo, t.Cor)));
+        Get("/triagens").AssertOk().AssertSeeInOrder("Emergência", "Não urgente", "Urgência");
+
+        Post("/triagens", new { titulo = " Urgente ", cor = "#D32F2F" }).AssertRedirect("/triagens");
+        Post("/triagens", new { titulo = "Urgente", cor = "#000000" }).AssertSessionHasErrors("titulo");
+        Post("/triagens", new { titulo = "Sem cor" }).AssertSessionHasErrors("cor");
+        Post("/triagens", new { titulo = "Cor torta", cor = "vermelho" }).AssertSessionHasErrors("cor");
+        var urgente = Banco.Triagens.Single(t => t.Titulo == "Urgente");
+        Assert.Equal(("Urgente", "#d32f2f"), (urgente.Titulo, urgente.Cor));
+
+        Put($"/triagens/{urgente.Id}", new { titulo = "Crítica", cor = "#b71c1c" }).AssertRedirect("/triagens");
+        Get("/triagens").AssertSee("Crítica").AssertSee("#b71c1c");
+
+        // Na tarefa: escolhe-se no modal, e a lista mostra só a cor (o título vai como dica).
+        Post("/tarefas", new { titulo = "Triada", status = "Aberta", triagem_id = 999 }).AssertSessionHasErrors("triagem_id");
+        Post("/tarefas", new { titulo = "Triada", status = "Aberta", triagem_id = urgente.Id }).AssertSessionHasNoErrors();
+        var tarefa = Banco.Tarefas.Single();
+        Get("/tarefas").AssertOk()
+            .AssertSee("class=\"triagem-cor\" style=\"background: #b71c1c\" title=\"Crítica\"", false)
+            .AssertSee($"<option value=\"{urgente.Id}\">Crítica</option>", false);
+
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Triada", status = "Aberta", triagem_id = "" }).AssertSessionHasNoErrors();
+        GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertJsonFragment("texto", "Triagem: Crítica → nenhuma");
+
+        // Excluir a triagem não apaga a tarefa (que fica sem triagem).
+        Banco.Tarefas.Where(t => t.Id == tarefa.Id).ExecuteUpdate(s => s.SetProperty(t => t.TriagemId, urgente.Id));
+        Delete($"/triagens/{urgente.Id}").AssertRedirect("/triagens");
+        Assert.Null(Banco.Tarefas.Include(t => t.Triagem).Single(t => t.Id == tarefa.Id).Triagem);
+
+        // Quem não é administrador vê a lista, mas não mexe nela.
+        EntrarComo("Comum", "comum@teste.com", admin: false);
+        Get("/triagens").AssertOk().AssertDontSee("Adicionar triagem");
+        Post("/triagens", new { titulo = "Outra", cor = "#000000" }).AssertForbidden();
+    }
+
+    [Fact]
+    public void Sprints_sao_um_crud_e_a_tarefa_pertence_a_uma()
+    {
+        Get("/sprints").AssertOk().AssertSee("Nenhuma sprint cadastrada");
+        var ontem = Data(Relogio.Hoje.AddDays(-1));
+        var amanha = Data(Relogio.Hoje.AddDays(1));
+
+        // Datas em dia/mês/ano; o fim não pode vir antes do início.
+        Post("/sprints", new { nome = "Sprint 1", inicio = amanha, fim = ontem }).AssertSessionHasErrors("fim");
+        Post("/sprints", new { nome = "Sprint 1", inicio = "31/02/2026", fim = amanha }).AssertSessionHasErrors("inicio");
+        Post("/sprints", new { nome = " Sprint 1 ", objetivo = "Entregar o portal", inicio = ontem, fim = amanha }).AssertRedirect("/sprints");
+        Post("/sprints", new { nome = "Sprint 1", inicio = ontem, fim = amanha }).AssertSessionHasErrors("nome");
+        var sprint = Banco.Sprints.Single();
+        Assert.Equal(("Sprint 1", "Entregar o portal", "Em andamento"), (sprint.Nome, sprint.Objetivo, sprint.Situacao()));
+
+        // A situação sai das datas.
+        sprint.Inicio = Relogio.Hoje.AddDays(2);
+        sprint.Fim = Relogio.Hoje.AddDays(9);
+        Banco.SaveChanges();
+        Assert.Equal("Planejada", sprint.Situacao());
+        Put($"/sprints/{sprint.Id}", new { nome = "Sprint 1", objetivo = "", inicio = "01/01/2020", fim = "15/01/2020" }).AssertRedirect("/sprints");
+        sprint = Banco.Sprints.Single();
+        Assert.Equal(("Encerrada", "01/01 a 15/01/2020", (string?)null), (sprint.Situacao(), sprint.Periodo(), sprint.Objetivo));
+
+        // Na tarefa: escolhe-se no modal, aparece na lista, e a sprint conta as concluídas.
+        Post("/tarefas", new { titulo = "Na sprint", status = "Aberta", sprint_id = 999 }).AssertSessionHasErrors("sprint_id");
+        Post("/tarefas", new { titulo = "Na sprint", status = "Concluída", sprint_id = sprint.Id }).AssertSessionHasNoErrors();
+        Post("/tarefas", new { titulo = "Também", status = "Aberta", sprint_id = sprint.Id }).AssertSessionHasNoErrors();
+        var tarefa = Banco.Tarefas.Single(t => t.Titulo == "Na sprint");
+        Get("/tarefas").AssertOk().AssertSee("Sprint 1 (01/01 a 15/01/2020)");
+        Get("/sprints").AssertSee("1 de 2 concluídas").AssertSee("Encerrada");
+
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Na sprint", status = "Concluída", sprint_id = "" }).AssertSessionHasNoErrors();
+        GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertJsonFragment("texto", "Sprint: Sprint 1 → nenhuma");
+
+        // Excluir a sprint não apaga as tarefas dela.
+        Delete($"/sprints/{sprint.Id}").AssertRedirect("/sprints");
+        Assert.Equal([null, null], Banco.Tarefas.Include(t => t.Sprint).OrderBy(t => t.Id).Select(t => t.Sprint).ToList());
+
+        EntrarComo("Comum", "comum@teste.com", admin: false);
+        Get("/sprints").AssertOk().AssertDontSee("Adicionar sprint");
+        Post("/sprints", new { nome = "Outra", inicio = ontem, fim = amanha }).AssertForbidden();
+    }
+
+    [Fact]
+    public void Tarefa_com_prazo_vencido_aparece_como_atrasada()
+    {
+        var hoje = Relogio.Hoje.ToString("yyyy-MM-dd");
+        var ontem = Relogio.Hoje.AddDays(-1).ToString("yyyy-MM-dd");
+
+        Post("/tarefas", new { titulo = "Vence hoje", status = "Aberta", prazo = hoje }).AssertSessionHasNoErrors();
+        Post("/tarefas", new { titulo = "Sem prazo", status = "Aberta", prazo = "" }).AssertSessionHasNoErrors();
+        Post("/tarefas", new { titulo = "Prazo torto", status = "Aberta", prazo = "amanhã" }).AssertSessionHasErrors("prazo");
+        // A tela manda dia/mês/ano (nunca mês/dia): 05/12 é 5 de dezembro, e 31/02 não existe.
+        Post("/tarefas", new { titulo = "Formato brasileiro", status = "Aberta", prazo = "05/12/2026" }).AssertSessionHasNoErrors();
+        Assert.Equal(new DateOnly(2026, 12, 5), Banco.Tarefas.Single(t => t.Titulo == "Formato brasileiro").Prazo);
+        Post("/tarefas", new { titulo = "Dia que não existe", status = "Aberta", prazo = "31/02/2026" }).AssertSessionHasErrors("prazo");
+        // (O JSON do PHP escapava a barra: 05\/12\/2026; o daqui não precisa.)
+        Get("/tarefas").AssertSee("placeholder=\"dd/mm/aaaa\"", false).AssertSee("&quot;prazo&quot;:&quot;05/12/2026&quot;", false);
+        var brasileira = Banco.Tarefas.Single(t => t.Titulo == "Formato brasileiro");
+        Banco.Excluir(brasileira);
+        Banco.SaveChanges();
+
+        var tarefa = Banco.Tarefas.Single(t => t.Titulo == "Vence hoje");
+        Assert.False(tarefa.Atrasada()); // o dia do prazo ainda conta como em dia
+        Assert.Null(Banco.Tarefas.Single(t => t.Titulo == "Sem prazo").Prazo);
+        Get("/tarefas").AssertOk().AssertSee(Data(Relogio.Hoje)).AssertDontSee("status atrasada", false);
+
+        // Mudar o prazo para ontem deixa atrasada e fica registrado na conversa.
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Vence hoje", status = "Aberta", prazo = ontem }).AssertSessionHasNoErrors();
+        Assert.True(Banco.Tarefas.Single(t => t.Id == tarefa.Id).Atrasada());
+        Get("/tarefas").AssertSee("status atrasada", false);
+        Assert.Equal($"Prazo: {Data(Relogio.Hoje)} → {Data(Relogio.Hoje.AddDays(-1))}",
+            Banco.Mensagens.Where(m => m.TarefaId == tarefa.Id).OrderByDescending(m => m.Id).First().Texto);
+
+        // A data passa sozinha: o atrasada é calculado na hora, não guardado.
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Vence hoje", status = "Aberta", prazo = hoje });
+        Assert.False(Banco.Tarefas.Single(t => t.Id == tarefa.Id).Atrasada());
+        Assert.True(new Tarefa { Status = "Aberta", Prazo = Relogio.Hoje.AddDays(-1) }.Atrasada());
+
+        // Concluída nunca é atrasada, e tirar o prazo também tira a etiqueta.
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Vence hoje", status = "Concluída", prazo = ontem });
+        Assert.False(Banco.Tarefas.Single(t => t.Id == tarefa.Id).Atrasada());
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Vence hoje", status = "Aberta", prazo = "" });
+        Assert.Null(Banco.Tarefas.Single(t => t.Id == tarefa.Id).Prazo);
+        Get("/tarefas").AssertDontSee("status atrasada", false);
+    }
+
+    [Fact]
+    public void Diretrizes_so_se_criam_e_excluem_e_aparecem_na_conversa_da_tarefa()
+    {
+        Get("/diretrizes").AssertOk().AssertSee("Nenhuma diretriz cadastrada");
+        var projeto = new Projeto { Nome = "Portal" };
+        Banco.Projetos.Add(projeto);
+        Banco.SaveChanges();
+
+        Post("/diretrizes", new { titulo = " " }).AssertSessionHasErrors("titulo");
+        Post("/diretrizes", new { titulo = "X", projetos = new[] { 999 } }).AssertSessionHasErrors("projetos.0");
+        Post("/diretrizes", new { titulo = "API v2", projetos = new[] { projeto.Id } }).AssertRedirect("/diretrizes");
+        Post("/diretrizes", new { titulo = " Usar skeleton loading ", descricao = "**Sempre**<script>alert(1)</script>" }).AssertRedirect("/diretrizes");
+
+        var global = Banco.Diretrizes.Single(d => d.Titulo == "Usar skeleton loading");
+        var doPortal = Banco.Diretrizes.Include(d => d.Projetos).Single(d => d.Titulo == "API v2");
+        Assert.Equal([projeto.Id], doPortal.Projetos.Select(p => p.Id));
+        // A mais nova primeiro; a última linha tem projeto e o modal continua listando os projetos.
+        Get("/diretrizes").AssertSeeInOrder("Usar skeleton loading", "Todos os projetos", "API v2", "Portal")
+            .AssertSee($"name=\"projetos[]\" value=\"{projeto.Id}\"", false)
+            .AssertSee("<strong>Sempre</strong>", false).AssertDontSee("<script>alert", false);
+
+        // Sem edição.
+        Put($"/diretrizes/{global.Id}", new { titulo = "Outra" }).AssertStatus(405);
+
+        // Na tarefa vêm todas, com os projetos de cada uma, para o chat.js filtrar.
+        Get("/tarefas").AssertOk()
+            .AssertSee($"data-projetos=\"\" data-criada=\"{Relogio.Hoje:yyyy-MM-dd}\"", false)
+            .AssertSee($"data-projetos=\"{projeto.Id}\"", false);
+
+        // Projeto excluído: a diretriz continua presa a ele, não vira "para todos".
+        var rastreado = Banco.Projetos.Single(p => p.Id == projeto.Id);
+        Banco.Excluir(rastreado);
+        Banco.SaveChanges();
+        Banco.ChangeTracker.Clear();
+        Assert.Equal([projeto.Id], Banco.Diretrizes.IgnoreQueryFilters().Include(d => d.Projetos).Single(d => d.Id == doPortal.Id).Projetos.Select(p => p.Id));
+        Get("/diretrizes").AssertSee("Projeto excluído");
+
+        Delete($"/diretrizes/{global.Id}").AssertRedirect("/diretrizes");
+        AssertExcluidoLogicamente(Banco.Diretrizes, global.Id);
+        Get("/tarefas").AssertDontSee("Usar skeleton loading");
+
+        // O Analista não tem as permissões: não vê a aba, mas lê as diretrizes na tarefa.
+        EntrarComo("Comum", "comum@teste.com", "Analista", admin: false);
+        Get("/diretrizes").AssertForbidden();
+        Post("/diretrizes", new { titulo = "Outra" }).AssertForbidden();
+        Get("/tarefas").AssertOk().AssertSee("API v2").AssertDontSee("href=\"/diretrizes\"", false);
+    }
+}
