@@ -712,4 +712,54 @@ public class CrudTest : TesteBase
         Post("/diretrizes", new { titulo = "Outra" }).AssertForbidden();
         Get("/tarefas").AssertOk().AssertSee("API v2").AssertDontSee("href=\"/diretrizes\"", false);
     }
+
+    [Fact]
+    public void Wiki_cria_edita_e_exclui_paginas_e_todo_papel_novo_le_e_escreve()
+    {
+        Get("/wiki").AssertOk().AssertSee("Nenhuma página cadastrada");
+
+        Post("/wiki", new { titulo = " " }).AssertSessionHasErrors("titulo");
+        Post("/wiki", new { titulo = " Deploy ", conteudo = "**Passo 1**<script>alert(1)</script>" }).AssertRedirect("/wiki");
+        Post("/wiki", new { titulo = "Deploy" }).AssertSessionHasErrors("titulo");
+        Post("/wiki", new { titulo = "Acessos" }).AssertRedirect("/wiki");
+
+        var deploy = Banco.PaginasWiki.Single(p => p.Titulo == "Deploy");
+        Get("/wiki").AssertSeeInOrder("Acessos", "Deploy")
+            .AssertSee("<strong>Passo 1</strong>", false).AssertDontSee("<script>alert", false);
+
+        Put($"/wiki/{deploy.Id}", new { titulo = "Deploy do Portal", conteudo = "Outro texto" }).AssertRedirect("/wiki");
+        Banco.ChangeTracker.Clear();
+        Assert.Equal("Outro texto", Banco.PaginasWiki.Single(p => p.Id == deploy.Id).Conteudo);
+
+        Delete($"/wiki/{deploy.Id}").AssertRedirect("/wiki");
+        AssertExcluidoLogicamente(Banco.PaginasWiki, deploy.Id);
+        // Título de página excluída fica livre.
+        Post("/wiki", new { titulo = "Deploy do Portal" }).AssertRedirect("/wiki");
+
+        // O Analista lê, cria e edita, mas não exclui.
+        EntrarComo("Comum", "comum@teste.com", "Analista", admin: false);
+        Get("/wiki").AssertOk().AssertSee("href=\"/wiki\"", false).AssertDontSee("aria-label=\"Excluir\"", false);
+        Post("/wiki", new { titulo = "Dicas" }).AssertRedirect("/wiki");
+        Delete($"/wiki/{Banco.PaginasWiki.Single(p => p.Titulo == "Dicas").Id}").AssertForbidden();
+    }
+
+    [Fact]
+    public void Banco_existente_sem_a_wiki_ganha_a_tabela_e_as_permissoes()
+    {
+        Banco.Database.ExecuteSqlRaw("drop table paginas_wiki");
+        foreach (var papel in Banco.Papeis.ToList())
+        {
+            papel.Permissoes = papel.Permissoes!.Where(p => !p.StartsWith("wiki.")).ToList();
+        }
+        Banco.SaveChanges();
+
+        Banco.CriarSeNaoExistir();
+        Banco.CriarSeNaoExistir(); // a segunda vez não faz nada
+
+        Banco.ChangeTracker.Clear();
+        Assert.Equal(["wiki.ver", "wiki.criar", "wiki.editar"], Banco.Papeis.Single(p => p.Nome == "Analista").ListaDePermissoes().Where(p => p.StartsWith("wiki.")));
+        Assert.Contains("wiki.excluir", Banco.Papeis.Single(p => p.Nome == "Gestor").ListaDePermissoes());
+        Banco.PaginasWiki.Add(new PaginaWiki { Titulo = "Funciona" });
+        Banco.SaveChanges();
+    }
 }

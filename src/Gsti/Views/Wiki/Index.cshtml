@@ -1,0 +1,101 @@
+@model List<PaginaWiki>
+@{ var acoes = PodeAlgum("wiki.editar", "wiki.excluir"); }
+
+<div class="barra">
+  <h2>Wiki</h2>
+  @if (Pode("wiki.criar"))
+  {
+    <button class="botao" type="button" data-novo>+ Adicionar página</button>
+  }
+</div>
+
+@Filtros()
+
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th data-sem-filtro>Página</th>
+        <th>Atualizada em</th>
+        @if (acoes) {<th>Ações</th>}
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var pagina in Model)
+      {
+        <tr>
+          <td class="fraco">@Texto.Numero(pagina.Id)</td>
+          <td class="titulo">
+            @if (pagina.Html() is { } html)
+            {
+              <details><summary>@pagina.Titulo</summary><div class="texto formatado">@Html.Raw(html)</div></details>
+            }
+            else
+            {
+              @pagina.Titulo
+            }
+          </td>
+          <td data-ordem="@pagina.UpdatedAt?.ToString("yyyy-MM-dd HH:mm")">@pagina.UpdatedAt?.ToString("dd/MM/yyyy")</td>
+          @if (acoes)
+          {
+            <td>
+              @if (Pode("wiki.editar"))
+              {
+                <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = pagina.Id, titulo = pagina.Titulo, conteudo = pagina.Conteudo })">@Icone("lapis")</button>
+              }
+              @if (Pode("wiki.excluir"))
+              {
+                <form class="em-linha" method="post" action="/wiki/@pagina.Id"
+                      data-confirmar="Excluir a página «@pagina.Titulo»?" data-confirmar-acao="Excluir">
+                  @Csrf()
+                  @Metodo("DELETE")
+                  <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+                </form>
+              }
+            </td>
+          }
+        </tr>
+      }
+      @if (Model.Count == 0)
+      {
+        <tr><td class="vazio" colspan="@(acoes ? 4 : 3)">Nenhuma página cadastrada</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<p class="rodape">
+  @Model.Count @(Model.Count == 1 ? "página" : "páginas")
+</p>
+
+@if (PodeAlgum("wiki.criar", "wiki.editar"))
+{
+  @* Modal único: serve para adicionar e editar *@
+  <dialog id="modal"
+          data-url="/wiki"
+          data-titulo-novo="Adicionar página"
+          data-titulo-editar="Editar página"
+          data-padrao="@ParaJson(new { titulo = "", conteudo = "" })"
+          @Reabrir()>
+    <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+    <form method="post">
+      @Csrf()
+      <input type="hidden" name="_method" value="POST">
+      <input type="hidden" name="_id">
+      <h2></h2>
+
+      @ListaDeErros()
+
+      <div class="campos">
+        <label># <input name="numero" disabled></label>
+        <label>Título <input name="titulo" required maxlength="120" autocomplete="off" placeholder="Ex.: Como publicar o Portal"></label>
+        <label>Conteúdo (aceita Markdown) <textarea name="conteudo" rows="16" maxlength="50000"></textarea></label>
+      </div>
+      <div class="modal-acoes">
+        <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
+        <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit">@Icone("salvar")</button>
+      </div>
+    </form>
+  </dialog>
+}

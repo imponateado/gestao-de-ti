@@ -32,6 +32,7 @@ public class Papel : Registro, IExclusaoLogica
         new("triagens", "Triagem", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
         // Sem edição: errou, exclui e cria de novo. Ler no modal da tarefa não pede permissão.
         new("diretrizes", "Diretrizes", [("ver", "Ver"), ("criar", "Criar"), ("excluir", "Excluir")]),
+        new("wiki", "Wiki", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
         // Criar, editar e excluir papéis é só para administradores: quem mexe aqui decide as próprias permissões.
         new("papeis", "Papéis", [("ver", "Ver")]),
         new("aparencias", "Aparências dos usuários", [("moderar", "Editar e excluir as de outras pessoas")]),
@@ -43,7 +44,10 @@ public class Papel : Registro, IExclusaoLogica
         "tarefas.ver", "tarefas.criar", "tarefas.editar", "tarefas.excluir", "tarefas.comentar",
         "emails.usar",
         "pessoas.ver", "pessoas.solicitar",
-        "sprints.ver", "times.ver", "projetos.ver", "triagens.ver", "papeis.ver",
+        "sprints.ver", "times.ver", "projetos.ver", "triagens.ver",
+        // Wiki é de todos: ler, escrever e corrigir. Excluir fica com quem cuida dos cadastros.
+        "wiki.ver", "wiki.criar", "wiki.editar",
+        "papeis.ver",
     ];
 
     private static readonly string[] Todas = PermissoesExistentes.SelectMany(g => g.Acoes.Select(a => $"{g.Recurso}.{a.Acao}")).ToArray();

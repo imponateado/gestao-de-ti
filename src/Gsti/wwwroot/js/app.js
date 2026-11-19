@@ -173,7 +173,7 @@ const telaEstreita = window.matchMedia('(max-width: 720px)');
 
 // Com as tabelas em cartões, tocar em qualquer parte do cartão abre o registro (o mesmo que "Interagir"/"Editar").
 document.addEventListener('click', (evento) => {
-  if (!telaEstreita.matches || evento.target.closest('button, a, input, select, form, .avatar.ampliavel')) return;
+  if (!telaEstreita.matches || evento.target.closest('button, a, input, select, form, summary, .avatar.ampliavel')) return;
   evento.target.closest('main tbody tr')?.querySelector('[data-editar]')?.click();
 });
 

@@ -68,6 +68,17 @@ public class Diretriz : Registro, IExclusaoLogica
     public string? Html() => Mensagem.ParaHtml(Descricao ?? "", "markdown");
 }
 
+/// <summary>Página da aba Wiki: o que a equipe precisa saber, em Markdown. Título único entre as não excluídas.</summary>
+public class PaginaWiki : Registro, IExclusaoLogica
+{
+    public string Titulo { get; set; } = "";
+    public string? Conteudo { get; set; }
+    public DateTime? DeletedAt { get; set; }
+    public int? ExcluidoPorId { get; set; }
+
+    public string? Html() => Mensagem.ParaHtml(Conteudo ?? "", "markdown");
+}
+
 /// <summary>
 /// Aparência criada por uma pessoa: um nome e duas cores (fundo e texto). Qualquer pessoa pode usar;
 /// só quem criou ou quem tem aparencias.moderar altera.

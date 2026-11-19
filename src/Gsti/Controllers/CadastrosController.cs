@@ -297,6 +297,62 @@ public class DiretrizController : ControladorBase
     }
 }
 
+/// <summary>Aba Wiki: páginas em Markdown, em ordem alfabética.</summary>
+public class WikiController : ControladorBase
+{
+    [HttpGet("/wiki"), Pode("wiki.ver")]
+    public IActionResult Index() => View(Banco.PaginasWiki.ToList().EmOrdemAlfabetica(p => p.Titulo));
+
+    [HttpPost("/wiki"), Pode("wiki.criar")]
+    public async Task<IActionResult> Salvar()
+    {
+        var pagina = new PaginaWiki();
+        await Validar(pagina);
+        Banco.PaginasWiki.Add(pagina);
+        Banco.SaveChanges();
+        return Voltar("/wiki", "Página adicionada.");
+    }
+
+    [HttpPut("/wiki/{id:int}"), Pode("wiki.editar")]
+    public async Task<IActionResult> Atualizar(int id)
+    {
+        if (Banco.PaginasWiki.FirstOrDefault(p => p.Id == id) is not { } pagina)
+        {
+            return NotFound();
+        }
+
+        await Validar(pagina);
+        Banco.SaveChanges();
+        return Voltar("/wiki", "Página atualizada.");
+    }
+
+    [HttpDelete("/wiki/{id:int}"), Pode("wiki.excluir")]
+    public IActionResult Excluir(int id)
+    {
+        if (Banco.PaginasWiki.FirstOrDefault(p => p.Id == id) is not { } pagina)
+        {
+            return NotFound();
+        }
+
+        Banco.Excluir(pagina);
+        Banco.SaveChanges();
+        return Voltar("/wiki", "Página excluída.");
+    }
+
+    private async Task Validar(PaginaWiki pagina)
+    {
+        var entrada = await LerEntrada();
+        entrada.Mesclar("titulo", entrada.Texto("titulo")?.Trim());
+        new Validador(entrada)
+            .Campo("titulo", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(120), Validador.Unico(t => Banco.PaginasWiki.Any(p => p.Titulo == t && p.Id != pagina.Id)))
+            .Campo("conteudo", Validador.ComoTexto, Validador.Max(50000))
+            .Validar();
+
+        pagina.Titulo = entrada.Texto("titulo")!;
+        pagina.Conteudo = entrada.Texto("conteudo");
+    }
+}
+
 /// <summary>
 /// Aba Papéis. Ver pede papeis.ver; adicionar, editar e excluir são só para administradores, porque é aqui
 /// que se marca o que cada papel pode fazer.

@@ -30,6 +30,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     public DbSet<Triagem> Triagens => Set<Triagem>();
     public DbSet<Sprint> Sprints => Set<Sprint>();
     public DbSet<Diretriz> Diretrizes => Set<Diretriz>();
+    public DbSet<PaginaWiki> PaginasWiki => Set<PaginaWiki>();
     public DbSet<Aparencia> Aparencias => Set<Aparencia>();
     public DbSet<Conexao> Conexoes => Set<Conexao>();
     public DbSet<EmailRecebido> EmailsRecebidos => Set<EmailRecebido>();
@@ -146,6 +147,13 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
                 j => j.HasKey("diretriz_id", "projeto_id"));
         });
 
+        modelo.Entity<PaginaWiki>(e =>
+        {
+            e.ToTable("paginas_wiki");
+            e.HasQueryFilter(p => p.DeletedAt == null);
+            e.HasIndex(p => p.Titulo).IsUnique().HasFilter("deleted_at is null");
+        });
+
         modelo.Entity<Aparencia>(e =>
         {
             e.ToTable("aparencias");
@@ -255,20 +263,48 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     /// </summary>
     public void CriarSeNaoExistir()
     {
-        // shortcut: sem migrations do EF, o esquema só nasce inteiro; ao mudar o modelo, adotar `dotnet ef migrations`.
+        // shortcut: sem migrations do EF, o esquema nasce inteiro e cada tabela nova num banco antigo vai à mão
+        // em AtualizarBancoExistente(); passando de duas ou três, adotar `dotnet ef migrations`.
         if (!Database.EnsureCreated())
         {
+            AtualizarBancoExistente();
             return;
         }
 
         // Migration 000006 (Analista, Gestor), 000021 (Papel::PADRAO), 000022 (ver_todas) e 000025 (diretrizes).
         Papeis.Add(new Papel { Nome = "Analista", Permissoes = [.. Papel.Padrao] });
-        Papeis.Add(new Papel { Nome = "Gestor", Permissoes = [.. Papel.Padrao, "tarefas.ver_todas", "diretrizes.ver", "diretrizes.criar", "diretrizes.excluir"] });
+        Papeis.Add(new Papel { Nome = "Gestor", Permissoes = [.. Papel.Padrao, "tarefas.ver_todas", "diretrizes.ver", "diretrizes.criar", "diretrizes.excluir", "wiki.excluir"] });
         // Migration 000018: as triagens padrão.
         Triagens.AddRange(
             new Triagem { Titulo = "Emergência", Cor = "#d32f2f" },
             new Triagem { Titulo = "Urgência", Cor = "#f9a825" },
             new Triagem { Titulo = "Não urgente", Cor = "#388e3c" });
+        SaveChanges();
+    }
+
+    /// <summary>O que entrou no modelo depois do banco existente ter sido criado (pelo Laravel ou por EnsureCreated).</summary>
+    private void AtualizarBancoExistente()
+    {
+        if (Database.SqlQuery<int>($"select count(*) as Value from sqlite_master where type = 'table' and name = 'paginas_wiki'").Single() > 0)
+        {
+            return;
+        }
+
+        Database.ExecuteSqlRaw("""
+            create table paginas_wiki ("id" integer primary key autoincrement not null, "titulo" text not null, "conteudo" text,
+                "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer);
+            create unique index "IX_paginas_wiki_titulo" on paginas_wiki ("titulo") where deleted_at is null;
+            """);
+        // Os papéis que já existiam ganham o que um papel novo ganha da Wiki; quem já exclui diretrizes, também exclui páginas.
+        foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
+        {
+            var novas = new List<string> { "wiki.ver", "wiki.criar", "wiki.editar" };
+            if (papel.Permissoes?.Contains("diretrizes.excluir") == true)
+            {
+                novas.Add("wiki.excluir");
+            }
+            papel.Permissoes = [.. (papel.Permissoes ?? []).Union(novas)];
+        }
         SaveChanges();
     }
 }
