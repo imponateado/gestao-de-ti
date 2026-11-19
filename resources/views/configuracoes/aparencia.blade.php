@@ -131,6 +131,21 @@
       @endforeach
     </div>
 
+    <div class="barra secao">
+      <h2>Formato do texto</h2>
+    </div>
+    <p class="rodape aparencia-nota">Como o que você escreve no chat é lido. Em Markdown e HTML, selecionar um trecho mostra os botões de formatação. As mensagens já enviadas continuam como foram escritas.</p>
+
+    <div class="paletas">
+      @foreach ($formatos as $chave => $nome)
+        <label class="paleta">
+          <input type="radio" name="formato_texto" value="{{ $chave }}" @checked($formato === $chave)>
+          <strong>{{ $nome }}</strong>
+          <span class="paleta-fraco">{{ ['texto' => 'Como foi digitado, sem marcação', 'markdown' => '**negrito**, _itálico_, - lista', 'html' => '<strong>negrito</strong>, <em>itálico</em>'][$chave] }}</span>
+        </label>
+      @endforeach
+    </div>
+
     <p class="rodape">As escolhas valem só para você, em qualquer navegador onde entrar.</p>
 
     <div class="barra-acoes">

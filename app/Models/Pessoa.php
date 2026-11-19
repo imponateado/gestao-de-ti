@@ -20,7 +20,7 @@ use Laravel\Passkeys\Passkeys;
  * Pessoa é o usuário do sistema: entra com passkey (não existe senha), pode ser responsável
  * por tarefas e escrever nas conversas. Administradores têm `admin` ligado.
  */
-#[Fillable(['nome', 'email', 'papel', 'situacao', 'admin', 'paleta', 'modo_chat', 'estilo', 'aparencia_id', 'origem'])]
+#[Fillable(['nome', 'email', 'papel', 'situacao', 'admin', 'paleta', 'modo_chat', 'formato_texto', 'estilo', 'aparencia_id', 'origem'])]
 #[Hidden(['remember_token', 'convite_hash'])]
 class Pessoa extends Authenticatable implements PasskeyUser
 {
@@ -139,6 +139,11 @@ class Pessoa extends Authenticatable implements PasskeyUser
     public function modoDeChat(): string
     {
         return isset(self::MODOS_DE_CHAT[$this->modo_chat ?? '']) ? $this->modo_chat : array_key_first(self::MODOS_DE_CHAT);
+    }
+
+    public function formatoDeTexto(): string
+    {
+        return isset(Mensagem::FORMATOS[$this->formato_texto ?? '']) ? $this->formato_texto : Mensagem::TEXTO;
     }
 
     /** O estilo padrão do sistema; um valor inválido no .env cai no primeiro da lista. */

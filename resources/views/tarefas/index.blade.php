@@ -186,8 +186,25 @@
       <section class="chat" hidden>
         {{-- Resumo da tarefa, para não perder o contexto enquanto conversa --}}
         <h3 data-resumo></h3>
+                </li>
+              @endforeach
+            </ul>
+          </details>
+        @endif
         <ol class="mensagens" aria-live="polite"></ol>
         <form class="chat-envio">
+          {{-- Aparece ao selecionar um trecho; o chat.js põe a marcação do formato escolhido em Configurações → Aparência --}}
+          @if (($formato = auth()->user()->formatoDeTexto()) !== \App\Models\Mensagem::TEXTO)
+            <div class="ferramentas" role="toolbar" aria-label="Formatação ({{ \App\Models\Mensagem::FORMATOS[$formato] }})" data-ferramentas="{{ $formato }}" hidden>
+              <button class="botao so-icone" type="button" data-ferramenta="negrito" title="Negrito" aria-label="Negrito"><b>B</b></button>
+              <button class="botao so-icone" type="button" data-ferramenta="italico" title="Itálico" aria-label="Itálico"><i>I</i></button>
+              <button class="botao so-icone" type="button" data-ferramenta="riscado" title="Riscado" aria-label="Riscado"><s>S</s></button>
+              <button class="botao so-icone" type="button" data-ferramenta="codigo" title="Código" aria-label="Código">&lt;/&gt;</button>
+              <button class="botao so-icone" type="button" data-ferramenta="link" title="Link" aria-label="Link"><x-icone nome="link" /></button>
+              <button class="botao so-icone" type="button" data-ferramenta="lista" title="Lista" aria-label="Lista">•</button>
+              <button class="botao so-icone" type="button" data-ferramenta="citacao" title="Citação" aria-label="Citação">❝</button>
+            </div>
+          @endif
           <textarea name="texto" rows="2" maxlength="2000"
                     placeholder="Escreva uma mensagem. Enter envia, Shift+Enter quebra a linha."></textarea>
           {{-- Arquivos escolhidos e ainda não enviados, com miniatura quando são imagens --}}

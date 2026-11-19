@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Aparencia;
+use App\Models\Mensagem;
 use App\Models\Pessoa;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,7 +12,7 @@ use Illuminate\View\View;
 
 /**
  * Configurações → Aparência: cada pessoa escolhe a própria aparência (uma das fixas, a
- * automática ou uma das criadas pelos usuários), o estilo visual e o modo do chat.
+ * automática ou uma das criadas pelos usuários), o estilo visual, o modo do chat e o formato do texto.
  */
 class AparenciaController extends Controller
 {
@@ -31,6 +32,8 @@ class AparenciaController extends Controller
             'estilo' => $pessoa->estiloEscolhido(),
             'modosDeChat' => Pessoa::MODOS_DE_CHAT,
             'modoDeChat' => $pessoa->modoDeChat(),
+            'formatos' => Mensagem::FORMATOS,
+            'formato' => $pessoa->formatoDeTexto(),
         ]);
     }
 
@@ -43,6 +46,7 @@ class AparenciaController extends Controller
             ])],
             'modo_chat' => ['nullable', 'string', Rule::in(array_keys(Pessoa::MODOS_DE_CHAT))],
             'estilo' => ['nullable', 'string', Rule::in(array_keys(Pessoa::ESTILOS))],
+            'formato_texto' => ['nullable', 'string', Rule::in(array_keys(Mensagem::FORMATOS))],
         ]);
 
         $escolha = $dados['paleta'] ?? null;
@@ -55,6 +59,7 @@ class AparenciaController extends Controller
             // Formulário antigo ou incompleto não apaga a escolha do modo de chat.
             'modo_chat' => $dados['modo_chat'] ?? $pessoa->modo_chat,
             'estilo' => $dados['estilo'] ?? $pessoa->estilo,
+            'formato_texto' => $dados['formato_texto'] ?? $pessoa->formato_texto,
         ]);
         $pessoa->unsetRelation('aparencia');
 

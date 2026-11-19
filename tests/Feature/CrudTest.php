@@ -445,6 +445,36 @@ class CrudTest extends TestCase
             ->assertJsonPath('mensagens.2.texto', 'Obrigado!');
     }
 
+    public function test_mensagem_em_markdown_ou_html_chega_higienizada(): void
+    {
+        $tarefa = Tarefa::create(['titulo' => 'Impressora', 'status' => 'Aberta', 'abertura' => today()]);
+        $url = "/tarefas/{$tarefa->id}/mensagens";
+
+        // Texto puro é o padrão: nada vira HTML e não há barra de formatação.
+        $this->postJson($url, ['texto' => '**oi**'])->assertCreated()->assertJsonPath('html', null);
+        $this->get('/tarefas')->assertDontSee('data-ferramentas', false);
+
+        $this->put('/configuracoes/aparencia', ['formato_texto' => 'rtf'])->assertSessionHasErrors('formato_texto');
+        $this->put('/configuracoes/aparencia', ['formato_texto' => 'markdown'])->assertSessionHasNoErrors();
+        $this->get('/tarefas')->assertSee('data-ferramentas="markdown"', false);
+        $html = $this->postJson($url, ['texto' => "**oi** <script>alert(1)</script> [x](javascript:alert(1))\nhttps://a.b"])->assertCreated()->json('html');
+        $this->assertStringContainsString('<strong>oi</strong>', $html);
+        $this->assertStringContainsString('<br />', $html); // Enter quebra a linha
+        $this->assertStringNotContainsString('<script', $html);
+        $this->assertStringNotContainsString('javascript:', $html);
+
+        $this->put('/configuracoes/aparencia', ['formato_texto' => 'html'])->assertSessionHasNoErrors();
+        $html = $this->postJson($url, ['texto' => '<b>oi</b><img src=x onerror=alert(1)><a href="https://a.b" onclick="x()">l</a>'])->assertCreated()->json('html');
+        $this->assertStringContainsString('<b>oi</b>', $html);
+        $this->assertStringNotContainsString('<img', $html);
+        $this->assertStringNotContainsString('onclick', $html);
+        $this->assertStringContainsString('rel="noopener noreferrer"', $html);
+
+        // Cada mensagem guarda o formato em que foi escrita.
+        $this->getJson($url)->assertJsonPath('0.html', null)->assertJsonPath('1.html', fn ($h) => str_contains($h, '<strong>oi</strong>'));
+        $this->get("{$url}/exportar")->assertJsonPath('mensagens.1.formato', 'markdown');
+    }
+
     public function test_modo_do_chat_e_escolhido_em_aparencia(): void
     {
         $this->get('/tarefas')->assertSee('data-chat="baloes"', false);
@@ -633,4 +663,5 @@ class CrudTest extends TestCase
         $this->assertNull($tarefa->refresh()->prazo);
         $this->get('/tarefas')->assertDontSee('status atrasada', false);
     }
+
 }

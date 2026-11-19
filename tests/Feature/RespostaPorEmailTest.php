@@ -103,6 +103,22 @@ class RespostaPorEmailTest extends TestCase
         $this->assertSame(EmailRecebido::impressaoDoId((new LeitorDeEml)->ler($mime)['message_id']), Mensagem::where('tipo', Mensagem::MENSAGEM)->value('impressao'));
     }
 
+    public function test_mensagem_em_markdown_sai_formatada_e_tambem_em_texto(): void
+    {
+        $this->tarefaDeEmail('microsoft');
+        auth()->user()->update(['formato_texto' => 'markdown']);
+        Http::fake([self::GRAPH.'/sendMail' => Http::response(null, 202)]);
+
+        $this->postJson("/tarefas/{$this->tarefa->id}/mensagens", ['texto' => 'Troquei o **cabo**'])->assertCreated();
+
+        Http::assertSent(function (Request $request) {
+            $mime = quoted_printable_decode(base64_decode($request->body()));
+
+            return str_contains($mime, 'text/html') && str_contains($mime, 'Troquei o <strong>cabo</strong>')
+                && str_contains($mime, 'text/plain') && str_contains($mime, 'Troquei o **cabo**');
+        });
+    }
+
     public function test_falha_no_envio_fica_registrada_e_a_mensagem_continua_na_conversa(): void
     {
         $this->tarefaDeEmail();

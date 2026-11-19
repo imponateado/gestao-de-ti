@@ -34,6 +34,7 @@ class MensagemController extends Controller
                 'quando' => $dados['quando'],
                 'autor' => $dados['autor'],
                 'texto' => $dados['texto'],
+                'formato' => $mensagem->formato,
                 'anexos' => array_column($dados['anexos'], 'nome'),
             ];
         });
@@ -61,6 +62,7 @@ class MensagemController extends Controller
             $mensagem = $tarefa->mensagens()->create([
                 'tipo' => Mensagem::MENSAGEM,
                 'texto' => $dados['texto'] ?? '',
+                'formato' => $request->user()->formatoDeTexto(),
                 'autor_id' => $request->user()->id,
             ]);
 
@@ -124,6 +126,8 @@ class MensagemController extends Controller
             'id' => $mensagem->id,
             'tipo' => $mensagem->tipo,
             'texto' => $mensagem->texto,
+            // Markdown e HTML já chegam higienizados; null = texto puro, que a tela mostra como texto.
+            'html' => $mensagem->html(),
             'autor_id' => $mensagem->autor_id,
             // Quem escreveu: a pessoa cadastrada ou, em e-mail importado, o nome do remetente.
             'autor' => $mensagem->autor?->nome ?? $mensagem->autor_nome,

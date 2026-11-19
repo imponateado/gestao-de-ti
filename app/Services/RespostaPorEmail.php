@@ -61,7 +61,11 @@ class RespostaPorEmail
             ->to(...$para)
             ->subject(preg_match('/^\s*re\s*:/iu', $assunto) ? $assunto : "Re: {$assunto}")
             // O remetente é sempre a caixa conectada: quem escreveu assina embaixo.
-            ->text(trim($mensagem->texto."\n\n-- \n".$mensagem->autor?->nome));
+            ->text(trim(($mensagem->formato === 'html' ? html_entity_decode(strip_tags($mensagem->texto)) : $mensagem->texto)."\n\n-- \n".$mensagem->autor?->nome));
+        // Markdown e HTML seguem formatados também, ao lado da versão em texto.
+        if (($html = $mensagem->html()) !== null) {
+            $email->html($html.'<p>-- <br>'.e((string) $mensagem->autor?->nome).'</p>');
+        }
 
         $cabecalhos = $email->getHeaders();
         $cabecalhos->addIdHeader('Message-ID', $messageId);

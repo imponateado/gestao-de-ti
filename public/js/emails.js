@@ -37,7 +37,7 @@
       meta.append([mensagem.autor, mensagem.quando].filter(Boolean).join(' · '));
       const corpo = document.createElement('span');
       corpo.className = 'texto';
-      corpo.textContent = mensagem.texto;
+      corpo.append(comLinks(mensagem.texto));
       li.append(meta, corpo);
       // Os anexos entram junto, presos a esta mensagem (repetidos na tarefa entram uma vez só).
       if (mensagem.anexos?.length) {

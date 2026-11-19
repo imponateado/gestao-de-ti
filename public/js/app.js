@@ -218,3 +218,23 @@ document.addEventListener('change', (evento) => {
   const campo = calendario.closest('.campo-data').querySelector('[data-data]');
   campo.value = calendario.value ? calendario.value.split('-').reverse().join('/') : '';
 });
+
+// Endereços http(s) num texto livre (chat, prévia de e-mail) viram links; o resto passa por `resto`
+// (ex.: as menções #0012 do chat) ou fica texto puro. Só textContent: o texto vem de fora.
+function comLinks(texto, resto = (pedaco) => pedaco) {
+  const pedacos = document.createDocumentFragment();
+  let ultimo = 0;
+  // A pontuação no fim ("veja https://x.com.") fica fora do link.
+  for (const achado of texto.matchAll(/\bhttps?:\/\/[^\s<>"]*[^\s<>".,;:!?'")\]]/g)) {
+    pedacos.append(resto(texto.slice(ultimo, achado.index)));
+    const link = document.createElement('a');
+    link.href = achado[0];
+    link.textContent = achado[0];
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    pedacos.append(link);
+    ultimo = achado.index + achado[0].length;
+  }
+  pedacos.append(resto(texto.slice(ultimo)));
+  return pedacos;
+}

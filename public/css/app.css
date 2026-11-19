@@ -811,6 +811,26 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
 
 /* Anexos da conversa: miniaturas das imagens e links dos outros arquivos. */
 .mensagem .texto { display: block; }
+:where(.mensagem .texto) a { color: inherit; } /* abaixo do "a" do devboard, que usa a cor de destaque */
+
+/* Mensagem em Markdown/HTML: as quebras de linha vêm do HTML, e os blocos ficam no tamanho do chat */
+.mensagem .texto.formatado { white-space: normal; }
+.texto.formatado :is(p, ul, ol, pre, blockquote, table, h1, h2, h3, h4, h5, h6, hr) { margin: 0 0 .5em; }
+.texto.formatado > :last-child { margin-bottom: 0; }
+.texto.formatado :is(h1, h2, h3, h4, h5, h6) { font-size: 1em; }
+.texto.formatado :is(ul, ol) { padding-left: 1.5em; }
+.texto.formatado ul { list-style: disc; }
+.texto.formatado blockquote { padding-left: 8px; border-left: 2px solid currentColor; }
+.texto.formatado code { font-family: ui-monospace, "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace; background: color-mix(in srgb, currentColor 12%, transparent); padding: 0 3px; }
+.texto.formatado pre { white-space: pre; overflow-x: auto; }
+.texto.formatado pre code { display: block; padding: 6px; }
+.texto.formatado table { border-collapse: collapse; }
+.texto.formatado :is(th, td) { border: 1px solid currentColor; padding: 2px 6px; text-align: left; }
+
+/* Barra de formatação: flutua sobre o fim da conversa enquanto há um trecho selecionado no campo */
+.chat-envio { position: relative; }
+.ferramentas { position: absolute; bottom: 100%; left: 12px; z-index: 1; display: flex; gap: 2px; padding: 4px; background: var(--fundo-alt); border: 1px solid var(--borda); }
+.ferramentas[hidden] { display: none; }
 .mensagens > li { flex-shrink: 0; } /* a lista rola; as mensagens não se espremem */
 .anexos { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; white-space: normal; }
 .anexo-imagem { display: block; border: 1px solid currentColor; color: inherit; line-height: 0; }
