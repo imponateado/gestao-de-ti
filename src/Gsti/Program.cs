@@ -90,6 +90,13 @@ builder.Services.AddRateLimiter(o =>
     }
 });
 
+// O launchSettings.json (porta 8000) só vale no dotnet run; publicado, escuta no APP_URL se não vier --urls/ASPNETCORE_URLS.
+// shortcut: atrás de um proxy com APP_URL https público isso não serve, então passe --urls nesse caso.
+if (string.IsNullOrEmpty(config["urls"]) && !string.IsNullOrEmpty(config["APP_URL"]))
+{
+    builder.WebHost.UseUrls(config["APP_URL"]!);
+}
+
 // Anexos: até 5 arquivos de 10 MB por mensagem, e o e-mail aprovado com prints colados.
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 64 * 1024 * 1024);
 builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = 64 * 1024 * 1024);
