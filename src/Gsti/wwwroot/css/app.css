@@ -6,6 +6,7 @@
   --borda: #111111;
   --borda-fraca: #cccccc;
 }
+
 @media (prefers-color-scheme: dark) {
   :root {
     --fundo: #111111;
@@ -17,7 +18,10 @@
   }
 }
 
-* { box-sizing: border-box; border-radius: 0; }
+* {
+  box-sizing: border-box;
+  border-radius: 0;
+}
 
 body {
   margin: 0;
@@ -34,6 +38,7 @@ header {
   border-bottom: 1px solid var(--borda);
   text-align: center;
 }
+
 h1 {
   margin: 0;
   font-size: 18px;
@@ -49,13 +54,18 @@ nav {
   border-bottom: 1px solid var(--borda);
   background: var(--fundo-alt);
 }
-nav a:first-of-type { border-left: 1px solid var(--borda); }
+
+nav a:first-of-type {
+  border-left: 1px solid var(--borda);
+}
+
 nav a {
   color: var(--texto-fraco);
   text-decoration: none;
   border-right: 1px solid var(--borda);
   padding: 8px 20px;
 }
+
 nav a[aria-current="page"] {
   background: var(--texto);
   color: var(--fundo);
@@ -64,36 +74,101 @@ nav a[aria-current="page"] {
 
 /* Marca, frase da tela de entrada, títulos dos grupos do menu e ícones: só o estilo DevBoard
    (public/css/devboard.css) os mostra. */
-.marca, .marca-frase, .nav-grupo, .icone { display: none; }
+.marca,
+.marca-frase,
+.nav-grupo,
+.icone {
+  display: none;
+}
+
 /* Transições: só para quem não pediu ao sistema menos movimento. O DevBoard tem as suas e passa por cima. */
 @media (prefers-reduced-motion: no-preference) {
-  .botao, nav a, .modal-abas button, .filtro-abas button, .filtro-ativo, .modal-x, tbody tr, th[data-ordenavel], .mensagem {
+
+  .botao,
+  nav a,
+  .modal-abas button,
+  .filtro-abas button,
+  .filtro-ativo,
+  .modal-x,
+  tbody tr,
+  th[data-ordenavel],
+  .mensagem {
     transition: background-color .15s ease, color .15s ease, border-color .15s ease, transform .1s ease;
   }
-  .botao:active { transform: scale(.95); }
-  .botao.so-icone:hover .icone { transform: scale(1.15); }
-  .so-icone .icone { transition: transform .15s ease; }
-  dialog[open] { animation: surge .2s ease-out; }
-  dialog::backdrop { animation: aparece .2s ease-out; }
+
+  .botao:active {
+    transform: scale(.95);
+  }
+
+  .botao.so-icone:hover .icone {
+    transform: scale(1.15);
+  }
+
+  .so-icone .icone {
+    transition: transform .15s ease;
+  }
+
+  dialog[open] {
+    animation: surge .2s ease-out;
+  }
+
+  dialog::backdrop {
+    animation: aparece .2s ease-out;
+  }
+
   /* A conversa é redesenhada inteira a cada envio: só a última mensagem (a nova) entra deslizando. */
-  .mensagens > .mensagem:last-child { animation: chega .25s ease-out; }
-  .filtros-ativos:not([hidden]), .erros { animation: aparece .2s ease-out; }
-  .modal-dados, .chat { animation: aparece .2s ease-out; }
+  .mensagens>.mensagem:last-child {
+    animation: chega .25s ease-out;
+  }
+
+  .filtros-ativos:not([hidden]),
+  .erros {
+    animation: aparece .2s ease-out;
+  }
+
+  .modal-dados,
+  .chat {
+    animation: aparece .2s ease-out;
+  }
 
   /* Abas: de uma página para outra (e entre as abas do filtro), o destaque da aba ativa desliza até a nova.
      Navegadores sem View Transitions (Firefox, por enquanto) só trocam de página, como antes. */
-  @view-transition { navigation: auto; }
-  nav:not(.sub) a[aria-current="page"] { view-transition-name: aba-ativa; }
-  nav.sub a[aria-current="page"] { view-transition-name: subaba-ativa; }
-  .filtro-abas button[aria-pressed="true"] { view-transition-name: filtro-ativo; }
+  @view-transition {
+    navigation: auto;
+  }
+
+  nav:not(.sub) a[aria-current="page"] {
+    view-transition-name: aba-ativa;
+  }
+
+  nav.sub a[aria-current="page"] {
+    view-transition-name: subaba-ativa;
+  }
+
+  .filtro-abas button[aria-pressed="true"] {
+    view-transition-name: filtro-ativo;
+  }
+
   ::view-transition-group(aba-ativa),
   ::view-transition-group(subaba-ativa),
-  ::view-transition-group(filtro-ativo) { animation-duration: .35s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
+  ::view-transition-group(filtro-ativo) {
+    animation-duration: .35s;
+    animation-timing-function: cubic-bezier(.2, .8, .2, 1);
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: .2s;
+  }
 
   /* Clássico: ao passar o mouse numa aba, um traço cresce do meio para as pontas. */
-  [data-estilo="classico"] nav a, [data-estilo="classico"] .filtro-abas button { position: relative; }
-  [data-estilo="classico"] nav a::after, [data-estilo="classico"] .filtro-abas button::after {
+  [data-estilo="classico"] nav a,
+  [data-estilo="classico"] .filtro-abas button {
+    position: relative;
+  }
+
+  [data-estilo="classico"] nav a::after,
+  [data-estilo="classico"] .filtro-abas button::after {
     content: "";
     position: absolute;
     left: 20%;
@@ -104,18 +179,57 @@ nav a[aria-current="page"] {
     transform: scaleX(0);
     transition: transform .2s ease;
   }
-  [data-estilo="classico"] nav a:hover::after, [data-estilo="classico"] .filtro-abas button:hover::after { transform: scaleX(1); }
+
+  [data-estilo="classico"] nav a:hover::after,
+  [data-estilo="classico"] .filtro-abas button:hover::after {
+    transform: scaleX(1);
+  }
 }
-@keyframes surge { from { opacity: 0; transform: translateY(8px) scale(.98); } }
-@keyframes aparece { from { opacity: 0; } }
-@keyframes chega { from { opacity: 0; transform: translateY(6px); } }
+
+@keyframes surge {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(.98);
+  }
+}
+
+@keyframes aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes chega {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
 
 /* Botões só com ícone (Editar, Excluir, Enviar...): o nome fica no title e no aria-label */
-.botao.so-icone { display: inline-flex; align-items: center; justify-content: center; padding-inline: 8px; }
-.so-icone .icone { display: block; width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.botao.so-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 8px;
+}
+
+.so-icone .icone {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 /* Tela da aba */
-main { padding: 16px; }
+main {
+  padding: 16px;
+}
 
 .barra {
   display: flex;
@@ -124,12 +238,14 @@ main { padding: 16px; }
   gap: 12px;
   margin-bottom: 12px;
 }
+
 .barra h2 {
   margin: 0;
   font-size: 14px;
   font-weight: 700;
   text-transform: uppercase;
 }
+
 .botao {
   font: inherit;
   color: var(--texto);
@@ -138,17 +254,36 @@ main { padding: 16px; }
   padding: 6px 12px;
   cursor: pointer;
 }
-.botao:hover,
-.botao.cheio { background: var(--texto); color: var(--fundo); }
-.botao.cheio:hover { background: var(--fundo); color: var(--texto); }
 
-.rolagem { overflow-x: auto; border: 1px solid var(--borda); }
-table { width: 100%; border-collapse: collapse; white-space: nowrap; }
-th, td {
+.botao:hover,
+.botao.cheio {
+  background: var(--texto);
+  color: var(--fundo);
+}
+
+.botao.cheio:hover {
+  background: var(--fundo);
+  color: var(--texto);
+}
+
+.rolagem {
+  overflow-x: auto;
+  border: 1px solid var(--borda);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+th,
+td {
   text-align: left;
   padding: 8px 12px;
   border-bottom: 1px solid var(--borda-fraca);
 }
+
 th {
   background: var(--fundo-alt);
   border-bottom: 1px solid var(--borda);
@@ -156,11 +291,29 @@ th {
   text-transform: uppercase;
   color: var(--texto-fraco);
 }
-tbody tr:last-child td { border-bottom: 0; }
-tbody tr:hover { background: var(--fundo-alt); }
-td.titulo { white-space: normal; min-width: 240px; }
-td.fraco { color: var(--texto-fraco); }
-td.vazio { text-align: center; color: var(--texto-fraco); padding: 24px 12px; }
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+tbody tr:hover {
+  background: var(--fundo-alt);
+}
+
+td.titulo {
+  white-space: normal;
+  min-width: 240px;
+}
+
+td.fraco {
+  color: var(--texto-fraco);
+}
+
+td.vazio {
+  text-align: center;
+  color: var(--texto-fraco);
+  padding: 24px 12px;
+}
 
 .status {
   display: inline-block;
@@ -169,13 +322,34 @@ td.vazio { text-align: center; color: var(--texto-fraco); padding: 24px 12px; }
   font-size: 12px;
   text-transform: uppercase;
 }
-.status.andamento { background: var(--texto); color: var(--fundo); }
-.status.pausada { border-style: dashed; }
-/* Atrasada: a única etiqueta de alerta, com borda dupla e texto em negrito */
-.status.atrasada { border-style: double; border-width: 3px; font-weight: 700; padding: 0 7px; }
-.status.concluida { border-color: var(--borda-fraca); color: var(--texto-fraco); }
 
-.rodape { margin-top: 8px; color: var(--texto-fraco); font-size: 12px; }
+.status.andamento {
+  background: var(--texto);
+  color: var(--fundo);
+}
+
+.status.pausada {
+  border-style: dashed;
+}
+
+/* Atrasada: a única etiqueta de alerta, com borda dupla e texto em negrito */
+.status.atrasada {
+  border-style: double;
+  border-width: 3px;
+  font-weight: 700;
+  padding: 0 7px;
+}
+
+.status.concluida {
+  border-color: var(--borda-fraca);
+  color: var(--texto-fraco);
+}
+
+.rodape {
+  margin-top: 8px;
+  color: var(--texto-fraco);
+  font-size: 12px;
+}
 
 /* Modal */
 dialog {
@@ -186,7 +360,11 @@ dialog {
   color: var(--texto);
   font: inherit;
 }
-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
 dialog h2 {
   margin: 0;
   padding: 10px 16px;
@@ -196,7 +374,13 @@ dialog h2 {
   background: var(--texto);
   color: var(--fundo);
 }
-.campos { display: grid; gap: 12px; padding: 16px; }
+
+.campos {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
 .campos label {
   display: grid;
   gap: 4px;
@@ -204,6 +388,7 @@ dialog h2 {
   text-transform: uppercase;
   color: var(--texto-fraco);
 }
+
 .campos input,
 .campos select,
 .chat-envio select,
@@ -218,12 +403,22 @@ dialog h2 {
   width: 100%;
   color-scheme: light dark;
 }
+
 .campos input:focus,
 .campos select:focus,
 .chat-envio select:focus,
 .campos textarea:focus,
-.chat-envio textarea:focus { outline: 2px solid var(--texto); outline-offset: 1px; }
-.campos input:disabled { background: var(--fundo-alt); color: var(--texto-fraco); border-color: var(--borda-fraca); }
+.chat-envio textarea:focus {
+  outline: 2px solid var(--texto);
+  outline-offset: 1px;
+}
+
+.campos input:disabled {
+  background: var(--fundo-alt);
+  color: var(--texto-fraco);
+  border-color: var(--borda-fraca);
+}
+
 .modal-acoes {
   display: flex;
   justify-content: flex-end;
@@ -253,13 +448,41 @@ dialog h2 {
   transform: translateX(-50%);
   animation: aviso-entra 0.2s ease-out, aviso-sai 0.3s ease-in var(--tempo-do-aviso) forwards;
 }
-.aviso:hover { animation-play-state: paused; }
-@keyframes aviso-entra { from { opacity: 0; transform: translate(-50%, -16px); } }
-@keyframes aviso-sai { to { opacity: 0; visibility: hidden; transform: translate(-50%, -16px); } }
-@media (prefers-reduced-motion: reduce) {
-  @keyframes aviso-entra { from { opacity: 0; } }
-  @keyframes aviso-sai { to { opacity: 0; visibility: hidden; } }
+
+.aviso:hover {
+  animation-play-state: paused;
 }
+
+@keyframes aviso-entra {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -16px);
+  }
+}
+
+@keyframes aviso-sai {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, -16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes aviso-entra {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes aviso-sai {
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+}
+
 .erros {
   margin: 0;
   padding: 10px 16px 10px 32px;
@@ -267,21 +490,54 @@ dialog h2 {
   background: var(--fundo-alt);
   font-weight: 700;
 }
-.erros[hidden] { display: none; }
-form.em-linha { display: inline; }
+
+.erros[hidden] {
+  display: none;
+}
+
+form.em-linha {
+  display: inline;
+}
 
 /* Modal "Interagir": Informações à esquerda e Conversa à direita; no celular, abas (uma de cada vez) */
-dialog.com-chat { width: 85vw; height: 85vh; max-width: none; max-height: none; }
-dialog.com-chat[open] { display: flex; flex-direction: column; }
+dialog.com-chat {
+  width: 85vw;
+  height: 85vh;
+  max-width: none;
+  max-height: none;
+}
+
+dialog.com-chat[open] {
+  display: flex;
+  flex-direction: column;
+}
+
 dialog.com-chat .modal-corpo {
   flex: 1;
   min-height: 0;
   display: flex;
 }
-.modal-dados { display: flex; flex-direction: column; min-width: 0; }
-.modal-dados .modal-acoes { margin-top: auto; }
-dialog .modal-acoes { justify-content: center; }
-dialog.com-chat .modal-dados { flex: 0 0 min(380px, 40%); min-height: 0; overflow-y: auto; border-right: 1px solid var(--borda); }
+
+.modal-dados {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.modal-dados .modal-acoes {
+  margin-top: auto;
+}
+
+dialog .modal-acoes {
+  justify-content: center;
+}
+
+dialog.com-chat .modal-dados {
+  flex: 0 0 min(380px, 40%);
+  min-height: 0;
+  overflow-y: auto;
+  border-right: 1px solid var(--borda);
+}
 
 .modal-abas {
   display: flex;
@@ -289,7 +545,11 @@ dialog.com-chat .modal-dados { flex: 0 0 min(380px, 40%); min-height: 0; overflo
   border-bottom: 1px solid var(--borda);
   background: var(--fundo-alt);
 }
-.modal-abas[hidden] { display: none; }
+
+.modal-abas[hidden] {
+  display: none;
+}
+
 .modal-abas button {
   font: inherit;
   color: var(--texto-fraco);
@@ -299,15 +559,24 @@ dialog.com-chat .modal-dados { flex: 0 0 min(380px, 40%); min-height: 0; overflo
   padding: 8px 20px;
   cursor: pointer;
 }
-.modal-abas button:first-child { border-left: 1px solid var(--borda); }
+
+.modal-abas button:first-child {
+  border-left: 1px solid var(--borda);
+}
+
 .modal-abas button[aria-selected="true"] {
   background: var(--texto);
   color: var(--fundo);
   font-weight: 700;
 }
+
 /* Lado a lado não precisa das abas nem do resumo (os campos já estão à vista). */
 @media (min-width: 721px) {
-  .modal-abas, .chat [data-resumo] { display: none; }
+
+  .modal-abas,
+  .chat [data-resumo] {
+    display: none;
+  }
 }
 
 .chat {
@@ -317,15 +586,51 @@ dialog.com-chat .modal-dados { flex: 0 0 min(380px, 40%); min-height: 0; overflo
   min-width: 0;
   min-height: 0;
 }
-.chat[hidden] { display: none; }
+
+.chat[hidden] {
+  display: none;
+}
+
 /* Diretrizes no topo da conversa: recolhidas; abertas, rolam sem engolir as mensagens. */
-.diretrizes { flex: none; border-bottom: 1px solid var(--borda); background: var(--fundo-alt); }
-.diretrizes[hidden], .diretrizes li[hidden], .diretrizes .status[hidden] { display: none; }
-.diretrizes summary { cursor: pointer; padding: 8px 12px; }
-.diretrizes ul { list-style: none; margin: 0; padding: 0 12px 8px; max-height: 35vh; overflow-y: auto; }
-.diretrizes li { padding: 6px 0; border-top: 1px solid var(--borda-fraca); }
-.diretrizes li summary { padding: 0; }
-.diretrizes li .texto { margin-top: 6px; color: var(--texto-fraco); }
+.diretrizes {
+  flex: none;
+  border-bottom: 1px solid var(--borda);
+  background: var(--fundo-alt);
+}
+
+.diretrizes[hidden],
+.diretrizes li[hidden],
+.diretrizes .status[hidden] {
+  display: none;
+}
+
+.diretrizes summary {
+  cursor: pointer;
+  padding: 8px 12px;
+}
+
+.diretrizes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 12px 8px;
+  max-height: 35vh;
+  overflow-y: auto;
+}
+
+.diretrizes li {
+  padding: 6px 0;
+  border-top: 1px solid var(--borda-fraca);
+}
+
+.diretrizes li summary {
+  padding: 0;
+}
+
+.diretrizes li .texto {
+  margin-top: 6px;
+  color: var(--texto-fraco);
+}
+
 .chat h3 {
   margin: 0;
   font-weight: 400;
@@ -337,6 +642,7 @@ dialog.com-chat .modal-dados { flex: 0 0 min(380px, 40%); min-height: 0; overflo
   background: var(--fundo-alt);
   border-bottom: 1px solid var(--borda);
 }
+
 .mensagens {
   list-style: none;
   margin: 0;
@@ -348,6 +654,7 @@ dialog.com-chat .modal-dados { flex: 0 0 min(380px, 40%); min-height: 0; overflo
   min-height: 0;
   overflow-y: auto;
 }
+
 .mensagem {
   align-self: flex-start;
   max-width: 85%;
@@ -356,11 +663,13 @@ dialog.com-chat .modal-dados { flex: 0 0 min(380px, 40%); min-height: 0; overflo
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
 .mensagem.minha {
   align-self: flex-end;
   background: var(--texto);
   color: var(--fundo);
 }
+
 .mensagem .meta {
   display: block;
   margin-bottom: 2px;
@@ -368,6 +677,7 @@ dialog.com-chat .modal-dados { flex: 0 0 min(380px, 40%); min-height: 0; overflo
   text-transform: uppercase;
   opacity: 0.7;
 }
+
 .evento {
   align-self: center;
   text-align: center;
@@ -375,6 +685,7 @@ dialog.com-chat .modal-dados { flex: 0 0 min(380px, 40%); min-height: 0; overflo
   color: var(--texto-fraco);
   overflow-wrap: anywhere;
 }
+
 .chat-envio {
   display: grid;
   gap: 8px;
@@ -382,10 +693,17 @@ dialog.com-chat .modal-dados { flex: 0 0 min(380px, 40%); min-height: 0; overflo
   border-top: 1px solid var(--borda);
   background: var(--fundo-alt);
 }
+
 /* Quem não pode escrever na conversa só a lê (chat.js esconde o envio). */
-.chat-envio[hidden] { display: none; }
+.chat-envio[hidden] {
+  display: none;
+}
+
 /* O Salvar das Informações some quando a tarefa é só para leitura (mais específico que o .botao do DevBoard). */
-.modal-acoes .botao[hidden] { display: none; }
+.modal-acoes .botao[hidden] {
+  display: none;
+}
+
 .chat-envio label {
   display: grid;
   gap: 4px;
@@ -393,17 +711,89 @@ dialog.com-chat .modal-dados { flex: 0 0 min(380px, 40%); min-height: 0; overflo
   text-transform: uppercase;
   color: var(--texto-fraco);
 }
-.chat-envio textarea { resize: vertical; min-height: 56px; }
-.chat-envio textarea:disabled { background: var(--fundo-alt); border-color: var(--borda-fraca); }
-.chat-erro { margin: 0; font-weight: 700; }
-.chat-erro[hidden] { display: none; }
-.chat-acoes { display: flex; justify-content: flex-end; }
-.botao:disabled { opacity: 0.5; cursor: default; }
+
+.chat-envio textarea {
+  resize: vertical;
+  min-height: 56px;
+}
+
+.chat-envio textarea:disabled {
+  background: var(--fundo-alt);
+  border-color: var(--borda-fraca);
+}
+
+.chat-erro {
+  margin: 0;
+  font-weight: 700;
+}
+
+.chat-erro[hidden] {
+  display: none;
+}
+
+.chat-acoes {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.botao:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 
 /* Aba E-mails: contas vigiadas e prévia do e-mail que entra na tarefa ao aprovar */
-.contas-vigiadas { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; font-size: 12px; color: var(--texto-fraco); }
-dialog.largo { width: min(720px, calc(100vw - 32px)); }
-.previa { border-top: 1px solid var(--borda); }
+.contas-vigiadas {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+dialog.largo {
+  width: min(720px, calc(100vw - 32px));
+}
+
+/* Página da Wiki: modal grande, e o conteúdo cresce até o rodapé (no telefone, a tela cheia de sempre) */
+dialog.pagina {
+  width: 70vw;
+  height: 90vh;
+  max-width: none;
+  max-height: none;
+}
+
+dialog.pagina[open],
+dialog.pagina>form {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.pagina>form {
+  flex: 1;
+  min-height: 0;
+}
+
+dialog.pagina .campos {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+dialog.pagina .campos label:last-child {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+dialog.pagina textarea {
+  height: 100%;
+  resize: none;
+}
+
+.previa {
+  border-top: 1px solid var(--borda);
+}
+
 .previa h3 {
   margin: 0;
   padding: 6px 12px;
@@ -415,18 +805,61 @@ dialog.largo { width: min(720px, calc(100vw - 32px)); }
   border-bottom: 1px solid var(--borda);
   overflow-wrap: anywhere;
 }
-.previa .mensagens { max-height: 260px; }
+
+.previa .mensagens {
+  max-height: 260px;
+}
+
 /* Revisar conversa: campos da tarefa à esquerda, a conversa à direita */
-dialog.revisar { width: 85vw; height: 85vh; max-width: none; max-height: none; }
-dialog.revisar[open] { display: flex; flex-direction: column; }
-dialog.revisar .modal-dados { flex: 1; min-height: 0; }
-.revisao { flex: 1; display: grid; grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); min-height: 0; }
-.revisao .campos { align-content: start; overflow-y: auto; }
-.revisao .previa { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-top: 0; border-left: 1px solid var(--borda); }
-.revisao .previa .mensagens { flex: 1; max-height: none; }
+dialog.revisar {
+  width: 85vw;
+  height: 85vh;
+  max-width: none;
+  max-height: none;
+}
+
+dialog.revisar[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.revisar .modal-dados {
+  flex: 1;
+  min-height: 0;
+}
+
+.revisao {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.revisao .campos {
+  align-content: start;
+  overflow-y: auto;
+}
+
+.revisao .previa {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-top: 0;
+  border-left: 1px solid var(--borda);
+}
+
+.revisao .previa .mensagens {
+  flex: 1;
+  max-height: none;
+}
 
 /* X de fechar, no canto da barra de título de todo modal */
-dialog h2 { padding-right: 48px; overflow-wrap: anywhere; }
+dialog h2 {
+  padding-right: 48px;
+  overflow-wrap: anywhere;
+}
+
 .modal-x {
   position: absolute;
   top: 0;
@@ -442,18 +875,42 @@ dialog h2 { padding-right: 48px; overflow-wrap: anywhere; }
   border-left: 1px solid var(--fundo);
   cursor: pointer;
 }
-.modal-x:hover, .modal-x:focus-visible { background: var(--fundo); color: var(--texto); outline: none; }
+
+.modal-x:hover,
+.modal-x:focus-visible {
+  background: var(--fundo);
+  color: var(--texto);
+  outline: none;
+}
 
 /* Barra com mais de um botão e título de uma segunda seção na mesma tela */
-.barra-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.barra.secao { margin-top: 28px; }
+.barra-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.barra.secao {
+  margin-top: 28px;
+}
 
 /* Sub-abas: segunda linha de abas, dentro de uma aba principal */
-nav.sub { background: var(--fundo); }
-nav.sub a { padding: 5px 16px; font-size: 12px; text-transform: uppercase; }
+nav.sub {
+  background: var(--fundo);
+}
+
+nav.sub a {
+  padding: 5px 16px;
+  font-size: 12px;
+  text-transform: uppercase;
+}
 
 /* Usuário logado e botão Sair, no canto do cabeçalho */
-header { position: relative; }
+header {
+  position: relative;
+}
+
 .usuario {
   position: absolute;
   top: 50%;
@@ -465,9 +922,19 @@ header { position: relative; }
   font-size: 12px;
   color: var(--texto-fraco);
 }
-.usuario .botao { padding: 3px 10px; font-size: 12px; }
+
+.usuario .botao {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
 @media (max-width: 860px) {
-  .usuario { position: static; transform: none; justify-content: center; margin-top: 8px; }
+  .usuario {
+    position: static;
+    transform: none;
+    justify-content: center;
+    margin-top: 8px;
+  }
 }
 
 /* Cartão das telas sem login (entrar, pedir acesso) */
@@ -476,7 +943,8 @@ header { position: relative; }
   margin: 32px auto;
   border: 1px solid var(--borda);
 }
-.cartao > h2 {
+
+.cartao>h2 {
   margin: 0;
   padding: 10px 16px;
   font-size: 14px;
@@ -485,9 +953,23 @@ header { position: relative; }
   background: var(--texto);
   color: var(--fundo);
 }
-.cartao-nota { margin: 0; padding: 0 16px 16px; font-size: 12px; color: var(--texto-fraco); }
-.cartao .modal-acoes { justify-content: space-between; }
-a.botao { text-decoration: none; display: inline-block; }
+
+.cartao-nota {
+  margin: 0;
+  padding: 0 16px 16px;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+.cartao .modal-acoes {
+  justify-content: space-between;
+}
+
+a.botao {
+  text-decoration: none;
+  display: inline-block;
+}
+
 .campos label.em-linha-campo {
   display: flex;
   align-items: center;
@@ -495,77 +977,148 @@ a.botao { text-decoration: none; display: inline-block; }
   text-transform: none;
   font-size: 13px;
 }
-.campos label.em-linha-campo input { width: auto; }
-.campos label[hidden] { display: none; }
+
+.campos label.em-linha-campo input {
+  width: auto;
+}
+
+.campos label[hidden] {
+  display: none;
+}
 
 /* Modal de confirmação (excluir, recusar) */
-dialog.confirmacao { width: min(420px, calc(100vw - 32px)); }
-dialog.confirmacao p { margin: 0; padding: 20px 16px; overflow-wrap: anywhere; }
+dialog.confirmacao {
+  width: min(420px, calc(100vw - 32px));
+}
+
+dialog.confirmacao p {
+  margin: 0;
+  padding: 20px 16px;
+  overflow-wrap: anywhere;
+}
 
 /* ---------- Paletas de Configurações → Aparência ----------
    Valem na página inteira (data-paleta no <html>) e também dentro de cada cartão de amostra. */
-[data-paleta] { color-scheme: dark; }
+[data-paleta] {
+  color-scheme: dark;
+}
+
 [data-paleta="branco-preto"] {
-  --fundo: #000000; --fundo-alt: #141414;
-  --texto: #ffffff; --texto-fraco: #a6a6a6;
-  --borda: #ffffff; --borda-fraca: #404040;
+  --fundo: #000000;
+  --fundo-alt: #141414;
+  --texto: #ffffff;
+  --texto-fraco: #a6a6a6;
+  --borda: #ffffff;
+  --borda-fraca: #404040;
 }
+
 [data-paleta="verde-preto"] {
-  --fundo: #000000; --fundo-alt: #06140a;
-  --texto: #33ff66; --texto-fraco: #22a847;
-  --borda: #33ff66; --borda-fraca: #145c28;
+  --fundo: #000000;
+  --fundo-alt: #06140a;
+  --texto: #33ff66;
+  --texto-fraco: #22a847;
+  --borda: #33ff66;
+  --borda-fraca: #145c28;
 }
+
 [data-paleta="amarelo-preto"] {
-  --fundo: #000000; --fundo-alt: #141000;
-  --texto: #ffcc00; --texto-fraco: #b38f00;
-  --borda: #ffcc00; --borda-fraca: #5c4a00;
+  --fundo: #000000;
+  --fundo-alt: #141000;
+  --texto: #ffcc00;
+  --texto-fraco: #b38f00;
+  --borda: #ffcc00;
+  --borda-fraca: #5c4a00;
 }
+
 [data-paleta="vermelho-preto"] {
-  --fundo: #000000; --fundo-alt: #160606;
-  --texto: #ff4d4d; --texto-fraco: #d14a4a;
-  --borda: #ff4d4d; --borda-fraca: #661f1f;
+  --fundo: #000000;
+  --fundo-alt: #160606;
+  --texto: #ff4d4d;
+  --texto-fraco: #d14a4a;
+  --borda: #ff4d4d;
+  --borda-fraca: #661f1f;
 }
 
 /* "X no branco": fundo branco-gelo (levemente azulado, não o #ffffff), com a cor do texto
    escurecida o bastante para ler bem; todas passam do contraste 4.5:1, até o texto fraco. */
-[data-paleta$="-branco"] { color-scheme: light; }
+[data-paleta$="-branco"] {
+  color-scheme: light;
+}
+
 [data-paleta="preto-branco"] {
-  --fundo: #eef3f6; --fundo-alt: #e1e8ed;
-  --texto: #14181b; --texto-fraco: #56616b;
-  --borda: #14181b; --borda-fraca: #c2ccd4;
+  --fundo: #eef3f6;
+  --fundo-alt: #e1e8ed;
+  --texto: #14181b;
+  --texto-fraco: #56616b;
+  --borda: #14181b;
+  --borda-fraca: #c2ccd4;
 }
+
 [data-paleta="verde-branco"] {
-  --fundo: #eef3f6; --fundo-alt: #dfeae4;
-  --texto: #0b6b2e; --texto-fraco: #3a7350;
-  --borda: #0b6b2e; --borda-fraca: #b3cfbd;
+  --fundo: #eef3f6;
+  --fundo-alt: #dfeae4;
+  --texto: #0b6b2e;
+  --texto-fraco: #3a7350;
+  --borda: #0b6b2e;
+  --borda-fraca: #b3cfbd;
 }
+
 [data-paleta="amarelo-branco"] {
-  --fundo: #eef3f6; --fundo-alt: #ece6d3;
-  --texto: #7a5600; --texto-fraco: #7d6530;
-  --borda: #7a5600; --borda-fraca: #d6c592;
+  --fundo: #eef3f6;
+  --fundo-alt: #ece6d3;
+  --texto: #7a5600;
+  --texto-fraco: #7d6530;
+  --borda: #7a5600;
+  --borda-fraca: #d6c592;
 }
+
 [data-paleta="vermelho-branco"] {
-  --fundo: #eef3f6; --fundo-alt: #efe0df;
-  --texto: #a8201a; --texto-fraco: #9a4a45;
-  --borda: #a8201a; --borda-fraca: #dfb3b0;
+  --fundo: #eef3f6;
+  --fundo-alt: #efe0df;
+  --texto: #a8201a;
+  --texto-fraco: #9a4a45;
+  --borda: #a8201a;
+  --borda-fraca: #dfb3b0;
 }
+
 /* Aparência criada por um usuário: só fundo e texto (--cor-fundo e --cor-texto); o resto é mistura das duas. */
 [data-paleta="usuario"] {
-  --fundo: var(--cor-fundo); --fundo-alt: color-mix(in srgb, var(--cor-texto) 8%, var(--cor-fundo));
-  --texto: var(--cor-texto); --texto-fraco: color-mix(in srgb, var(--cor-texto) 65%, var(--cor-fundo));
-  --borda: var(--cor-texto); --borda-fraca: color-mix(in srgb, var(--cor-texto) 30%, var(--cor-fundo));
+  --fundo: var(--cor-fundo);
+  --fundo-alt: color-mix(in srgb, var(--cor-texto) 8%, var(--cor-fundo));
+  --texto: var(--cor-texto);
+  --texto-fraco: color-mix(in srgb, var(--cor-texto) 65%, var(--cor-fundo));
+  --borda: var(--cor-texto);
+  --borda-fraca: color-mix(in srgb, var(--cor-texto) 30%, var(--cor-fundo));
 }
-.paleta-acoes { display: flex; flex-wrap: wrap; gap: 6px; }
-.paleta-acoes .botao { padding: 4px 8px; font-size: 12px; }
-.paletas-vazio { margin: 0; color: var(--texto-fraco); }
+
+.paleta-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.paleta-acoes .botao {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.paletas-vazio {
+  margin: 0;
+  color: var(--texto-fraco);
+}
+
 /* Amostra dentro do modal de adicionar/editar: muda enquanto a pessoa escolhe as cores. */
-.campos .paleta { grid-column: 1 / -1; cursor: default; }
+.campos .paleta {
+  grid-column: 1 / -1;
+  cursor: default;
+}
 
 .paletas {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 12px;
 }
+
 .paleta {
   display: grid;
   gap: 8px;
@@ -575,16 +1128,45 @@ dialog.confirmacao p { margin: 0; padding: 20px 16px; overflow-wrap: anywhere; }
   border: 1px solid var(--borda);
   cursor: pointer;
 }
-.paleta:has(input:checked) { outline: 3px solid var(--texto); outline-offset: 2px; }
-.paleta input { justify-self: start; accent-color: var(--texto); }
-.paleta strong { text-transform: uppercase; font-size: 13px; }
-.paleta-fraco { font-size: 12px; color: var(--texto-fraco); }
-form > .barra-acoes { margin-top: 12px; }
+
+.paleta:has(input:checked) {
+  outline: 3px solid var(--texto);
+  outline-offset: 2px;
+}
+
+.paleta input {
+  justify-self: start;
+  accent-color: var(--texto);
+}
+
+.paleta strong {
+  text-transform: uppercase;
+  font-size: 13px;
+}
+
+.paleta-fraco {
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+form>.barra-acoes {
+  margin-top: 12px;
+}
 
 /* Primeira seção da tela, logo abaixo do título, e a nota sobre aparência no estilo DevBoard. */
-.barra.secao.primeira { margin-top: 0; }
-.paleta strong .paleta-fraco { text-transform: none; font-weight: 400; }
-.aparencia-nota { margin: -4px 0 12px; max-width: 80ch; }
+.barra.secao.primeira {
+  margin-top: 0;
+}
+
+.paleta strong .paleta-fraco {
+  text-transform: none;
+  font-weight: 400;
+}
+
+.aparencia-nota {
+  margin: -4px 0 12px;
+  max-width: 80ch;
+}
 
 /* Miniaturas dos estilos em Configurações → Aparência. Têm cores fixas de propósito (como a cor da
    triagem): mostram cada estilo como ele é, qualquer que seja o estilo e a aparência em uso. */
@@ -598,11 +1180,34 @@ form > .barra-acoes { margin-top: 12px; }
   text-transform: none;
   color-scheme: light;
 }
-.amostra-estilo i { font-style: normal; }
-.ae-corpo { display: grid; align-content: start; gap: 10px; padding: 10px 12px; }
-.ae-corpo b { font-size: 14px; }
-.ae-linha { display: flex; align-items: center; gap: 6px; overflow: hidden; }
-.ae-botao, .ae-status { display: inline-block; white-space: nowrap; }
+
+.amostra-estilo i {
+  font-style: normal;
+}
+
+.ae-corpo {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.ae-corpo b {
+  font-size: 14px;
+}
+
+.ae-linha {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.ae-botao,
+.ae-status {
+  display: inline-block;
+  white-space: nowrap;
+}
 
 .amostra-devboard {
   grid-template-columns: 30% 1fr;
@@ -611,14 +1216,61 @@ form > .barra-acoes { margin-top: 12px; }
   border: 1px solid #d5d8dd;
   font-family: "Roboto", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
 }
-.amostra-devboard .ae-menu { display: grid; align-content: start; gap: 5px; padding: 10px 6px; background: #f4f5f7; border-right: 1px solid #e4e7eb; }
-.amostra-devboard .ae-menu i { height: 9px; border-radius: 2px; background: #d5d8dd; }
-.amostra-devboard .ae-menu i:first-child { width: 14px; height: 14px; margin-bottom: 4px; border-radius: 4px; background: #4686bc; }
-.amostra-devboard .ae-menu i.ae-ativo { background: #d0dae2; box-shadow: inset 3px 0 #4686bc; }
-.amostra-devboard .ae-corpo b { font-weight: 500; }
-.amostra-devboard .ae-linha { flex-wrap: wrap; }
-.amostra-devboard .ae-botao { padding: 4px 7px; border-radius: 3px; background: #1b354b; color: #ffffff; font-weight: 500; }
-.amostra-devboard .ae-status { padding: 3px 5px; border-radius: 3px; background: #dde8f2; color: #2c5a82; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+
+.amostra-devboard .ae-menu {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 10px 6px;
+  background: #f4f5f7;
+  border-right: 1px solid #e4e7eb;
+}
+
+.amostra-devboard .ae-menu i {
+  height: 9px;
+  border-radius: 2px;
+  background: #d5d8dd;
+}
+
+.amostra-devboard .ae-menu i:first-child {
+  width: 14px;
+  height: 14px;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  background: #4686bc;
+}
+
+.amostra-devboard .ae-menu i.ae-ativo {
+  background: #d0dae2;
+  box-shadow: inset 3px 0 #4686bc;
+}
+
+.amostra-devboard .ae-corpo b {
+  font-weight: 500;
+}
+
+.amostra-devboard .ae-linha {
+  flex-wrap: wrap;
+}
+
+.amostra-devboard .ae-botao {
+  padding: 4px 7px;
+  border-radius: 3px;
+  background: #1b354b;
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.amostra-devboard .ae-status {
+  padding: 3px 5px;
+  border-radius: 3px;
+  background: #dde8f2;
+  color: #2c5a82;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+}
 
 .amostra-classico {
   grid-template-rows: auto auto 1fr;
@@ -627,15 +1279,62 @@ form > .barra-acoes { margin-top: 12px; }
   border: 1px solid #111111;
   font-family: ui-monospace, "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 }
-.amostra-classico .ae-topo { padding: 4px; text-align: center; font-weight: 700; border-bottom: 1px solid #111111; }
-.amostra-classico .ae-abas { display: flex; justify-content: center; background: #f2f2f2; border-bottom: 1px solid #111111; }
-.amostra-classico .ae-abas i { padding: 2px 8px; color: #666666; border-left: 1px solid #111111; }
-.amostra-classico .ae-abas i:last-child { border-right: 1px solid #111111; }
-.amostra-classico .ae-abas i.ae-ativo { background: #111111; color: #ffffff; font-weight: 700; }
-.amostra-classico .ae-corpo { gap: 6px; padding: 6px 10px; }
-.amostra-classico .ae-corpo b { font-size: 11px; text-transform: uppercase; }
-.amostra-classico .ae-botao { padding: 2px 6px; border: 1px solid #111111; border-radius: 3px; }
-.amostra-classico .ae-status { padding: 1px 6px; border: 1px solid #111111; border-radius: 3px; background: #111111; color: #ffffff; font-size: 9px; text-transform: uppercase; }
+
+.amostra-classico .ae-topo {
+  padding: 4px;
+  text-align: center;
+  font-weight: 700;
+  border-bottom: 1px solid #111111;
+}
+
+.amostra-classico .ae-abas {
+  display: flex;
+  justify-content: center;
+  background: #f2f2f2;
+  border-bottom: 1px solid #111111;
+}
+
+.amostra-classico .ae-abas i {
+  padding: 2px 8px;
+  color: #666666;
+  border-left: 1px solid #111111;
+}
+
+.amostra-classico .ae-abas i:last-child {
+  border-right: 1px solid #111111;
+}
+
+.amostra-classico .ae-abas i.ae-ativo {
+  background: #111111;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.amostra-classico .ae-corpo {
+  gap: 6px;
+  padding: 6px 10px;
+}
+
+.amostra-classico .ae-corpo b {
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.amostra-classico .ae-botao {
+  padding: 2px 6px;
+  border: 1px solid #111111;
+  border-radius: 3px;
+}
+
+.amostra-classico .ae-status {
+  padding: 1px 6px;
+  border: 1px solid #111111;
+  border-radius: 3px;
+  background: #111111;
+  color: #ffffff;
+  font-size: 9px;
+  text-transform: uppercase;
+}
 
 /* Passkeys: campo solto ao lado do botão e a entrada alternativa na tela de login */
 .campo-solto {
@@ -647,26 +1346,51 @@ form > .barra-acoes { margin-top: 12px; }
   min-width: 220px;
   color-scheme: light dark;
 }
-.campo-solto:focus { outline: 2px solid var(--texto); outline-offset: 1px; }
+
+.campo-solto:focus {
+  outline: 2px solid var(--texto);
+  outline-offset: 1px;
+}
+
 .cartao-alternativa {
   display: grid;
   gap: 8px;
   padding: 12px 16px;
   border-top: 1px solid var(--borda-fraca);
 }
-main > .chat-erro { margin-bottom: 12px; }
+
+main>.chat-erro {
+  margin-bottom: 12px;
+}
 
 /* Texto dentro dos cartões sem login e o aviso com o link de acesso */
-.cartao-texto { margin: 0; text-transform: none; font-size: 14px; color: var(--texto); }
+.cartao-texto {
+  margin: 0;
+  text-transform: none;
+  font-size: 14px;
+  color: var(--texto);
+}
+
 .convite {
   margin-bottom: 16px;
   padding: 12px;
   border: 1px solid var(--borda);
   background: var(--fundo-alt);
 }
-.convite p { margin: 0 0 8px; }
-.convite-linha { display: flex; gap: 8px; }
-.convite-linha .campo-solto { flex: 1; min-width: 0; }
+
+.convite p {
+  margin: 0 0 8px;
+}
+
+.convite-linha {
+  display: flex;
+  gap: 8px;
+}
+
+.convite-linha .campo-solto {
+  flex: 1;
+  min-width: 0;
+}
 
 /* Grupo de caixas de seleção dentro de um formulário (os times de uma pessoa). */
 .campos fieldset.opcoes {
@@ -678,6 +1402,7 @@ main > .chat-erro { margin-bottom: 12px; }
   gap: 6px 16px;
   font-size: 13px;
 }
+
 .campos fieldset.opcoes legend {
   padding: 0 4px;
   font-size: 12px;
@@ -686,14 +1411,41 @@ main > .chat-erro { margin-bottom: 12px; }
 }
 
 /* Aba Papéis: as permissões de cada papel, um recurso por linha. */
-td.permissoes .permissao { display: block; font-size: 13px; }
-td.permissoes .permissao strong { font-weight: 600; }
+td.permissoes .permissao {
+  display: block;
+  font-size: 13px;
+}
+
+td.permissoes .permissao strong {
+  font-weight: 600;
+}
 
 /* Tarefas relacionadas: etiquetas (#0012 · título ×) e a busca para acrescentar mais */
-.campos fieldset.relacionadas { flex-direction: column; gap: 6px; }
-.relacionadas-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.relacionadas-lista:empty { display: none; }
-.relacionadas-lista li { display: inline-flex; border: 1px solid var(--borda); max-width: 100%; overflow: hidden; }
+.campos fieldset.relacionadas {
+  flex-direction: column;
+  gap: 6px;
+}
+
+.relacionadas-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.relacionadas-lista:empty {
+  display: none;
+}
+
+.relacionadas-lista li {
+  display: inline-flex;
+  border: 1px solid var(--borda);
+  max-width: 100%;
+  overflow: hidden;
+}
+
 .relacionadas-lista button {
   font: inherit;
   font-size: 13px;
@@ -703,12 +1455,37 @@ td.permissoes .permissao strong { font-weight: 600; }
   padding: 2px 8px;
   cursor: pointer;
 }
-.relacionada-abrir { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-.relacionada-abrir:hover { text-decoration: underline; }
-.relacionada-tirar { border-left: 1px solid var(--borda) !important; }
-.relacionada-tirar:hover { background: var(--texto); color: var(--fundo); }
-.campos .relacionadas-busca { width: 100%; }
-.relacoes { margin-left: 6px; font-size: 12px; color: var(--texto-fraco); white-space: nowrap; }
+
+.relacionada-abrir {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.relacionada-abrir:hover {
+  text-decoration: underline;
+}
+
+.relacionada-tirar {
+  border-left: 1px solid var(--borda) !important;
+}
+
+.relacionada-tirar:hover {
+  background: var(--texto);
+  color: var(--fundo);
+}
+
+.campos .relacionadas-busca {
+  width: 100%;
+}
+
+.relacoes {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--texto-fraco);
+  white-space: nowrap;
+}
 
 /* "#0012" na conversa: abre a tarefa mencionada */
 .mencao {
@@ -734,6 +1511,7 @@ td.permissoes .permissao strong { font-weight: 600; }
   vertical-align: -8px;
   overflow: hidden;
 }
+
 .avatar::before {
   content: "";
   display: block;
@@ -746,7 +1524,11 @@ td.permissoes .permissao strong { font-weight: 600; }
   mask-repeat: no-repeat;
   mask-mode: luminance;
 }
-.avatar.ampliavel { cursor: zoom-in; }
+
+.avatar.ampliavel {
+  cursor: zoom-in;
+}
+
 .avatar-grande {
   position: fixed;
   z-index: 10;
@@ -757,11 +1539,21 @@ td.permissoes .permissao strong { font-weight: 600; }
   color: var(--texto);
   pointer-events: none;
 }
-.avatar-grande[hidden] { display: none; }
+
+.avatar-grande[hidden] {
+  display: none;
+}
 
 /* Barra de filtros, logo abaixo da barra de título: projeto à esquerda, opções em abas à direita. */
-.barra.filtros { align-items: stretch; flex-wrap: wrap; }
-.barra.filtros[hidden] { display: none; }
+.barra.filtros {
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+.barra.filtros[hidden] {
+  display: none;
+}
+
 /* Busca: ao lado da seleção de coluna; as abas ficam empurradas para a direita. */
 .barra.filtros input[type="search"] {
   font: inherit;
@@ -773,8 +1565,16 @@ td.permissoes .permissao strong { font-weight: 600; }
   border: 1px solid var(--borda);
   padding: 5px 8px;
 }
-.barra.filtros input[type="search"]:focus { outline: 2px solid var(--texto); outline-offset: 1px; }
-.barra.filtros input[type="search"]::placeholder { color: var(--texto-fraco); }
+
+.barra.filtros input[type="search"]:focus {
+  outline: 2px solid var(--texto);
+  outline-offset: 1px;
+}
+
+.barra.filtros input[type="search"]::placeholder {
+  color: var(--texto-fraco);
+}
+
 .barra.filtros select {
   font: inherit;
   width: 15vw;
@@ -785,7 +1585,12 @@ td.permissoes .permissao strong { font-weight: 600; }
   border-radius: 0;
   padding: 5px 8px;
 }
-.filtro-abas { display: flex; flex-wrap: wrap; }
+
+.filtro-abas {
+  display: flex;
+  flex-wrap: wrap;
+}
+
 .filtro-abas button {
   font: inherit;
   font-size: 12px;
@@ -797,54 +1602,220 @@ td.permissoes .permissao strong { font-weight: 600; }
   padding: 5px 14px;
   cursor: pointer;
 }
-.filtro-abas button:first-child { border-left-width: 1px; }
-.filtro-abas button:hover { color: var(--texto); }
-.filtro-abas button[aria-pressed="true"] { background: var(--texto); color: var(--fundo); font-weight: 700; }
+
+.filtro-abas button:first-child {
+  border-left-width: 1px;
+}
+
+.filtro-abas button:hover {
+  color: var(--texto);
+}
+
+.filtro-abas button[aria-pressed="true"] {
+  background: var(--texto);
+  color: var(--fundo);
+  font-weight: 700;
+}
+
 /* Filtros ativos: uma etiqueta por coluna filtrada (clicar tira), numa linha própria embaixo da barra. */
-.filtros-ativos { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.filtros-ativos[hidden] { display: none; }
-.filtro-ativo, .filtro-limpar { font: inherit; font-size: 13px; padding: 2px 8px; cursor: pointer; }
-.filtro-ativo { color: var(--texto); background: var(--fundo); border: 1px solid var(--borda); }
-.filtro-ativo span { margin-left: 2px; color: var(--texto-fraco); }
-.filtro-ativo:hover { background: var(--texto); color: var(--fundo); }
-.filtro-ativo:hover span { color: inherit; }
-.filtro-limpar { color: var(--texto-fraco); background: transparent; border: 0; text-decoration: underline; }
-.filtro-limpar:hover { color: var(--texto); }
-tr[hidden] { display: none; }
+.filtros-ativos {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.filtros-ativos[hidden] {
+  display: none;
+}
+
+.filtro-ativo,
+.filtro-limpar {
+  font: inherit;
+  font-size: 13px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.filtro-ativo {
+  color: var(--texto);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+}
+
+.filtro-ativo span {
+  margin-left: 2px;
+  color: var(--texto-fraco);
+}
+
+.filtro-ativo:hover {
+  background: var(--texto);
+  color: var(--fundo);
+}
+
+.filtro-ativo:hover span {
+  color: inherit;
+}
+
+.filtro-limpar {
+  color: var(--texto-fraco);
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+}
+
+.filtro-limpar:hover {
+  color: var(--texto);
+}
+
+tr[hidden] {
+  display: none;
+}
 
 /* Colunas que ordenam ao clicar no nome. */
-th[data-ordenavel] { cursor: pointer; user-select: none; }
-th[data-ordenavel]:hover { color: var(--texto); }
-th[data-ordenavel]::after { content: " ↕"; opacity: .35; }
-th[aria-sort="ascending"]::after { content: " ↑"; opacity: 1; }
-th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
+th[data-ordenavel] {
+  cursor: pointer;
+  user-select: none;
+}
+
+th[data-ordenavel]:hover {
+  color: var(--texto);
+}
+
+th[data-ordenavel]::after {
+  content: " ↕";
+  opacity: .35;
+}
+
+th[aria-sort="ascending"]::after {
+  content: " ↑";
+  opacity: 1;
+}
+
+th[aria-sort="descending"]::after {
+  content: " ↓";
+  opacity: 1;
+}
 
 /* Anexos da conversa: miniaturas das imagens e links dos outros arquivos. */
-.mensagem .texto { display: block; }
-:where(.mensagem .texto) a { color: inherit; } /* abaixo do "a" do devboard, que usa a cor de destaque */
+.mensagem .texto {
+  display: block;
+}
+
+:where(.mensagem .texto) a {
+  color: inherit;
+}
+
+/* abaixo do "a" do devboard, que usa a cor de destaque */
 
 /* Mensagem em Markdown/HTML: as quebras de linha vêm do HTML, e os blocos ficam no tamanho do chat */
-.mensagem .texto.formatado { white-space: normal; }
-.texto.formatado :is(p, ul, ol, pre, blockquote, table, h1, h2, h3, h4, h5, h6, hr) { margin: 0 0 .5em; }
-.texto.formatado > :last-child { margin-bottom: 0; }
-.texto.formatado :is(h1, h2, h3, h4, h5, h6) { font-size: 1em; }
-.texto.formatado :is(ul, ol) { padding-left: 1.5em; }
-.texto.formatado ul { list-style: disc; }
-.texto.formatado blockquote { padding-left: 8px; border-left: 2px solid currentColor; }
-.texto.formatado code { font-family: ui-monospace, "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace; background: color-mix(in srgb, currentColor 12%, transparent); padding: 0 3px; }
-.texto.formatado pre { white-space: pre; overflow-x: auto; }
-.texto.formatado pre code { display: block; padding: 6px; }
-.texto.formatado table { border-collapse: collapse; }
-.texto.formatado :is(th, td) { border: 1px solid currentColor; padding: 2px 6px; text-align: left; }
+.mensagem .texto.formatado {
+  white-space: normal;
+}
+
+.texto.formatado :is(p, ul, ol, pre, blockquote, table, h1, h2, h3, h4, h5, h6, hr) {
+  margin: 0 0 .5em;
+}
+
+.texto.formatado> :last-child {
+  margin-bottom: 0;
+}
+
+.texto.formatado :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 1em;
+}
+
+.texto.formatado :is(ul, ol) {
+  padding-left: 1.5em;
+}
+
+.texto.formatado ul {
+  list-style: disc;
+}
+
+.texto.formatado blockquote {
+  padding-left: 8px;
+  border-left: 2px solid currentColor;
+}
+
+.texto.formatado code {
+  font-family: ui-monospace, "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  padding: 0 3px;
+}
+
+.texto.formatado pre {
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.texto.formatado pre code {
+  display: block;
+  padding: 6px;
+}
+
+.texto.formatado table {
+  border-collapse: collapse;
+}
+
+.texto.formatado :is(th, td) {
+  border: 1px solid currentColor;
+  padding: 2px 6px;
+  text-align: left;
+}
 
 /* Barra de formatação: flutua sobre o fim da conversa enquanto há um trecho selecionado no campo */
-.chat-envio { position: relative; }
-.ferramentas { position: absolute; bottom: 100%; left: 12px; z-index: 1; display: flex; gap: 2px; padding: 4px; background: var(--fundo-alt); border: 1px solid var(--borda); }
-.ferramentas[hidden] { display: none; }
-.mensagens > li { flex-shrink: 0; } /* a lista rola; as mensagens não se espremem */
-.anexos { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; white-space: normal; }
-.anexo-imagem { display: block; border: 1px solid currentColor; color: inherit; line-height: 0; }
-.anexo-imagem img { display: block; max-width: min(260px, 100%); max-height: 200px; object-fit: contain; background: var(--fundo-alt); }
+.chat-envio {
+  position: relative;
+}
+
+.ferramentas {
+  position: absolute;
+  bottom: 100%;
+  left: 12px;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--fundo-alt);
+  border: 1px solid var(--borda);
+}
+
+.ferramentas[hidden] {
+  display: none;
+}
+
+.mensagens>li {
+  flex-shrink: 0;
+}
+
+/* a lista rola; as mensagens não se espremem */
+.anexos {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  white-space: normal;
+}
+
+.anexo-imagem {
+  display: block;
+  border: 1px solid currentColor;
+  color: inherit;
+  line-height: 0;
+}
+
+.anexo-imagem img {
+  display: block;
+  max-width: min(260px, 100%);
+  max-height: 200px;
+  object-fit: contain;
+  background: var(--fundo-alt);
+}
+
 .anexo-arquivo {
   display: block;
   padding: 4px 8px;
@@ -853,9 +1824,19 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
   text-decoration: none;
   font-size: 12px;
 }
-.anexo-arquivo:hover { text-decoration: underline; }
-.anexos.pendentes { margin: 0; }
-.anexos.pendentes[hidden] { display: none; }
+
+.anexo-arquivo:hover {
+  text-decoration: underline;
+}
+
+.anexos.pendentes {
+  margin: 0;
+}
+
+.anexos.pendentes[hidden] {
+  display: none;
+}
+
 .anexo-pendente {
   display: flex;
   align-items: center;
@@ -865,15 +1846,30 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
   background: var(--fundo);
   font-size: 12px;
 }
-.anexo-pendente img { width: 32px; height: 32px; object-fit: cover; border: 1px solid var(--borda); }
-.anexo-pendente .botao { padding: 0 7px; }
-.chat-acoes { gap: 8px; }
+
+.anexo-pendente img {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+  border: 1px solid var(--borda);
+}
+
+.anexo-pendente .botao {
+  padding: 0 7px;
+}
+
+.chat-acoes {
+  gap: 8px;
+}
 
 /*
  * Modo de chat "lista" (Configurações → Aparência): uma mensagem embaixo da outra, ocupando
  * a largura toda, com a foto à esquerda e nome e hora em cima. Sem ele, valem os balões.
  */
-.mensagens[data-chat="lista"] { gap: 0; }
+.mensagens[data-chat="lista"] {
+  gap: 0;
+}
+
 .mensagens[data-chat="lista"] .mensagem,
 .mensagens[data-chat="lista"] .mensagem.minha {
   position: relative;
@@ -885,8 +1881,16 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
   color: var(--texto);
   min-height: 42px;
 }
-.mensagens[data-chat="lista"] .mensagem:hover { background: var(--fundo-alt); }
-.mensagens[data-chat="lista"] .mensagem .meta { opacity: 1; color: var(--texto-fraco); }
+
+.mensagens[data-chat="lista"] .mensagem:hover {
+  background: var(--fundo-alt);
+}
+
+.mensagens[data-chat="lista"] .mensagem .meta {
+  opacity: 1;
+  color: var(--texto-fraco);
+}
+
 .mensagens[data-chat="lista"] .mensagem .meta .avatar {
   position: absolute;
   left: 8px;
@@ -895,21 +1899,47 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
   height: 28px;
   color: var(--texto);
 }
-.mensagens[data-chat="lista"] .evento { padding: 6px 0; }
+
+.mensagens[data-chat="lista"] .evento {
+  padding: 6px 0;
+}
 
 /* Conversa de exemplo nos cartões de Configurações → Aparência. */
-.mensagens.amostra { padding: 8px 0 0; overflow: visible; font-size: 12px; gap: 6px; }
-.mensagens.amostra .mensagem { text-transform: none; font-weight: 400; white-space: normal; }
+.mensagens.amostra {
+  padding: 8px 0 0;
+  overflow: visible;
+  font-size: 12px;
+  gap: 6px;
+}
+
+.mensagens.amostra .mensagem {
+  text-transform: none;
+  font-weight: 400;
+  white-space: normal;
+}
 
 /* Seleção "Ordenar por": só existe no telefone, onde a tabela não tem cabeçalho para clicar. */
-.ordenar-movel { display: none; }
+.ordenar-movel {
+  display: none;
+}
 
 /* ============================ Telefone ============================
    Abaixo de 720px: abas que rolam, tabelas em cartões, modais em tela cheia e alvos de toque maiores. */
 @media (max-width: 720px) {
-  main { padding: 12px; }
-  h1 { font-size: 15px; }
-  .usuario { position: static; transform: none; justify-content: center; margin-top: 8px; }
+  main {
+    padding: 12px;
+  }
+
+  h1 {
+    font-size: 15px;
+  }
+
+  .usuario {
+    position: static;
+    transform: none;
+    justify-content: center;
+    margin-top: 8px;
+  }
 
   /* Abas (e sub-abas) numa linha só, rolando para o lado. */
   nav {
@@ -919,34 +1949,100 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
     scrollbar-width: none;
     overscroll-behavior-x: contain;
   }
-  nav::-webkit-scrollbar { display: none; }
-  nav a { padding: 13px 18px; flex: none; }
-  nav.sub a { padding: 12px 16px; }
-  nav a:first-of-type { border-left: 0; }
+
+  nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  nav a {
+    padding: 13px 18px;
+    flex: none;
+  }
+
+  nav.sub a {
+    padding: 12px 16px;
+  }
+
+  nav a:first-of-type {
+    border-left: 0;
+  }
 
   /* Alvos de toque e campos: 44px de altura, e fonte de 16px para o iPhone não dar zoom ao focar. */
-  .botao { min-height: 44px; padding: 10px 14px; }
+  .botao {
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+
   .campos input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
   .campos select,
-  .chat-envio textarea, .campos textarea,
+  .chat-envio textarea,
+  .campos textarea,
   .barra.filtros select,
   .ordenar-movel select,
-  .campo-solto { font-size: 16px; min-height: 44px; }
-  .campos label.em-linha-campo { min-height: 36px; }
-  .modal-x { min-width: 44px; min-height: 44px; }
+  .campo-solto {
+    font-size: 16px;
+    min-height: 44px;
+  }
 
-  .barra { flex-wrap: wrap; }
-  .barra-acoes { justify-content: flex-start; }
+  .campos label.em-linha-campo {
+    min-height: 36px;
+  }
+
+  .modal-x {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .barra {
+    flex-wrap: wrap;
+  }
+
+  .barra-acoes {
+    justify-content: flex-start;
+  }
 
   /* Filtro: a coluna em cima, na largura toda; os valores numa linha que rola. */
-  .barra.filtros { flex-direction: column; gap: 8px; }
-  .barra.filtros select, .barra.filtros input[type="search"] { width: 100%; }
-  .barra.filtros input[type="search"] { font-size: 16px; min-height: 44px; margin-right: 0; }
-  .filtro-abas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .filtro-abas::-webkit-scrollbar { display: none; }
-  .filtro-abas button { flex: none; min-height: 44px; padding: 10px 16px; white-space: nowrap; }
-  .filtros-ativos { flex-basis: auto; }
-  .filtro-ativo, .filtro-limpar { min-height: 36px; }
+  .barra.filtros {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .barra.filtros select,
+  .barra.filtros input[type="search"] {
+    width: 100%;
+  }
+
+  .barra.filtros input[type="search"] {
+    font-size: 16px;
+    min-height: 44px;
+    margin-right: 0;
+  }
+
+  .filtro-abas {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .filtro-abas::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filtro-abas button {
+    flex: none;
+    min-height: 44px;
+    padding: 10px 16px;
+    white-space: nowrap;
+  }
+
+  .filtros-ativos {
+    flex-basis: auto;
+  }
+
+  .filtro-ativo,
+  .filtro-limpar {
+    min-height: 36px;
+  }
 
   .ordenar-movel {
     display: flex;
@@ -958,6 +2054,7 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
     color: var(--texto-fraco);
     white-space: nowrap;
   }
+
   .ordenar-movel select {
     flex: 1;
     min-width: 0;
@@ -969,26 +2066,58 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
   }
 
   /* Tabelas viram cartões: uma linha por cartão, cada célula com o nome da coluna à esquerda. */
-  .rolagem { overflow: visible; border: 0; }
-  table, tbody, tr, td { display: block; }
-  thead { display: none; }
-  table { white-space: normal; }
+  .rolagem {
+    overflow: visible;
+    border: 0;
+  }
+
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+  }
+
+  thead {
+    display: none;
+  }
+
+  table {
+    white-space: normal;
+  }
+
   tbody tr {
     border: 1px solid var(--borda);
     margin-bottom: 10px;
     padding: 8px 12px;
   }
-  tbody tr:last-child { margin-bottom: 0; }
-  tbody tr[hidden] { display: none; }
-  tbody tr:hover { background: none; }
-  tbody tr:has([data-editar]) { cursor: pointer; }
-  td, tbody tr:last-child td {
+
+  tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  tbody tr[hidden] {
+    display: none;
+  }
+
+  tbody tr:hover {
+    background: none;
+  }
+
+  tbody tr:has([data-editar]) {
+    cursor: pointer;
+  }
+
+  td,
+  tbody tr:last-child td {
     padding: 4px 0;
     border: 0;
     text-align: right;
-    overflow: hidden; /* contém o rótulo flutuado */
+    overflow: hidden;
+    /* contém o rótulo flutuado */
     overflow-wrap: anywhere;
   }
+
   td::before {
     content: attr(data-rotulo);
     float: left;
@@ -998,10 +2127,29 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
     text-transform: uppercase;
     color: var(--texto-fraco);
   }
+
   /* O título (ou nome) é a manchete do cartão: sem rótulo, à esquerda, em destaque. */
-  td.titulo, td.manchete { min-width: 0; text-align: left; font-weight: 700; font-size: 15px; padding-bottom: 6px; }
-  td.titulo::before, td.manchete::before, td.vazio::before, td[data-rotulo="Ações"]::before { content: none; }
-  td.vazio { text-align: center; padding: 16px 0; }
+  td.titulo,
+  td.manchete {
+    min-width: 0;
+    text-align: left;
+    font-weight: 700;
+    font-size: 15px;
+    padding-bottom: 6px;
+  }
+
+  td.titulo::before,
+  td.manchete::before,
+  td.vazio::before,
+  td[data-rotulo="Ações"]::before {
+    content: none;
+  }
+
+  td.vazio {
+    text-align: center;
+    padding: 16px 0;
+  }
+
   /* Ações: botões lado a lado, dividindo a largura. */
   td[data-rotulo="Ações"] {
     display: flex;
@@ -1012,9 +2160,18 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
     border-top: 1px solid var(--borda-fraca);
     overflow: visible;
   }
-  td[data-rotulo="Ações"] > * { flex: 1 1 auto; }
-  td[data-rotulo="Ações"] form.em-linha { display: flex; }
-  td[data-rotulo="Ações"] form.em-linha .botao { flex: 1; }
+
+  td[data-rotulo="Ações"]>* {
+    flex: 1 1 auto;
+  }
+
+  td[data-rotulo="Ações"] form.em-linha {
+    display: flex;
+  }
+
+  td[data-rotulo="Ações"] form.em-linha .botao {
+    flex: 1;
+  }
 
   /* Modais de adicionar/editar em tela cheia; a confirmação continua pequena. */
   dialog#modal,
@@ -1026,34 +2183,121 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
     margin: 0;
     border: 0;
   }
-  dialog#modal[open] { display: flex; flex-direction: column; }
-  dialog#modal > form,
-  dialog#modal .modal-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  dialog#modal .campos { flex: 1; min-height: 0; overflow-y: auto; align-content: start; }
-  dialog#modal .modal-dados { flex: 1; min-height: 0; overflow-y: auto; }
-  dialog#modal .modal-dados .campos { flex: none; overflow: visible; }
+
+  dialog#modal[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  dialog#modal>form,
+  dialog#modal .modal-corpo {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  dialog#modal .campos {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    align-content: start;
+  }
+
+  dialog#modal .modal-dados {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  dialog#modal .modal-dados .campos {
+    flex: none;
+    overflow: visible;
+  }
+
   /* Revisar conversa: de novo um embaixo do outro, rolando juntos */
-  dialog#modal .revisao { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
-  dialog#modal .revisao .campos { flex: none; overflow: visible; }
-  .revisao .previa { border-left: 0; border-top: 1px solid var(--borda); }
-  .revisao .previa .mensagens { flex: none; max-height: none; overflow: visible; }
-  .modal-abas button { flex: 1; padding: 13px 8px; }
-  dialog#modal.com-chat .modal-dados { flex: 1; border-right: 0; }
+  dialog#modal .revisao {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  dialog#modal .revisao .campos {
+    flex: none;
+    overflow: visible;
+  }
+
+  .revisao .previa {
+    border-left: 0;
+    border-top: 1px solid var(--borda);
+  }
+
+  .revisao .previa .mensagens {
+    flex: none;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .modal-abas button {
+    flex: 1;
+    padding: 13px 8px;
+  }
+
+  dialog#modal.com-chat .modal-dados {
+    flex: 1;
+    border-right: 0;
+  }
+
   dialog[data-aba="conversa"] .modal-dados,
-  dialog[data-aba="dados"] .chat { display: none; }
-  .modal-acoes .botao { flex: 1; }
-  .confirmacao .modal-acoes .botao { flex: 1; }
+  dialog[data-aba="dados"] .chat {
+    display: none;
+  }
+
+  .modal-acoes .botao {
+    flex: 1;
+  }
+
+  .confirmacao .modal-acoes .botao {
+    flex: 1;
+  }
 
   /* Conversa: mensagens mais largas e o resumo numa linha só, rolável. */
-  .mensagem { max-width: 92%; }
-  .chat h3 { white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .chat-envio { padding: 8px; }
-  .chat-envio textarea { min-height: 44px; }
-  .anexo-imagem img { max-height: 160px; }
+  .mensagem {
+    max-width: 92%;
+  }
 
-  .avatar-grande { width: 120px; height: 120px; }
-  .paletas { grid-template-columns: 1fr; }
-  .cartao { margin: 16px auto; }
+  .chat h3 {
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .chat-envio {
+    padding: 8px;
+  }
+
+  .chat-envio textarea {
+    min-height: 44px;
+  }
+
+  .anexo-imagem img {
+    max-height: 160px;
+  }
+
+  .avatar-grande {
+    width: 120px;
+    height: 120px;
+  }
+
+  .paletas {
+    grid-template-columns: 1fr;
+  }
+
+  .cartao {
+    margin: 16px auto;
+  }
 }
 
 /* Cor de uma triagem (aba Triagem e lista de tarefas): a única cor fora da paleta, de propósito. */
@@ -1064,13 +2308,33 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
   border: 1px solid var(--borda);
   vertical-align: -4px;
 }
-.campos input[type="color"] { width: 100%; height: 40px; padding: 2px; cursor: pointer; }
+
+.campos input[type="color"] {
+  width: 100%;
+  height: 40px;
+  padding: 2px;
+  cursor: pointer;
+}
 
 /* Campo de data em dia/mês/ano: texto + botão do calendário; o campo nativo fica invisível,
    só servindo de âncora para o calendário do navegador abrir no lugar certo. */
-.campo-data { position: relative; display: flex; gap: 6px; }
-.campo-data [data-data] { flex: 1; min-width: 0; }
-.campo-data .botao { padding: 0 10px; text-transform: none; font-size: 14px; }
+.campo-data {
+  position: relative;
+  display: flex;
+  gap: 6px;
+}
+
+.campo-data [data-data] {
+  flex: 1;
+  min-width: 0;
+}
+
+.campo-data .botao {
+  padding: 0 10px;
+  text-transform: none;
+  font-size: 14px;
+}
+
 .campos .campo-data input[type="date"] {
   position: absolute;
   right: 0;
@@ -1085,41 +2349,109 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
 }
 
 /* Objetivo da sprint: texto corrido, pode quebrar em linhas. */
-td.objetivo { white-space: normal; min-width: 200px; max-width: 420px; }
+td.objetivo {
+  white-space: normal;
+  min-width: 200px;
+  max-width: 420px;
+}
 
 /* ============================ Cantos ============================
    Tudo nasce reto (regra "*" lá no começo); aqui os blocos com borda ou fundo ganham um
    arredondado leve. Para mudar o quanto, basta trocar --raio (0 volta ao quadrado).
    As barras de abas continuam retas: são faixas de ponta a ponta, sem canto para arredondar. */
-:root { --raio: 5px; --raio-interno: calc(var(--raio) - 1px); }
+:root {
+  --raio: 5px;
+  --raio-interno: calc(var(--raio) - 1px);
+}
 
 .botao,
-.campos input, .campos select, .campo-solto,
-.chat-envio textarea, .chat-envio select,
-.barra.filtros select, .barra.filtros input[type="search"], .ordenar-movel select,
-.rolagem, .aviso, .cartao, .paleta, .convite,
-.campos fieldset.opcoes, .mensagem, .anexo-imagem, .anexo-arquivo, .anexo-pendente,
-dialog, .avatar, .triagem-cor, .relacionadas-lista li, .filtro-ativo { border-radius: var(--raio); }
+.campos input,
+.campos select,
+.campo-solto,
+.chat-envio textarea,
+.chat-envio select,
+.barra.filtros select,
+.barra.filtros input[type="search"],
+.ordenar-movel select,
+.rolagem,
+.aviso,
+.cartao,
+.paleta,
+.convite,
+.campos fieldset.opcoes,
+.mensagem,
+.anexo-imagem,
+.anexo-arquivo,
+.anexo-pendente,
+dialog,
+.avatar,
+.triagem-cor,
+.relacionadas-lista li,
+.filtro-ativo {
+  border-radius: var(--raio);
+}
 
-.status, .anexo-pendente img { border-radius: 3px; }
+.status,
+.anexo-pendente img {
+  border-radius: 3px;
+}
 
 /* Conteúdo que encosta na borda de um bloco arredondado acompanha a curva por dentro. */
-.anexo-imagem { overflow: hidden; }
-.avatar::before { border-radius: 2px; }
-dialog h2, .cartao > h2 { border-radius: var(--raio-interno) var(--raio-interno) 0 0; }
-.modal-x { border-radius: 0 var(--raio-interno) 0 0; }
-dialog .modal-acoes, .cartao .modal-acoes, dialog .chat-envio { border-radius: 0 0 var(--raio-interno) var(--raio-interno); }
-.rolagem thead th:first-child { border-top-left-radius: var(--raio-interno); }
-.rolagem thead th:last-child { border-top-right-radius: var(--raio-interno); }
+.anexo-imagem {
+  overflow: hidden;
+}
+
+.avatar::before {
+  border-radius: 2px;
+}
+
+dialog h2,
+.cartao>h2 {
+  border-radius: var(--raio-interno) var(--raio-interno) 0 0;
+}
+
+.modal-x {
+  border-radius: 0 var(--raio-interno) 0 0;
+}
+
+dialog .modal-acoes,
+.cartao .modal-acoes,
+dialog .chat-envio {
+  border-radius: 0 0 var(--raio-interno) var(--raio-interno);
+}
+
+.rolagem thead th:first-child {
+  border-top-left-radius: var(--raio-interno);
+}
+
+.rolagem thead th:last-child {
+  border-top-right-radius: var(--raio-interno);
+}
 
 /* Abas do filtro: um grupo só, arredondado nas duas pontas. */
-.filtro-abas button:first-child { border-radius: var(--raio) 0 0 var(--raio); }
-.filtro-abas button:last-child { border-radius: 0 var(--raio) var(--raio) 0; }
-.filtro-abas button:only-child { border-radius: var(--raio); }
+.filtro-abas button:first-child {
+  border-radius: var(--raio) 0 0 var(--raio);
+}
+
+.filtro-abas button:last-child {
+  border-radius: 0 var(--raio) var(--raio) 0;
+}
+
+.filtro-abas button:only-child {
+  border-radius: var(--raio);
+}
 
 @media (max-width: 720px) {
-  tbody tr { border-radius: var(--raio); }
+  tbody tr {
+    border-radius: var(--raio);
+  }
+
   /* Em tela cheia o modal não tem canto. */
-  dialog#modal, dialog#modal h2, dialog#modal .modal-x,
-  dialog#modal .modal-acoes, dialog#modal .chat-envio { border-radius: 0; }
+  dialog#modal,
+  dialog#modal h2,
+  dialog#modal .modal-x,
+  dialog#modal .modal-acoes,
+  dialog#modal .chat-envio {
+    border-radius: 0;
+  }
 }
