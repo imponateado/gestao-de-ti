@@ -1,47 +1,92 @@
-# Gestão de Serviços de TI — versão ASP.NET Core
+# Gestão de Serviços de TI
 
-A mesma aplicação do projeto Laravel ao lado, em C# (ASP.NET Core 10, MVC + Razor, EF Core com SQLite).
-O que cada função do PHP virou está em [MAPA.md](MAPA.md).
+Um gerenciador de chamados (tarefas) para equipes de TI, com uma conversa interna em cada tarefa, e-mails que viram tarefas e login só por passkey.
 
-## Rodar
+Feito em ASP.NET Core 10 (MVC + Razor) com EF Core e SQLite. O visual é sóbrio e não usa framework de CSS nem build de front-end: só HTML gerado no servidor e alguns scripts genéricos.
+
+## Funcionalidades
+
+- **Tarefas**: título, status (Aberta, Em andamento, Pausada, Concluída), responsável, projeto, triagem, sprint, data de abertura (fixa) e prazo. Passado o prazo sem concluir, a tarefa aparece como "Atrasada".
+- **Conversa por tarefa**: mensagens assinadas por quem está logado, em texto puro, Markdown ou HTML (higienizado), com até 5 anexos por mensagem (dá para colar um print). Toda alteração na tarefa fica registrada na conversa como um evento automático. A conversa inteira pode ser exportada em JSON.
+- **Tarefas relacionadas**: a relação vale nos dois sentidos e fica registrada nas duas conversas. Escrever `#0012` numa mensagem também relaciona as tarefas.
+- **E-mails que viram tarefas**: cada pessoa conecta a própria conta Google ou Microsoft (OAuth2) e escolhe uma pasta (no Gmail, um marcador). A cada 5 minutos o sistema traz os e-mails novos para a aba E-mails, agrupados por conversa, para aprovar (vira tarefa, com os anexos) ou reprovar. Respostas de uma conversa que já é tarefa entram direto nela. Se você quiser, as mensagens escritas no sistema saem como resposta a todos no e-mail original.
+- **Login só por passkey**: digital, rosto ou PIN do aparelho. Não existe senha. Quem não tem conta pede acesso e entra depois de aprovado. A primeira passkey é cadastrada por um link de acesso de uso único, válido por 48 horas.
+- **Papéis e permissões**: cada papel marca o que pode em cada recurso (ver, criar, editar, excluir…). Administradores podem tudo, e só eles mexem em papéis. Ninguém consegue dar a outra pessoa mais poder do que tem.
+- **Cadastros**: pessoas, times, projetos, sprints, triagens (com cor), diretrizes (regras de trabalho que aparecem no topo das tarefas do projeto) e uma wiki em Markdown.
+- **Excluir não apaga**: tudo tem exclusão lógica, ou seja, o registro some das telas mas continua no banco com a data e quem excluiu.
+- **Listas**: toda tabela pode ser ordenada por coluna e filtrada por coluna, por valores e por busca. No celular as tabelas viram cartões.
+- **Aparência**: dois estilos (DevBoard e Clássico), oito paletas claras e escuras e paletas criadas pelos próprios usuários.
+
+## Arquitetura: tudo é um CRUD
+
+O projeto segue uma **arquitetura orientada a recursos** (*Resource-Oriented Architecture*, ROA): cada coisa do sistema é um recurso, ou seja, uma tabela no banco com o seu CRUD (criar, ler, atualizar, excluir). As funcionalidades nascem dos relacionamentos entre essas tabelas.
+
+- Uma funcionalidade nova começa pela pergunta "qual recurso é este e com quais outros ele se relaciona?", e não por uma camada de serviço ou por uma ação especial.
+- Os controllers expõem só as ações de CRUD (`GET` para listar, `POST` para criar, `PUT` para editar, `DELETE` para excluir) sobre o recurso, em rotas como `/tarefas/{id}`.
+- Quando algo não cabe nessas ações (aprovar, enviar, arquivar), o caminho é criar outro recurso para isso (uma "aprovação", uma "resposta"), não um verbo novo na rota. Por exemplo, uma mensagem na conversa é um `POST` em `/tarefas/{id}/mensagens`, e não uma ação "comentar".
+- Os relacionamentos ficam no banco (chaves estrangeiras, tabelas de ligação) e as regras de negócio ficam próximas dos dados.
+
+Algumas rotas antigas ainda são verbos (`/pessoas/{id}/aprovar`, `/emails/{id}/reprovar`, `/emails/{id}/restaurar`, `/emails/buscar`, `/sair`). São exceções conhecidas e não devem servir de modelo.
+
+## Como rodar
+
+Requisito: [SDK do .NET 10](https://dotnet.microsoft.com/download).
 
 ```sh
-cd src/Gsti
-dotnet run                                   # http://localhost:8000 (abra por localhost, por causa das passkeys)
-dotnet run -- gsti:admin email@exemplo.com   # cria/promove um administrador e mostra o link de acesso
-dotnet run -- gsti:buscar-emails             # busca os e-mails agora (o site já faz isso a cada 5 min)
-
-cd ../..
-dotnet test                                  # os 98 testes (banco em memória, HTTP externo falso)
+git clone <este repositório>
+cd gsti/src/Gsti
+cp .env.example .env
+dotnet run
 ```
 
-A configuração vem do `src/Gsti/.env`, no mesmo formato do Laravel (variáveis de ambiente valem por cima).
-Sem `APP_KEY`, uma é gerada e gravada lá na primeira execução. Chaves usadas: `APP_KEY`, `APP_URL`,
-`APP_TIMEZONE`, `GSTI_ESTILO`, `PASSKEYS_ENDERECOS_EXTRAS`, `GOOGLE_CLIENT_ID/SECRET`,
-`MICROSOFT_CLIENT_ID/SECRET/TENANT`, `DB_DATABASE` (padrão `database/database.sqlite`) e `STORAGE_PATH`
-(padrão `storage/app/private`).
+Abra http://localhost:8000. Use `localhost`, não `127.0.0.1`, porque a passkey só vale no endereço em que foi cadastrada.
 
-## Levar os dados do Laravel
+O banco (`database/database.sqlite`) é criado sozinho na primeira execução, já com os papéis e as triagens padrão. A `APP_KEY` também é gerada e gravada no `.env` se estiver vazia.
 
-As tabelas e colunas são as mesmas, os tokens das conexões usam o formato de cifra do Laravel e as passkeys
-o formato do `web-auth/webauthn-lib`. Basta copiar:
+Para criar o primeiro acesso:
 
 ```sh
-cp ../.env src/Gsti/.env                                  # a mesma APP_KEY: tokens, avatares e passkeys continuam valendo
-mkdir -p src/Gsti/database src/Gsti/storage/app
-cp ../database/database.sqlite src/Gsti/database/
-cp -r ../storage/app/private src/Gsti/storage/app/
+dotnet run -- gsti:admin voce@exemplo.com
 ```
 
-Ajuste `APP_URL` para `http://localhost:8000` se ela estiver diferente: a passkey só vale no endereço em
-que foi cadastrada.
+O comando cria (ou promove) um administrador e mostra o link de acesso para cadastrar a passkey. Ele também serve como saída de emergência se o único administrador perder o aparelho.
 
-## O que mudou em relação ao Laravel
+Outros comandos:
 
-- A busca agendada de e-mails roda dentro do próprio site (`BuscaAgendada`); não há `schedule:work`.
-- O esquema nasce inteiro na primeira execução (`EnsureCreated`), com os papéis e as triagens que as
-  migrations inseriam. Para mudar o esquema daqui em diante, o caminho é adotar as migrations do EF.
-- O OAuth com Google e Microsoft é feito à mão (sem Socialite), com o mesmo fluxo e a checagem do `state`.
-- As mensagens de erro das passkeys, que no pacote saíam em inglês, estão em português.
-- O `Directory.Build.props` tem um `AllowMissingPrunePackageData`: o .NET do CachyOS veio sem o
-  `aspnet-targeting-pack`. Com esse pacote instalado, a linha pode sair.
+```sh
+dotnet run -- gsti:buscar-emails   # busca os e-mails agora (o site já faz isso a cada 5 minutos)
+```
+
+## Configuração
+
+Tudo fica no `src/Gsti/.env`. Variáveis de ambiente de verdade têm prioridade sobre ele.
+
+| Chave | Para quê |
+| --- | --- |
+| `APP_URL` | Endereço do sistema (padrão `http://localhost:8000`) |
+| `APP_KEY` | Chave de criptografia dos tokens das contas de e-mail (gerada sozinha) |
+| `APP_TIMEZONE` | Fuso horário (padrão `America/Sao_Paulo`) |
+| `PASSKEYS_ENDERECOS_EXTRAS` | Outros endereços aceitos para as passkeys, separados por vírgula (ex.: `https://*.trycloudflare.com`) |
+| `GSTI_ESTILO` | Estilo padrão: `devboard` ou `classico` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Aplicativo OAuth do Google (em branco, o Gmail não aparece) |
+| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT` | Aplicativo OAuth da Microsoft (em branco, o Outlook não aparece) |
+| `DB_DATABASE` | Caminho do banco (padrão `database/database.sqlite`) |
+| `STORAGE_PATH` | Pasta dos anexos (padrão `storage/app/private`) |
+
+O banco, os anexos e o `.env` não vão para o repositório.
+
+## Testes
+
+```sh
+dotnet test
+```
+
+São testes de integração com xUnit: cada um sobe o sistema com um banco SQLite em memória e respostas falsas no lugar das APIs do Google e da Microsoft.
+
+## Vindo da versão em Laravel
+
+O sistema começou em Laravel e foi reescrito em C#, mantendo as mesmas tabelas, o formato de criptografia dos tokens e o das passkeys. Para trazer os dados, basta copiar o `.env` (com a mesma `APP_KEY`), o `database/database.sqlite` e a pasta `storage/app/private` para dentro de `src/Gsti`.
+
+## Licença
+
+[MIT](LICENSE)
