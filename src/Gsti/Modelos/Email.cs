@@ -72,7 +72,7 @@ public class EmailRecebido : Registro
     /// <summary>Como cada situação aparece na lista, na ordem das abas.</summary>
     public static readonly OrderedDictionary<string, string> Situacoes = new()
     {
-        [Pendente] = "Pendente", [Aprovado] = "Virou tarefa", [Adicionado] = "Entrou na tarefa", [Reprovado] = "Reprovado",
+        [Pendente] = "Pendente", [Aprovado] = "Aprovado", [Adicionado] = "Entrou na tarefa", [Reprovado] = "Reprovado",
     };
 
     /// <summary>Tamanho máximo do texto que um e-mail leva para a conversa da tarefa.</summary>
