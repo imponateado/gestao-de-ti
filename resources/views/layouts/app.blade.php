@@ -36,6 +36,7 @@
     <symbol id="i-projetos" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
     <symbol id="i-papeis" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></symbol>
     <symbol id="i-triagem" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+    <symbol id="i-diretrizes" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20M8 7h8M8 11h6"/></symbol>
     <symbol id="i-configuracoes" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
     <symbol id="i-sair" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
     {{-- Botões só com ícone (classe so-icone), nos dois estilos --}}
@@ -82,6 +83,7 @@
         ['projetos', 'projetos.index', 'projetos.*', 'Projetos', 'projetos.ver'],
         ['papeis', 'papeis.index', 'papeis.*', 'Papéis', 'papeis.ver'],
         ['triagem', 'triagens.index', 'triagens.*', 'Triagem', 'triagens.ver'],
+        ['diretrizes', 'diretrizes.index', 'diretrizes.*', 'Diretrizes', 'diretrizes.ver'],
       ],
       'Conta' => [
         ['configuracoes', 'configuracoes', 'configuracoes*', 'Configurações', null],

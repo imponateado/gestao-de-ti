@@ -207,7 +207,8 @@ dialog h2 {
 .campos input,
 .campos select,
 .chat-envio select,
-.chat-envio textarea {
+.chat-envio textarea,
+.campos textarea {
   font: inherit;
   font-size: 14px;
   color: var(--texto);
@@ -220,6 +221,7 @@ dialog h2 {
 .campos input:focus,
 .campos select:focus,
 .chat-envio select:focus,
+.campos textarea:focus,
 .chat-envio textarea:focus { outline: 2px solid var(--texto); outline-offset: 1px; }
 .campos input:disabled { background: var(--fundo-alt); color: var(--texto-fraco); border-color: var(--borda-fraca); }
 .modal-acoes {
@@ -316,6 +318,14 @@ dialog.com-chat .modal-dados { flex: 0 0 min(380px, 40%); min-height: 0; overflo
   min-height: 0;
 }
 .chat[hidden] { display: none; }
+/* Diretrizes no topo da conversa: recolhidas; abertas, rolam sem engolir as mensagens. */
+.diretrizes { flex: none; border-bottom: 1px solid var(--borda); background: var(--fundo-alt); }
+.diretrizes[hidden], .diretrizes li[hidden], .diretrizes .status[hidden] { display: none; }
+.diretrizes summary { cursor: pointer; padding: 8px 12px; }
+.diretrizes ul { list-style: none; margin: 0; padding: 0 12px 8px; max-height: 35vh; overflow-y: auto; }
+.diretrizes li { padding: 6px 0; border-top: 1px solid var(--borda-fraca); }
+.diretrizes li summary { padding: 0; }
+.diretrizes li .texto { margin-top: 6px; color: var(--texto-fraco); }
 .chat h3 {
   margin: 0;
   font-weight: 400;
@@ -918,7 +928,7 @@ th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
   .botao { min-height: 44px; padding: 10px 14px; }
   .campos input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
   .campos select,
-  .chat-envio textarea,
+  .chat-envio textarea, .campos textarea,
   .barra.filtros select,
   .ordenar-movel select,
   .campo-solto { font-size: 16px; min-height: 44px; }

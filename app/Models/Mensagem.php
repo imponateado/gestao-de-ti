@@ -52,14 +52,20 @@ class Mensagem extends Model
     /** O texto em HTML já higienizado, pronto para a tela e para o e-mail; null em texto puro. */
     public function html(): ?string
     {
-        if (! in_array($this->formato, ['markdown', 'html'], true)) {
+        return self::paraHtml((string) $this->texto, $this->formato);
+    }
+
+    /** Texto em Markdown ou HTML convertido e higienizado; null em texto puro. Também usado pelas diretrizes. */
+    public static function paraHtml(string $texto, ?string $formato): ?string
+    {
+        if (! in_array($formato, ['markdown', 'html'], true)) {
             return null;
         }
 
         // Enter no chat é quebra de linha também no Markdown.
-        $html = $this->formato === 'markdown'
-            ? (string) Str::markdown((string) $this->texto, ['renderer' => ['soft_break' => "<br>\n"]])
-            : (string) $this->texto;
+        $html = $formato === 'markdown'
+            ? (string) Str::markdown($texto, ['renderer' => ['soft_break' => "<br>\n"]])
+            : $texto;
 
         // O texto vem de quem escreveu: só passam marcações de formatação, sem scripts, estilos nem imagens.
         return (self::$higienizador ??= new HtmlSanitizer((new HtmlSanitizerConfig)

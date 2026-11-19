@@ -53,6 +53,8 @@ class Papel extends Model
         'times' => ['rotulo' => 'Times', 'acoes' => ['ver' => 'Ver', 'criar' => 'Criar', 'editar' => 'Editar', 'excluir' => 'Excluir']],
         'projetos' => ['rotulo' => 'Projetos', 'acoes' => ['ver' => 'Ver', 'criar' => 'Criar', 'editar' => 'Editar', 'excluir' => 'Excluir']],
         'triagens' => ['rotulo' => 'Triagem', 'acoes' => ['ver' => 'Ver', 'criar' => 'Criar', 'editar' => 'Editar', 'excluir' => 'Excluir']],
+        // Sem edição: errou, exclui e cria de novo. Ler no modal da tarefa não pede permissão.
+        'diretrizes' => ['rotulo' => 'Diretrizes', 'acoes' => ['ver' => 'Ver', 'criar' => 'Criar', 'excluir' => 'Excluir']],
         // Criar, editar e excluir papéis é só para administradores: quem mexe aqui decide as próprias permissões.
         'papeis' => ['rotulo' => 'Papéis', 'acoes' => ['ver' => 'Ver']],
         'aparencias' => ['rotulo' => 'Aparências dos usuários', 'acoes' => [

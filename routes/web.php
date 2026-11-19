@@ -6,6 +6,7 @@ use App\Http\Controllers\AparenciaDosUsuariosController;
 use App\Http\Controllers\AutenticacaoController;
 use App\Http\Controllers\ConexaoController;
 use App\Http\Controllers\ConviteController;
+use App\Http\Controllers\DiretrizController;
 use App\Http\Controllers\EmailRecebidoController;
 use App\Http\Controllers\MensagemController;
 use App\Http\Controllers\PapelController;
@@ -94,6 +95,14 @@ Route::middleware('auth')->group(function () {
             ->middlewareFor('update', "can:{$recurso}.editar")
             ->middlewareFor('destroy', "can:{$recurso}.excluir");
     }
+
+    // Diretrizes: sem edição (errou, exclui e cria de novo). Lê-las no modal da tarefa não pede permissão.
+    Route::resource('diretrizes', DiretrizController::class)
+        ->only(['index', 'store', 'destroy'])
+        ->parameters(['diretrizes' => 'diretriz'])
+        ->middlewareFor('index', 'can:diretrizes.ver')
+        ->middlewareFor('store', 'can:diretrizes.criar')
+        ->middlewareFor('destroy', 'can:diretrizes.excluir');
 
     // Papéis: ver depende da permissão; criar, editar e excluir é só para administradores, porque é
     // aqui que se decide o que cada papel pode.

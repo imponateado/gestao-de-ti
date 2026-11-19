@@ -186,6 +186,21 @@
       <section class="chat" hidden>
         {{-- Resumo da tarefa, para não perder o contexto enquanto conversa --}}
         <h3 data-resumo></h3>
+        @if ($diretrizes->isNotEmpty())
+          {{-- Vêm todas; o chat.js mostra as da tarefa aberta (sem projeto = todas) e marca como nova a criada depois da abertura. --}}
+          <details class="diretrizes" data-diretrizes>
+            <summary>Diretrizes (<span data-diretrizes-total></span>) <span class="status andamento" data-diretrizes-novas hidden></span></summary>
+            <ul>
+              @foreach ($diretrizes as $diretriz)
+                <li data-projetos="{{ $diretriz->projetos->pluck('id')->join('|') }}" data-criada="{{ $diretriz->created_at->toDateString() }}">
+                  @if ($html = $diretriz->html())
+                    <details>
+                      <summary>{{ $diretriz->titulo }} <span class="status andamento" data-nova hidden>nova</span></summary>
+                      <div class="texto formatado">{!! $html !!}</div>
+                    </details>
+                  @else
+                    {{ $diretriz->titulo }} <span class="status andamento" data-nova hidden>nova</span>
+                  @endif
                 </li>
               @endforeach
             </ul>

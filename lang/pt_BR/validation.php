@@ -51,6 +51,7 @@ return [
         'fim' => 'fim',
         'cor' => 'cor',
         'texto' => 'mensagem',
+        'descricao' => 'descrição',
         'anexos' => 'anexos',
         'anexos.*' => 'anexo',
         'modo_chat' => 'modo do chat',

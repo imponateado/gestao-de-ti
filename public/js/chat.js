@@ -257,6 +257,28 @@
       registro.atrasada ? 'ATRASADA' : null,
     ].filter(Boolean).join(' · ');
 
+    // Diretrizes: as sem projeto e as do projeto da tarefa; "nova" = criada depois da abertura.
+    const diretrizes = chat.querySelector('[data-diretrizes]');
+    if (diretrizes) {
+      const projeto = String(registro.projeto_id ?? '');
+      const abertura = (registro.abertura ?? '').split('/').reverse().join('-'); // dd/mm/aaaa → aaaa-mm-dd
+      let total = 0;
+      let novas = 0;
+      for (const item of diretrizes.querySelectorAll('li[data-criada]')) {
+        const projetos = item.dataset.projetos ? item.dataset.projetos.split('|') : [];
+        item.hidden = projetos.length > 0 && !projetos.includes(projeto);
+        const nova = !item.hidden && !!abertura && item.dataset.criada > abertura;
+        item.querySelector('[data-nova]').hidden = !nova;
+        total += !item.hidden;
+        novas += nova;
+      }
+      diretrizes.hidden = !total;
+      diretrizes.open = false;
+      diretrizes.querySelector('[data-diretrizes-total]').textContent = total;
+      const aviso = diretrizes.querySelector('[data-diretrizes-novas]');
+      aviso.hidden = !novas;
+      aviso.textContent = novas === 1 ? '1 nova' : `${novas} novas`;
+    }
 
     mensagens = [];
     texto.value = '';

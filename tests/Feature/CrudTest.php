@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Anexo;
 use App\Models\Aparencia;
+use App\Models\Diretriz;
 use App\Models\Mensagem;
 use App\Models\Papel;
 use App\Models\Pessoa;
@@ -664,4 +665,45 @@ class CrudTest extends TestCase
         $this->get('/tarefas')->assertDontSee('status atrasada', false);
     }
 
+    public function test_diretrizes_so_se_criam_e_excluem_e_aparecem_na_conversa_da_tarefa(): void
+    {
+        $this->get('/diretrizes')->assertOk()->assertSee('Nenhuma diretriz cadastrada');
+        $projeto = Projeto::create(['nome' => 'Portal']);
+
+        $this->post('/diretrizes', ['titulo' => ' '])->assertSessionHasErrors('titulo');
+        $this->post('/diretrizes', ['titulo' => 'X', 'projetos' => [999]])->assertSessionHasErrors('projetos.0');
+        $this->post('/diretrizes', ['titulo' => 'API v2', 'projetos' => [$projeto->id]])->assertRedirect('/diretrizes');
+        $this->post('/diretrizes', ['titulo' => ' Usar skeleton loading ', 'descricao' => '**Sempre**<script>alert(1)</script>'])->assertRedirect('/diretrizes');
+
+        $global = Diretriz::where('titulo', 'Usar skeleton loading')->sole();
+        $doPortal = Diretriz::where('titulo', 'API v2')->sole();
+        $this->assertSame([$projeto->id], $doPortal->projetos->modelKeys());
+        // A mais nova primeiro; a última linha tem projeto e o modal continua listando os projetos.
+        $this->get('/diretrizes')->assertSeeInOrder(['Usar skeleton loading', 'Todos os projetos', 'API v2', 'Portal'])
+            ->assertSee('name="projetos[]" value="'.$projeto->id.'"', false)
+            ->assertSee('<strong>Sempre</strong>', false)->assertDontSee('<script>alert', false);
+
+        // Sem edição.
+        $this->put("/diretrizes/{$global->id}", ['titulo' => 'Outra'])->assertStatus(405);
+
+        // Na tarefa vêm todas, com os projetos de cada uma, para o chat.js filtrar.
+        $this->get('/tarefas')->assertOk()
+            ->assertSee('data-projetos="" data-criada="'.today()->toDateString().'"', false)
+            ->assertSee('data-projetos="'.$projeto->id.'"', false);
+
+        // Projeto excluído: a diretriz continua presa a ele, não vira "para todos".
+        $projeto->delete();
+        $this->assertSame([$projeto->id], $doPortal->refresh()->projetos->modelKeys());
+        $this->get('/diretrizes')->assertSee('Projeto excluído');
+
+        $this->delete("/diretrizes/{$global->id}")->assertRedirect('/diretrizes');
+        $this->assertSoftDeleted($global);
+        $this->get('/tarefas')->assertDontSee('Usar skeleton loading');
+
+        // O Analista não tem as permissões: não vê a aba, mas lê as diretrizes na tarefa.
+        $this->entrarComo(['nome' => 'Comum', 'email' => 'comum@teste.com', 'papel' => 'Analista', 'admin' => false]);
+        $this->get('/diretrizes')->assertForbidden();
+        $this->post('/diretrizes', ['titulo' => 'Outra'])->assertForbidden();
+        $this->get('/tarefas')->assertOk()->assertSee('API v2')->assertDontSee('href="'.route('diretrizes.index').'"', false);
+    }
 }

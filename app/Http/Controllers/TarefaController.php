@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Diretriz;
 use App\Models\Pessoa;
 use App\Models\Projeto;
 use App\Models\Sprint;
@@ -27,6 +28,8 @@ class TarefaController extends Controller
             'projetos' => Projeto::emOrdemAlfabetica(),
             'triagens' => Triagem::emOrdemAlfabetica(),
             'sprints' => Sprint::daMaisRecente(),
+            // Todas: o chat.js mostra as da tarefa aberta.
+            'diretrizes' => Diretriz::with('projetos')->latest('id')->get(),
         ]);
     }
 

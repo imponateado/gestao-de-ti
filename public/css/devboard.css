@@ -504,7 +504,7 @@
   .campos input:not([type="checkbox"], [type="radio"], [type="color"], [type="date"]),
   .campos select,
   .chat-envio select,
-  .chat-envio textarea,
+  .chat-envio textarea, .campos textarea,
   .campo-solto {
     min-height: 40px;
     padding: 0 12px;
@@ -516,15 +516,15 @@
     color-scheme: inherit;
     transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
-  .chat-envio textarea { padding: 9px 12px; line-height: 1.5; }
+  .chat-envio textarea, .campos textarea { padding: 9px 12px; line-height: 1.5; }
   .campos input:not([type="checkbox"], [type="radio"], [type="color"], [type="date"]):hover,
   .campos select:hover,
-  .chat-envio textarea:hover,
+  .chat-envio textarea:hover, .campos textarea:hover,
   .campo-solto:hover { background: var(--active); }
   .campos input:focus,
   .campos select:focus,
   .chat-envio select:focus,
-  .chat-envio textarea:focus,
+  .chat-envio textarea:focus, .campos textarea:focus,
   .campo-solto:focus { outline: none; background: var(--surface); border-color: var(--accent); }
   .campos input:disabled,
   .chat-envio textarea:disabled { background: transparent; color: var(--fg-3); border-color: var(--line); border-style: dashed; }
@@ -606,6 +606,11 @@
     font-weight: 500;
     text-transform: none;
   }
+  .diretrizes { background: transparent; border-bottom-color: var(--line); font-size: 13px; }
+  .diretrizes summary { padding: 10px 24px; color: var(--fg-2); font-weight: 500; }
+  .diretrizes ul { padding: 0 24px 10px; }
+  .diretrizes li { border-top-color: var(--line); }
+  .diretrizes li summary { padding: 0; color: var(--fg); font-weight: 400; }
   .mensagens { gap: 10px; padding: 16px 24px; }
   .mensagem {
     padding: 8px 12px;
@@ -783,7 +788,7 @@
     .ordenar-movel select { min-height: 44px; font-size: 16px; }
     .campos input:not([type="checkbox"], [type="radio"], [type="color"], [type="date"]),
     .campos select,
-    .chat-envio textarea,
+    .chat-envio textarea, .campos textarea,
     .campo-solto { min-height: 44px; font-size: 16px; }
     .filtro-abas { align-self: stretch; }
     .filtro-abas button { min-height: 40px; }
@@ -814,6 +819,8 @@
     .erros { margin: 8px 16px 0; }
     .mensagens { padding: 12px 16px; }
     .chat h3, .previa h3 { padding: 8px 16px; }
+    .diretrizes summary { padding: 8px 16px; }
+    .diretrizes ul { padding: 0 16px 8px; }
     .chat-envio { padding: 8px 16px 12px; }
 
     /* Sem login: a marca vira uma faixa no alto */
