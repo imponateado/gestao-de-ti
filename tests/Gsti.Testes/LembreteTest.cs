@@ -82,6 +82,19 @@ public class LembreteTest : TesteBase
     }
 
     [Fact]
+    public void Dispensar_e_adiar_aceitam_horario_com_fuso()
+    {
+        var eu = EntrarComo();
+        var lembrete = Criar(eu, "Daily", new DateTime(2026, 11, 20, 9, 5, 0), "diario");
+
+        PutJson($"/lembretes/{lembrete.Id}", new { tocado_ate = "2026-11-20T09:05:00-03:00" }).AssertOk();
+        Assert.Equal(new DateTime(2026, 11, 20, 9, 5, 0), Recarregar(lembrete).TocadoAte);
+
+        PutJson($"/lembretes/{lembrete.Id}", new { adiado_ate = "2026-11-21T12:30:00.000Z" }).AssertOk();
+        Assert.Equal(new DateTime(2026, 11, 21, 9, 30, 0), Recarregar(lembrete).AdiadoAte);
+    }
+
+    [Fact]
     public void Lembrete_de_outra_pessoa_e_proibido()
     {
         EntrarComo();

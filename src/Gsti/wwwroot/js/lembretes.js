@@ -5,11 +5,18 @@
   const token = document.querySelector('meta[name="csrf-token"]').content;
   const sino = document.querySelector('[data-sino]');
   const agendados = new Map();   // chave (id|toca_em) -> timeout
-  const mostrados = new Set();   // chaves que já tocaram nesta página
+  // Chaves (id|ocorrência) que já tocaram nesta sessão do navegador: o app tem várias páginas, e sem isso
+  // um alarme ignorado tocaria a cada clique, em todas as abas.
+  const lerVistos = () => { try { return JSON.parse(sessionStorage.getItem('lembretes-vistos')) || []; } catch { return []; } };
+  const mostrados = new Set(lerVistos());
+  const lembrar = (k) => {
+    mostrados.add(k);
+    try { sessionStorage.setItem('lembretes-vistos', JSON.stringify([...mostrados].slice(-200))); } catch { /* sem armazenamento: vale só nesta página */ }
+  };
   const esperando = [];          // avisos que aguardam a aba voltar a ficar visível
   let pilha;
 
-  const chave = (l) => l.id + '|' + l.toca_em;
+  const chave = (l) => l.id + '|' + (l.ocorrencia || '') + '|' + l.toca_em;
 
   // --- Som: dois tons de 880 Hz de 180 ms. Sem arquivo; se o navegador ainda não liberou o áudio, fica mudo.
   let audio;
@@ -39,6 +46,7 @@
   };
 
   sino?.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) { return; }
     if (!('Notification' in window) || Notification.permission !== 'default') { return; }
     e.preventDefault();
     const ir = () => { location.href = sino.href; };
@@ -82,14 +90,16 @@
       agir({ adiado_ate: new Date(Date.now() + 10 * 60000).toISOString() }));
 
     pilha.appendChild(aviso);
-    aviso.querySelector('[data-dispensar]').focus({ preventScroll: true });
   };
 
   const tocar = (l) => {
     if (mostrados.has(chave(l))) { return; }
-    mostrados.add(chave(l));
-    notificar(l);      // sai na hora, mesmo com a aba escondida
-    bipar();
+    lembrar(chave(l));
+    // Atrasado de verdade (a aba estava fechada, por exemplo): aparece, mas sem som nem notificação.
+    if (Date.now() - new Date(l.toca_em).getTime() < 2 * 60000) {
+      notificar(l);    // sai na hora, mesmo com a aba escondida
+      bipar();
+    }
     if (document.hidden) { esperando.push(l); } else { mostrar(l); }
   };
 

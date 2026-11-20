@@ -1042,7 +1042,7 @@ dialog.folha.sem-animacao[open] {
     .planner-ponto { background: var(--accent); }
   }
 
-  .sino-contador { background: var(--btn); color: #ffffff; border-radius: 999px; }
+  .sino-contador { background: var(--btn); color: var(--bg); border-radius: 999px; }
   .alarme {
     border: 0;
     border-radius: var(--r-md);
