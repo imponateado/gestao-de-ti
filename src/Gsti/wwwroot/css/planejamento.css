@@ -1045,6 +1045,199 @@ main.planejamento table {
   }
 }
 
+/* ------------------------------------------------------------ visões do quadro (abas, lista, calendário, Gantt, atividade) */
+.quadro-visoes {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--borda-fraca);
+}
+
+.quadro-visoes a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--texto-fraco);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.quadro-visoes a[aria-current] {
+  border-bottom-color: var(--borda);
+  color: var(--texto);
+  font-weight: 700;
+}
+
+/* O título que abre a tarefa no modal, em todas as visões */
+.visao-titulo, .gantt-tarefa, .visao-evento {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.visao-titulo:hover, .gantt-tarefa:hover { text-decoration: underline; }
+
+.visao-meta, .visao-nota {
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+.visao-meta.vencendo, .visao-tabela .vencendo, .visao-evento.vencendo { color: var(--texto); font-weight: 700; }
+
+.visao-lista section + section { margin-top: 16px; }
+.visao-lista h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; }
+
+.visao-lista ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--borda-fraca);
+}
+
+.visao-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 10px;
+}
+
+.visao-lista li + li { border-top: 1px solid var(--borda-fraca); }
+.visao-lista .visao-titulo { flex: 1 1 200px; }
+.visao-lista .card-importante { margin-left: 0; }
+
+.visao-tabela { font-variant-numeric: tabular-nums; }
+
+.visao-calendario-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.visao-calendario-topo h3 { margin: 0; min-width: 11em; text-align: center; }
+.visao-calendario-topo h3::first-letter { text-transform: uppercase; }
+
+.visao-calendario {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--borda-fraca);
+  border-left: 1px solid var(--borda-fraca);
+}
+
+.visao-semana, .visao-dia {
+  border-right: 1px solid var(--borda-fraca);
+  border-bottom: 1px solid var(--borda-fraca);
+}
+
+.visao-semana { padding: 4px 6px; font-size: 12px; font-weight: 700; color: var(--texto-fraco); }
+
+.visao-dia {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 88px;
+  padding: 4px;
+}
+
+.visao-dia.fora { background: var(--fundo-alt); }
+.visao-dia.fora .visao-dia-numero { color: var(--texto-fraco); }
+.visao-dia.hoje .visao-dia-numero { outline: 2px solid var(--borda); outline-offset: 1px; font-weight: 700; }
+.visao-dia-numero { align-self: flex-start; padding: 0 3px; font-size: 12px; }
+
+.visao-evento {
+  display: block;
+  padding: 1px 4px;
+  overflow: hidden;
+  border: 1px solid var(--borda-fraca);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.visao-evento .triagem-cor { width: 8px; height: 8px; }
+
+.visao-gantt {
+  display: grid;
+  grid-template-columns: minmax(160px, 240px) repeat(var(--dias), 28px);
+  gap: 4px 0;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gantt-cabeca, .gantt-tarefa {
+  grid-column: 1;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding-right: 8px;
+  background: var(--fundo);
+}
+
+.gantt-cabeca { font-size: 12px; font-weight: 700; color: var(--texto-fraco); }
+.gantt-tarefa { overflow: hidden; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+.gantt-dia { font-size: 11px; text-align: center; color: var(--texto-fraco); }
+.gantt-dia.fim { background: var(--fundo-alt); }
+.gantt-dia.hoje { color: var(--texto); font-weight: 700; box-shadow: inset 0 -2px 0 var(--borda); }
+
+.gantt-barra {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 1px solid var(--borda);
+  background: var(--fundo-alt);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.gantt-barra .triagem-cor { flex: none; width: 8px; height: 8px; }
+.gantt-barra.vencendo { border-style: double; border-width: 3px; font-weight: 700; }
+.gantt-barra.concluida { opacity: .55; }
+
+.visao-atividade {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--borda-fraca);
+}
+
+.visao-atividade li {
+  display: grid;
+  grid-template-columns: 7em 10em minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 8px 10px;
+}
+
+.visao-atividade li + li { border-top: 1px solid var(--borda-fraca); }
+.visao-atividade time { font-size: 12px; color: var(--texto-fraco); font-variant-numeric: tabular-nums; }
+.visao-evento-texto { overflow-wrap: anywhere; }
+
+@media (max-width: 720px) {
+  .visao-dia { min-height: 56px; padding: 2px; }
+  .visao-evento { padding: 0 2px; font-size: 11px; }
+  .visao-evento .triagem-cor { display: none; }
+  .visao-gantt { grid-template-columns: 120px repeat(var(--dias), 24px); }
+  .visao-atividade li { grid-template-columns: auto minmax(0, 1fr); }
+  .visao-atividade li > :nth-child(n + 3) { grid-column: 1 / -1; }
+}
+
 /* ------------------------------------------------------------ DevBoard */
 [data-estilo="devboard"] {
   .quadro-filtros label { font: 500 12px var(--font); color: var(--fg-2); }
@@ -1183,6 +1376,24 @@ main.planejamento table {
     nav.barra-inferior a:focus-visible { outline-offset: -2px; }
     .flutuante { padding: 0; border-radius: 999px; box-shadow: var(--shadow-2); font: 400 28px/1 var(--font); }
   }
+
+  /* Visões do quadro */
+  .quadro-visoes { border-bottom-color: var(--line); }
+  .quadro-visoes a { color: var(--fg-2); font: 500 13px var(--font); }
+  .quadro-visoes a[aria-current] { border-bottom-color: var(--accent); color: var(--fg); }
+  .visao-meta, .visao-nota, .visao-atividade time, .gantt-cabeca, .gantt-dia, .visao-semana { color: var(--fg-3); }
+  .visao-meta.vencendo, .visao-tabela .vencendo, .visao-evento.vencendo { color: var(--er); font-weight: 500; }
+  .visao-lista ul, .visao-atividade { border-color: var(--line); border-radius: var(--r-md); background: var(--surface); }
+  .visao-lista li + li, .visao-atividade li + li { border-top-color: var(--line); }
+  .visao-calendario { border-color: var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
+  .visao-semana, .visao-dia { border-color: var(--line); }
+  .visao-dia.fora, .gantt-dia.fim { background: var(--surface-2); }
+  .visao-dia.hoje .visao-dia-numero { outline: 0; border-radius: 999px; background: var(--accent); color: var(--bg); }
+  .visao-evento { border: 0; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent-fg); }
+  .gantt-cabeca, .gantt-tarefa { background: var(--bg); }
+  .gantt-dia.hoje { color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+  .gantt-barra { border: 0; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent-fg); }
+  .gantt-barra.vencendo { border: 0; background: var(--er); color: var(--bg); font-weight: 500; }
 }
 
 /* ------------------------------------------------------------ botão dia/noite */

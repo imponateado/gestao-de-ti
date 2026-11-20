@@ -123,6 +123,105 @@ public class KanbanTest : TesteBase
     }
 
     [Fact]
+    public void Abas_das_visoes_levam_os_filtros()
+    {
+        EntrarComo();
+
+        Get("/kanban?importantes=1&visao=gantt").AssertOk()
+            .AssertSeeInOrder("Quadro", "Lista", "Tabela", "Calendário", "Gantt", "Atividade")
+            .AssertSee("href=\"/kanban?visao=tabela&amp;importantes=1\"", false)
+            .AssertSee("aria-current=\"page\" href=\"/kanban?visao=gantt&amp;importantes=1\"", false)
+            .AssertSee("href=\"/kanban/tarefas.csv?importantes=1\"", false);
+    }
+
+    [Theory]
+    [InlineData("lista")]
+    [InlineData("tabela")]
+    public void Lista_e_tabela_mostram_as_tarefas_com_o_status(string visao)
+    {
+        EntrarComo();
+        CriarTarefa("Trocar toner", "Em revisão");
+
+        Get($"/kanban?visao={visao}").AssertOk().AssertSee("Trocar toner").AssertSee("Em revisão").AssertDontSee("class=\"quadro-coluna\"", false);
+    }
+
+    [Fact]
+    public void Calendario_poe_a_tarefa_no_dia_do_prazo()
+    {
+        EntrarComo();
+        CriarTarefa("Renovar SSL", extra: t => t.Prazo = new DateOnly(2026, 11, 24));
+        CriarTarefa("Backup mensal");
+
+        var corpo = Get("/kanban?visao=calendario&mes=2026-11").AssertOk()
+            .AssertSee("Novembro de 2026").AssertSee("1 tarefa sem prazo fica de fora").Corpo;
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(corpo, "class=\"visao-evento"));
+        var dia24 = corpo.IndexOf("data-dia=\"2026-11-24\"");
+        Assert.InRange(corpo.IndexOf("Renovar SSL"), dia24, corpo.IndexOf("data-dia=\"2026-11-25\""));
+    }
+
+    [Fact]
+    public void Gantt_desenha_da_abertura_ao_prazo()
+    {
+        EntrarComo();
+        CriarTarefa("Migrar wiki", extra: t => (t.Abertura, t.Prazo) = (new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 6)));
+        CriarTarefa("Sem prazo");
+
+        // Começa no dia 1 da faixa (a primeira abertura) e ocupa 5 dias.
+        Get("/kanban?visao=gantt").AssertOk()
+            .AssertSee("Migrar wiki").AssertSee("grid-column: 2 / span 5", false)
+            .AssertSee("1 tarefa sem prazo fica de fora");
+    }
+
+    [Fact]
+    public void Atividade_mostra_os_eventos_mais_recentes_das_tarefas_do_quadro()
+    {
+        EntrarComo();
+        Post("/tarefas", new { titulo = "Trocar toner", status = "A fazer" });
+        var tarefa = Banco.Tarefas.Single();
+        PutJson($"/tarefas/{tarefa.Id}", new { status = "Em andamento" });
+
+        Get("/kanban?visao=atividade").AssertOk()
+            .AssertSeeInOrder("Status: A fazer → Em andamento", "Tarefa aberta.")
+            .AssertSee("Trocar toner");
+    }
+
+    [Fact]
+    public void Csv_exporta_as_tarefas_filtradas_para_a_planilha()
+    {
+        EntrarComo();
+        var bruno = CriarPessoa("Bruno", "bruno@exemplo.com");
+        CriarTarefa("Trocar toner; 2º andar", extra: t => (t.ResponsavelId, t.Prazo) = (bruno.Id, new DateOnly(2026, 11, 24)));
+        CriarTarefa("=HYPERLINK(\"x\")", extra: t => t.ResponsavelId = bruno.Id);
+        CriarTarefa("De outro");
+
+        var resposta = Get($"/kanban/tarefas.csv?responsavel_id={bruno.Id}").AssertOk();
+        Assert.StartsWith("text/csv", resposta.Cabecalho("Content-Type"));
+        Assert.Contains("attachment", resposta.Cabecalho("Content-Disposition"));
+        var linhas = resposta.Corpo.TrimStart('﻿').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal("Número;Título;Status;Triagem;Importante;Responsável;Projeto;Sprint;Abertura;Prazo;Atrasada", linhas[0]);
+        Assert.Equal(3, linhas.Length);
+        Assert.Contains(linhas, l => l.Contains("\"Trocar toner; 2º andar\";A fazer;;Não;Bruno;;;") && l.Contains(";24/11/2026;"));
+        // Fórmula não vira fórmula no Excel.
+        Assert.Contains(linhas, l => l.Contains("\"'=HYPERLINK(\"\"x\"\")\""));
+        Assert.DoesNotContain(linhas, l => l.Contains("De outro"));
+    }
+
+    [Fact]
+    public void Csv_so_com_as_tarefas_visiveis_e_com_permissao()
+    {
+        var eu = EntrarComPapel("kanban.ver", "tarefas.ver");
+        CriarTarefa("Minha", extra: t => t.ResponsavelId = eu.Id);
+        CriarTarefa("De outro");
+
+        Get("/kanban/tarefas.csv").AssertOk().AssertSee("Minha").AssertDontSee("De outro");
+        Sair();
+        Banco.Papeis.Add(new Papel { Nome = "Sem quadro", Permissoes = ["tarefas.ver"] });
+        Banco.SaveChanges();
+        EntrarComo("Caio", "caio@exemplo.com", "Sem quadro", admin: false);
+        Get("/kanban/tarefas.csv").AssertForbidden();
+    }
+
+    [Fact]
     public void Criar_pelo_kanban_volta_para_o_kanban()
     {
         EntrarComo();

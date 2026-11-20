@@ -5,6 +5,11 @@
     var filtro = Model.Filtro;
     string Ancora(string status) => "coluna-" + Array.IndexOf(Tarefa.StatusPossiveis, status);
     // Estado vazio: um convite para usar a coluna, não só "nenhum card".
+    var icones = new Dictionary<string, string>
+    {
+        ["quadro"] = "kanban", ["lista"] = "tarefas", ["tabela"] = "tabela",
+        ["calendario"] = "planner", ["gantt"] = "gantt", ["atividade"] = "atividade",
+    };
     var vazio = new Dictionary<string, string>
     {
         ["Backlog"] = "Guarde aqui o que ainda não tem vez",
@@ -18,6 +23,7 @@
 
 <div class="barra">
   <h2>Kanban</h2>
+  <a class="botao" href="/kanban/tarefas.csv@(filtro.Vazio ? "" : "?" + filtro.Query())" download>@Icone("baixar") Planilha CSV</a>
   @if (podeCriar)
   {
     <button class="botao cheio" type="button" data-novo>+ Nova tarefa</button>
@@ -25,8 +31,17 @@
   }
 </div>
 
+@* As visões são as mesmas tarefas filtradas; cada aba leva os filtros junto. *@
+<div class="quadro-visoes" role="navigation" aria-label="Visões">
+  @foreach (var (chave, nome) in KanbanController.Visoes)
+  {
+    <a @(Se(Model.Visao == chave, "aria-current=\"page\"")) href="@filtro.Url(chave)">@Icone(icones[chave])@nome</a>
+  }
+</div>
+
 @* Filtros no servidor (query string); a legenda mostra o que cada cor de triagem quer dizer. *@
 <form class="quadro-filtros" method="get" action="/kanban">
+  <input type="hidden" name="visao" value="@Model.Visao">
   <label>Projeto
     <select name="projeto_id">
       <option value="">Todos</option>
@@ -56,9 +71,9 @@
   </label>
   <label class="quadro-caixa"><input type="checkbox" name="importantes" value="1" @(Se(filtro.Importantes, "checked"))> Só importantes</label>
   <button class="botao" type="submit">Filtrar</button>
-  @if (filtro != new KanbanController.Filtro(null, null, null, false))
+  @if (!filtro.Vazio)
   {
-    <a class="filtro-limpar" href="/kanban">Limpar</a>
+    <a class="filtro-limpar" href="/kanban?visao=@Model.Visao">Limpar</a>
   }
 </form>
 
@@ -72,6 +87,12 @@
   </ul>
 }
 
+@if (Model.Visao != "quadro")
+{
+  @await Html.PartialAsync("~/Views/Kanban/_Visoes.cshtml", Model)
+}
+else
+{
 @* Celular: uma coluna por vez; os chips levam direto a cada uma e acompanham a rolagem. *@
 <nav class="quadro-chips" aria-label="Colunas">
   @foreach (var (status, cards) in Model.Colunas)
@@ -103,8 +124,9 @@
     </section>
   }
 </div>
+}
 
-@if (podeEditar)
+@if (podeEditar && Model.Visao == "quadro")
 {
   @await Html.PartialAsync("~/Views/Shared/_Mover.cshtml")
 }
