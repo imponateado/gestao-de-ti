@@ -773,6 +773,163 @@ dialog.folha.sem-animacao[open] {
   }
 }
 
+/* ------------------------------------------------------------ lembretes: sino e alarme */
+.sino {
+  position: relative;
+}
+
+.sino-contador {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 16px;
+  padding: 0 4px;
+  background: var(--texto);
+  color: var(--fundo);
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Embaixo à direita; no celular, na largura toda acima da barra inferior (--barra-inferior, 0 enquanto ela não existe) */
+.alarmes {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  display: grid;
+  gap: 8px;
+  width: min(380px, calc(100vw - 32px));
+}
+
+.alarme {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  padding: 12px;
+  background: var(--fundo);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+}
+
+.alarme-sino {
+  width: 24px;
+  height: 24px;
+  transform-origin: 50% 0;
+}
+
+.alarme-texto {
+  min-width: 0;
+}
+
+.alarme-texto strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.alarme-texto p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--texto-fraco);
+  overflow-wrap: anywhere;
+}
+
+.alarme-acoes {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.alarme .botao {
+  min-height: 36px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .alarme {
+    animation: alarme-entra 250ms var(--ease-ui);
+  }
+
+  .alarme.saindo {
+    animation: alarme-sai 160ms ease-in forwards;
+  }
+
+  .alarme-sino {
+    animation: sino-balanca 500ms ease-in-out 250ms 2;
+  }
+
+  .alarme .botao {
+    transition: background-color 160ms var(--ease-ui), color 160ms var(--ease-ui), transform 160ms var(--ease-ui);
+  }
+
+  .alarme .botao:active {
+    transform: scale(.97);
+  }
+}
+
+/* Sem movimento: só a opacidade */
+@media (prefers-reduced-motion: reduce) {
+  .alarme {
+    animation: alarme-aparece 200ms linear;
+  }
+
+  .alarme.saindo {
+    animation: alarme-some 160ms linear forwards;
+  }
+}
+
+@keyframes alarme-entra {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes alarme-sai {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes alarme-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes alarme-some {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sino-balanca {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(14deg); }
+  75% { transform: rotate(-14deg); }
+}
+
+@media (max-width: 720px) {
+  .alarmes {
+    right: 0;
+    bottom: var(--barra-inferior, 0px);
+    left: 0;
+    width: auto;
+    gap: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .alarme {
+    border-width: 1px 0 0;
+  }
+
+  .alarme .botao {
+    min-height: 44px;
+  }
+}
+
 /* ------------------------------------------------------------ DevBoard */
 [data-estilo="devboard"] {
   .quadro-filtros label { font: 500 12px var(--font); color: var(--fg-2); }
@@ -883,5 +1040,20 @@ dialog.folha.sem-animacao[open] {
     .planner-faixa button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-fg); }
     .planner-faixa button[aria-pressed="true"] strong { color: var(--accent-fg); }
     .planner-ponto { background: var(--accent); }
+  }
+
+  .sino-contador { background: var(--btn); color: #ffffff; border-radius: 999px; }
+  .alarme {
+    border: 0;
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--fg);
+    box-shadow: var(--shadow-2);
+  }
+  .alarme-sino { color: var(--accent); }
+  .alarme-texto p { color: var(--fg-3); }
+
+  @media (max-width: 720px) {
+    .alarme { border-radius: var(--r-md) var(--r-md) 0 0; }
   }
 }

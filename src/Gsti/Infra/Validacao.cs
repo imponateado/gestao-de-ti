@@ -141,6 +141,7 @@ public class Validador(Entrada entrada)
         ["admin"] = "administrador", ["pasta"] = "pasta", ["permissoes"] = "permissões", ["permissoes.*"] = "permissão",
         ["pessoa_id"] = "pessoa", ["tipo"] = "tipo", ["dias"] = "dias", ["observacao"] = "observação", ["relacionadas"] = "tarefas relacionadas", ["relacionadas.*"] = "tarefa relacionada",
         ["data"] = "data", ["hora"] = "hora", ["duracao_minutos"] = "duração", ["repetir_semanalmente"] = "repetir toda semana", ["tarefa_id"] = "tarefa", ["ocorrencia"] = "dia de origem",
+        ["quando"] = "quando", ["repetir"] = "repetição", ["tocado_ate"] = "toque dispensado", ["adiado_ate"] = "adiamento",
     };
 
     public Entrada Entrada { get; } = entrada;

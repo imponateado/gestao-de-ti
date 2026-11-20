@@ -32,6 +32,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     public DbSet<Diretriz> Diretrizes => Set<Diretriz>();
     public DbSet<Ausencia> Ausencias => Set<Ausencia>();
     public DbSet<BlocoDoPlanner> BlocosDoPlanner => Set<BlocoDoPlanner>();
+    public DbSet<Lembrete> Lembretes => Set<Lembrete>();
     public DbSet<PaginaWiki> PaginasWiki => Set<PaginaWiki>();
     public DbSet<Aparencia> Aparencias => Set<Aparencia>();
     public DbSet<Conexao> Conexoes => Set<Conexao>();
@@ -170,6 +171,13 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.HasQueryFilter(b => b.DeletedAt == null);
             e.HasOne(b => b.Pessoa).WithMany().HasForeignKey(b => b.PessoaId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(b => b.Tarefa).WithMany().HasForeignKey(b => b.TarefaId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelo.Entity<Lembrete>(e =>
+        {
+            e.ToTable("lembretes");
+            e.HasQueryFilter(l => l.DeletedAt == null);
+            e.HasOne(l => l.Pessoa).WithMany().HasForeignKey(l => l.PessoaId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelo.Entity<Aparencia>(e =>
@@ -357,6 +365,17 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
                     foreign key ("tarefa_id") references tarefas ("id") on delete set null);
                 create index "IX_blocos_planner_pessoa_id" on blocos_planner ("pessoa_id");
                 create index "IX_blocos_planner_tarefa_id" on blocos_planner ("tarefa_id");
+                """);
+        }
+
+        if (!TemTabela("lembretes"))
+        {
+            Database.ExecuteSqlRaw("""
+                create table lembretes ("id" integer primary key autoincrement not null, "pessoa_id" integer not null, "titulo" text not null,
+                    "conteudo" text, "quando" text not null, "repetir" text not null, "tocado_ate" text, "adiado_ate" text,
+                    "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer,
+                    foreign key ("pessoa_id") references pessoas ("id") on delete cascade);
+                create index "IX_lembretes_pessoa_id" on lembretes ("pessoa_id");
                 """);
         }
 

@@ -110,6 +110,13 @@ public partial class Banco
         .Where(a => a.Inicio <= ate && a.Inicio >= de.AddDays(-366)) // ponytail: o máximo são 366 dias; o Fim() exato é conferido em memória
         .ToList().Where(a => a.Fim() >= de).OrderBy(a => a.Inicio).ToList();
 
+    /// <summary>Quantos lembretes da pessoa tocam hoje ou já deviam ter tocado (o número do sino).</summary>
+    public int LembretesDeHoje(int pessoaId)
+    {
+        var fim = Relogio.Hoje.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        return Lembretes.Where(l => l.PessoaId == pessoaId).ToList().Count(l => l.TocaEm() < fim);
+    }
+
     /// <summary>Pessoas ativas em ordem alfabética (sem as solicitações pendentes).</summary>
     public List<Pessoa> PessoasAtivasEmOrdem() => Pessoas.Where(p => p.Situacao == Pessoa.Ativa).ToList().EmOrdemAlfabetica(p => p.Nome, p => p.Id);
 

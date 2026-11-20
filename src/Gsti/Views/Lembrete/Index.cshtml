@@ -1,0 +1,95 @@
+@model List<Lembrete>
+@using System.Globalization
+@{
+    string[] dias = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+    var hoje = Relogio.Hoje;
+    // "Hoje, 09:05", "Amanhã, 09:05", "Segunda, 09:05" (na semana) ou "23/12, 09:05"
+    string Quando(DateTime momento)
+    {
+        var dia = DateOnly.FromDateTime(momento);
+        var nome = dia < hoje ? "Atrasado desde " + momento.ToString("dd/MM", CultureInfo.InvariantCulture)
+            : dia == hoje ? "Hoje" : dia == hoje.AddDays(1) ? "Amanhã"
+            : dia < hoje.AddDays(7) ? dias[(int)dia.DayOfWeek] : momento.ToString("dd/MM", CultureInfo.InvariantCulture);
+        return nome + ", " + momento.ToString("HH:mm", CultureInfo.InvariantCulture);
+    }
+    var agora = Relogio.Agora;
+    var padrao = new DateTime(agora.Year, agora.Month, agora.Day, agora.Hour, 0, 0).AddHours(1);
+}
+
+<div class="barra">
+  <h2>Lembretes</h2>
+  <button class="botao cheio" type="button" data-novo>+ Novo lembrete</button>
+</div>
+
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        <th data-sem-filtro>Quando</th>
+        <th data-sem-filtro>Lembrete</th>
+        <th data-sem-filtro>Repete</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var lembrete in Model)
+      {
+        var proxima = lembrete.TocaEm();
+        <tr>
+          <td data-rotulo="Quando" class="@(proxima is null ? "fraco" : "")">@(proxima is { } p ? Quando(p) : "Já tocou")</td>
+          <td data-rotulo="Lembrete" class="titulo">@lembrete.Titulo@if (lembrete.Conteudo is not null) {<br><span class="fraco">@lembrete.Conteudo</span>}</td>
+          <td data-rotulo="Repete">@Lembrete.Repeticoes[lembrete.Repetir]</td>
+          <td>
+            <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = lembrete.Id, titulo = lembrete.Titulo, conteudo = lembrete.Conteudo, quando = lembrete.Quando.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture), repetir = lembrete.Repetir })">@Icone("lapis")</button>
+            <form class="em-linha" method="post" action="/lembretes/@lembrete.Id"
+                  data-confirmar="Excluir o lembrete “@lembrete.Titulo”?" data-confirmar-acao="Excluir">
+              @Csrf()
+              @Metodo("DELETE")
+              <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+            </form>
+          </td>
+        </tr>
+      }
+      @if (Model.Count == 0)
+      {
+        <tr><td class="vazio" colspan="4">Nada para lembrar. Crie um lembrete e o navegador avisa na hora.</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<dialog id="modal"
+        data-url="/lembretes"
+        data-titulo-novo="Novo lembrete"
+        data-titulo-editar="Editar lembrete"
+        data-padrao="@ParaJson(new { titulo = "", conteudo = "", quando = padrao.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture), repetir = "nunca" })"
+        @Reabrir()>
+  <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+  <form method="post">
+    @Csrf()
+    <input type="hidden" name="_method" value="POST">
+    <input type="hidden" name="_id">
+    <h2></h2>
+
+    @ListaDeErros()
+
+    <div class="campos">
+      <label># <input name="numero" disabled></label>
+      <label>Título <input name="titulo" maxlength="200" required autocomplete="off"></label>
+      <label>Quando <input name="quando" type="datetime-local" required></label>
+      <label>Repetir
+        <select name="repetir">
+          @foreach (var (chave, nome) in Lembrete.Repeticoes)
+          {
+            <option value="@chave">@nome</option>
+          }
+        </select>
+      </label>
+      <label>Detalhes (opcional) <textarea name="conteudo" rows="3" maxlength="1000"></textarea></label>
+    </div>
+    <div class="modal-acoes">
+      <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
+      <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit">@Icone("salvar")</button>
+    </div>
+  </form>
+</dialog>

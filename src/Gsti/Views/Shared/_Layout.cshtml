@@ -50,6 +50,7 @@
     <symbol id="i-ausencias" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M9 15h6"/></symbol>
     <symbol id="i-eisenhower" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/></symbol>
     <symbol id="i-planner" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M7 14h4M7 17h7"/></symbol>
+    <symbol id="i-lembretes" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
     <symbol id="i-repetir" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
     <symbol id="i-wiki" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></symbol>
     <symbol id="i-configuracoes" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
@@ -83,6 +84,11 @@
       @Csrf()
       @Avatar(eu)
       <span>@(eu.Nome + (eu.Admin ? " · admin" : ""))</span>
+      @if (Pode("lembretes.usar"))
+      {
+        var hoje = Context.RequestServices.GetRequiredService<Gsti.Dados.Banco>().LembretesDeHoje(eu.Id);
+        <a class="botao sino" href="/lembretes" data-sino title="Lembretes de hoje: @hoje" aria-label="Lembretes de hoje: @hoje"><svg class="icone" aria-hidden="true"><use href="#i-lembretes"/></svg>@if (hoje > 0) {<b class="sino-contador" aria-hidden="true">@hoje</b>}</a>
+      }
       <button class="botao" type="submit" title="Sair"><svg class="icone" aria-hidden="true"><use href="#i-sair"/></svg><span>Sair</span></button>
     </form>
   }
@@ -94,7 +100,7 @@
     var abas = new (string Grupo, (string Icone, string Url, string Ativa, string Nome, string? Permissao)[] Links)[]
     {
         ("Trabalho", [("tarefas", "/tarefas", "/tarefas", "Tarefas", "tarefas.ver"), ("emails", "/emails", "/emails", "E-mails", "emails.usar"), ("sprints", "/sprints", "/sprints", "Sprints", "sprints.ver")]),
-        ("Planejamento", [("kanban", "/kanban", "/kanban", "Kanban", "kanban.ver"), ("eisenhower", "/eisenhower", "/eisenhower", "Eisenhower", "eisenhower.ver"), ("planner", "/planner", "/planner", "Planner", "planner.ver"), ("ausencias", "/ausencias", "/ausencias", "Ausências", "ausencias.ver")]),
+        ("Planejamento", [("kanban", "/kanban", "/kanban", "Kanban", "kanban.ver"), ("eisenhower", "/eisenhower", "/eisenhower", "Eisenhower", "eisenhower.ver"), ("planner", "/planner", "/planner", "Planner", "planner.ver"), ("ausencias", "/ausencias", "/ausencias", "Ausências", "ausencias.ver"), ("lembretes", "/lembretes", "/lembretes", "Lembretes", "lembretes.usar")]),
         ("Cadastros", [
             ("pessoas", "/pessoas", "/pessoas", "Pessoas", "pessoas.ver"), ("times", "/times", "/times", "Times", "times.ver"),
             ("projetos", "/projetos", "/projetos", "Projetos", "projetos.ver"), ("papeis", "/papeis", "/papeis", "Papéis", "papeis.ver"),
@@ -145,5 +151,9 @@
 @await RenderSectionAsync("scripts", required: false)
 <script src="@Asset("js/listas.js")"></script>
 <script src="@Asset("js/app.js")"></script>
+@if (Pode("lembretes.usar"))
+{
+  <script src="@Asset("js/lembretes.js")"></script>
+}
 </body>
 </html>
