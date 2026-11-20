@@ -14,7 +14,8 @@
 // Ao soltar: PUT em data-url com o corpo JSON = data-campos da área ∪ data-campos do item ∪ { [data-campo]: data-valor }.
 // O item muda de lugar antes da resposta; se ela não for 2xx, volta para onde estava e o "message" do JSON
 // aparece num aviso. Deu certo: o corpo enviado e a resposta entram no data-editar do item, para o modal
-// abrir com os valores novos.
+// abrir com os valores novos, e os campos do item que vierem na resposta substituem os dele (no planner, a
+// "ocorrencia" passa a ser o dia novo, para o próximo movimento partir dali).
 (() => {
   const token = document.querySelector('meta[name="csrf-token"]').content;
   const ler = (json) => JSON.parse(json || '{}');
@@ -76,6 +77,11 @@
 
       for (const botao of item.querySelectorAll('[data-editar]')) {
         botao.dataset.editar = JSON.stringify({ ...ler(botao.dataset.editar), ...dados, ...json });
+      }
+      if (item.dataset.campos) {
+        const campos = ler(item.dataset.campos);
+        for (const chave of Object.keys(campos)) if (chave in json) campos[chave] = json[chave];
+        item.dataset.campos = JSON.stringify(campos);
       }
     } catch (erro) {
       lugarDeOrigem.insertBefore(item, depoisDe);

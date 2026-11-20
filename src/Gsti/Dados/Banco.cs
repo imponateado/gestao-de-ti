@@ -31,6 +31,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     public DbSet<Sprint> Sprints => Set<Sprint>();
     public DbSet<Diretriz> Diretrizes => Set<Diretriz>();
     public DbSet<Ausencia> Ausencias => Set<Ausencia>();
+    public DbSet<BlocoDoPlanner> BlocosDoPlanner => Set<BlocoDoPlanner>();
     public DbSet<PaginaWiki> PaginasWiki => Set<PaginaWiki>();
     public DbSet<Aparencia> Aparencias => Set<Aparencia>();
     public DbSet<Conexao> Conexoes => Set<Conexao>();
@@ -41,6 +42,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     {
         configuracao.Properties<DateOnly>().HaveConversion<ConversorData>();
         configuracao.Properties<DateTime>().HaveConversion<ConversorDataHora>();
+        configuracao.Properties<TimeOnly>().HaveConversion<ConversorHora>();
         configuracao.Properties<List<string>>().HaveConversion<ConversorLista, ComparadorLista>();
     }
 
@@ -160,6 +162,14 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.ToTable("ausencias");
             e.HasQueryFilter(a => a.DeletedAt == null);
             e.HasOne(a => a.Pessoa).WithMany().HasForeignKey(a => a.PessoaId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelo.Entity<BlocoDoPlanner>(e =>
+        {
+            e.ToTable("blocos_planner");
+            e.HasQueryFilter(b => b.DeletedAt == null);
+            e.HasOne(b => b.Pessoa).WithMany().HasForeignKey(b => b.PessoaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(b => b.Tarefa).WithMany().HasForeignKey(b => b.TarefaId).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelo.Entity<Aparencia>(e =>
@@ -336,6 +346,20 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
                 """);
         }
 
+        if (!TemTabela("blocos_planner"))
+        {
+            Database.ExecuteSqlRaw("""
+                create table blocos_planner ("id" integer primary key autoincrement not null, "pessoa_id" integer not null, "titulo" text not null,
+                    "observacao" text, "data" text not null, "hora" text, "duracao_minutos" integer not null,
+                    "repetir_semanalmente" integer not null, "concluido_em" text not null, "tarefa_id" integer,
+                    "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer,
+                    foreign key ("pessoa_id") references pessoas ("id") on delete cascade,
+                    foreign key ("tarefa_id") references tarefas ("id") on delete set null);
+                create index "IX_blocos_planner_pessoa_id" on blocos_planner ("pessoa_id");
+                create index "IX_blocos_planner_tarefa_id" on blocos_planner ("tarefa_id");
+                """);
+        }
+
         if (!TemColuna("tarefas", "importante"))
         {
             Database.ExecuteSqlRaw("alter table tarefas add column importante integer not null default 0");
@@ -380,6 +404,11 @@ public class ConversorData() : ValueConverter<DateOnly, string>(
 public class ConversorDataHora() : ValueConverter<DateTime, string>(
     d => d.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
     s => DateTime.Parse(s, CultureInfo.InvariantCulture, DateTimeStyles.None));
+
+/// <summary>Hora sem data: "09:30:00".</summary>
+public class ConversorHora() : ValueConverter<TimeOnly, string>(
+    h => h.ToString("HH:mm:ss", CultureInfo.InvariantCulture),
+    s => TimeOnly.ParseExact(s, "HH:mm:ss", CultureInfo.InvariantCulture));
 
 /// <summary>Colunas JSON com lista de textos (permissões, escopos, nomes de anexos).</summary>
 public class ConversorLista() : ValueConverter<List<string>, string>(

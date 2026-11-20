@@ -1,4 +1,4 @@
-/* Ferramentas de planejamento (Kanban, Eisenhower; depois Planner).
+/* Ferramentas de planejamento (Kanban, Eisenhower, Planner).
    Primeiro o Clássico, só com as variáveis do app.css; no fim, o DevBoard, aninhado em [data-estilo="devboard"]
    e só com os papéis dele. Celular (≤ 720px): uma coluna por vez e a folha "Mover para…" presa embaixo. */
 
@@ -526,6 +526,253 @@ dialog.folha.sem-animacao[open] {
   }
 }
 
+/* ------------------------------------------------------------ planner semanal */
+/* Os dias reusam a coluna do quadro e os blocos reusam o card. Seg–sex largos, sábado e domingo estreitos. */
+.planner-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.planner-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-bottom: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.planner-semanas {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.planner-periodo {
+  margin-left: 6px;
+}
+
+.planner-resumo {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  color: var(--texto-fraco);
+  font-size: 13px;
+}
+
+.planner-pessoa {
+  margin: 0 0 0 auto;
+}
+
+.planner {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, .6fr));
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.planner-dia > header {
+  justify-content: flex-start;
+}
+
+.planner-dia h3 {
+  display: grid;
+  gap: 2px;
+  margin-right: auto;
+}
+
+.planner-data {
+  font-size: 18px;
+  font-weight: 400;
+  text-transform: none;
+}
+
+.planner-horas {
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+/* Hoje: uma linha de 2px no topo da coluna */
+.planner-dia.hoje {
+  box-shadow: inset 0 2px 0 var(--texto);
+}
+
+.planner-progresso {
+  height: 3px;
+  margin: 0 4px;
+  background: var(--borda-fraca);
+}
+
+.planner-progresso span {
+  display: block;
+  height: 100%;
+  background: var(--texto);
+}
+
+.planner-etiqueta {
+  margin: 0;
+  padding: 3px 8px;
+  border: 1px dashed var(--borda-fraca);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.planner-blocos {
+  min-height: 72px;
+}
+
+.bloco-hora {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bloco-repete {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--texto-fraco);
+}
+
+.bloco-obs {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-fraco);
+  overflow-wrap: anywhere;
+}
+
+.bloco.feito .card-titulo {
+  text-decoration: line-through;
+}
+
+.bloco.feito {
+  opacity: .6;
+}
+
+/* Os botões do bloco ficam acima do clique esticado do título */
+.bloco .card-rodape form,
+.bloco .card-rodape .botao {
+  position: relative;
+  z-index: 1;
+}
+
+.bloco .card-rodape .botao {
+  min-height: 28px;
+  padding: 0 6px;
+}
+
+.bloco .card-rodape .mover {
+  margin-left: auto;
+}
+
+.bloco-feito[aria-pressed="true"] {
+  background: var(--texto);
+  color: var(--fundo);
+}
+
+.planner-faixa {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bloco .card-rodape .botao,
+  .planner-faixa button {
+    transition: background-color 160ms var(--ease-ui), color 160ms var(--ease-ui), transform 160ms var(--ease-ui);
+  }
+
+  .bloco .card-rodape .botao:active,
+  .planner-faixa button:active {
+    transform: scale(.97);
+  }
+}
+
+/* Tablet: os 7 dias em rolagem horizontal */
+@media (max-width: 1024px) {
+  .planner {
+    grid-template-columns: repeat(5, 200px) repeat(2, 160px);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding-bottom: 8px;
+  }
+}
+
+/* Celular: faixa com os 7 dias e a agenda do dia escolhido embaixo */
+@media (max-width: 720px) {
+  .planner-pessoa {
+    margin-left: 0;
+  }
+
+  .planner-faixa {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin: 0 -16px 12px;
+    padding: 8px 16px;
+    background: var(--fundo);
+  }
+
+  .planner-faixa button {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 6px 0;
+    border: 1px solid var(--borda-fraca);
+    background: var(--fundo);
+    color: var(--texto);
+    font: inherit;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+
+  .planner-faixa strong {
+    font-size: 16px;
+  }
+
+  .planner-faixa button[aria-pressed="true"] {
+    border-color: var(--borda);
+    background: var(--texto);
+    color: var(--fundo);
+  }
+
+  .planner-ponto {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .planner-ponto[hidden] {
+    display: block;
+    visibility: hidden;
+  }
+
+  .planner {
+    display: block;
+    overflow: visible;
+  }
+
+  .planner-dia:not(.escolhido) {
+    display: none;
+  }
+
+  .planner-dia h3 {
+    font-size: 14px;
+  }
+
+  .planner-data {
+    font-size: 20px;
+  }
+
+  .bloco .card-rodape .botao {
+    width: 44px;
+    min-height: 44px;
+  }
+}
+
 /* ------------------------------------------------------------ DevBoard */
 [data-estilo="devboard"] {
   .quadro-filtros label { font: 500 12px var(--font); color: var(--fg-2); }
@@ -603,5 +850,38 @@ dialog.folha.sem-animacao[open] {
     .quadro-chips a[aria-current] { background: var(--accent-soft); color: var(--accent-fg); }
     .card .mover { width: 44px; min-height: 44px; }
     dialog.folha { border-radius: var(--r-md) var(--r-md) 0 0; }
+  }
+
+  .planner-resumo, .planner-horas, .bloco-obs, .bloco-repete { color: var(--fg-3); }
+  .planner-periodo { color: var(--fg); font-weight: 600; }
+  .planner-data { color: var(--fg); font-weight: 600; letter-spacing: 0; }
+  .planner-dia.hoje { box-shadow: inset 0 2px 0 var(--accent); }
+  .planner-dia.hoje h3, .planner-dia.hoje .planner-data { color: var(--accent); }
+  .planner-progresso { height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .planner-progresso span { border-radius: 999px; background: var(--accent); }
+  .planner-etiqueta { border: 0; border-radius: var(--r-sm); color: var(--fg); font: 500 12px var(--font); }
+  .planner-etiqueta.feriado { background: var(--ok-soft); }
+  .planner-etiqueta.ausencia { background: var(--wa-soft); }
+  .bloco-hora { color: var(--fg-2); font-weight: 600; }
+  .bloco .card-rodape .botao { color: var(--fg-2); background: transparent; border-color: transparent; }
+  .bloco-feito[aria-pressed="true"] { background: var(--ok-soft); color: var(--ok); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bloco .card-rodape .botao:hover { background: var(--hover); color: var(--fg); }
+  }
+
+  @media (max-width: 720px) {
+    .planner-faixa { background: var(--bg); }
+    .planner-faixa button {
+      border: 0;
+      border-radius: var(--r-sm);
+      background: var(--surface-2);
+      color: var(--fg-2);
+      font: 500 12px var(--font);
+    }
+    .planner-faixa strong { color: var(--fg); font-size: 16px; }
+    .planner-faixa button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-fg); }
+    .planner-faixa button[aria-pressed="true"] strong { color: var(--accent-fg); }
+    .planner-ponto { background: var(--accent); }
   }
 }

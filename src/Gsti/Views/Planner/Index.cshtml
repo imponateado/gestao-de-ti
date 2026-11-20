@@ -1,0 +1,251 @@
+@model PlannerController.Tela
+@using System.Globalization
+@{
+    var editavel = !Model.SoLeitura;
+    var ptBr = CultureInfo.GetCultureInfo("pt-BR");
+    string[] nomes = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+    string Iso(DateOnly d) => BlocoDoPlanner.Dia(d);
+    string Br(DateOnly d) => d.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+    string Horas(int minutos) => (minutos / 60d).ToString("0.#", ptBr) + " h";
+    string Duracao(int minutos) => minutos < 60 ? $"{minutos} min" : minutos % 60 == 0 ? $"{minutos / 60} h" : $"{minutos / 60} h {minutos % 60:00}";
+    string Semana(DateOnly segunda) => "/planner?semana=" + Iso(segunda) + (Model.SoLeitura ? $"&pessoa_id={Model.Dono.Id}" : "");
+
+    var domingo = Model.Segunda.AddDays(6);
+    var ocorrencias = Model.Dias.SelectMany(d => d.Blocos.Select(b => (Dia: d.Data, Bloco: b))).ToList();
+    var feitos = ocorrencias.Count(o => o.Bloco.ConcluidoNo(o.Dia));
+    // Abre no dia de hoje (no celular, a agenda mostra um dia por vez); fora desta semana, na segunda.
+    var escolhido = Relogio.Hoje >= Model.Segunda && Relogio.Hoje <= domingo ? Relogio.Hoje : Model.Segunda;
+}
+
+<div class="barra">
+  <h2>Planner@(Model.SoLeitura ? $" de {Model.Dono.Nome}" : "")</h2>
+  @if (editavel)
+  {
+    <div class="planner-acoes">
+      @if (Pode("ausencias.criar"))
+      {
+        <a class="botao" href="/ausencias">Nova ausência</a>
+      }
+      <button class="botao cheio" type="button" data-novo>+ Novo bloco</button>
+    </div>
+  }
+</div>
+
+<div class="planner-topo">
+  <nav class="planner-semanas" aria-label="Semanas">
+    <a class="botao so-icone" href="@Semana(Model.Segunda.AddDays(-7))" title="Semana anterior" aria-label="Semana anterior">‹</a>
+    <a class="botao" href="@Semana(PlannerController.Segunda(Relogio.Hoje))">Esta semana</a>
+    <a class="botao so-icone" href="@Semana(Model.Segunda.AddDays(7))" title="Próxima semana" aria-label="Próxima semana">›</a>
+    <strong class="planner-periodo">@Model.Segunda.ToString("dd/MM", CultureInfo.InvariantCulture) a @Br(domingo)</strong>
+  </nav>
+  <p class="planner-resumo">
+    <span>@Horas(ocorrencias.Sum(o => o.Bloco.DuracaoMinutos)) planejadas</span>
+    <span>@feitos de @ocorrencias.Count @(ocorrencias.Count == 1 ? "bloco feito" : "blocos feitos")</span>
+  </p>
+  @if (Model.Pessoas.Count > 0)
+  {
+    <form class="quadro-filtros planner-pessoa" method="get" action="/planner">
+      <input type="hidden" name="semana" value="@Iso(Model.Segunda)">
+      <label>Planner de
+        <select name="pessoa_id">
+          @foreach (var pessoa in Model.Pessoas)
+          {
+            <option value="@pessoa.Id" @(Se(pessoa.Id == Model.Dono.Id, "selected"))>@pessoa.Nome</option>
+          }
+        </select>
+      </label>
+      <button class="botao" type="submit">Ver</button>
+    </form>
+  }
+</div>
+
+@* Celular: a faixa dos 7 dias (ponto nos dias com blocos ou ausências) escolhe o dia mostrado embaixo. *@
+<div class="planner-faixa" role="group" aria-label="Dia da agenda">
+  @for (var i = 0; i < 7; i++)
+  {
+    var dia = Model.Dias[i];
+    <button type="button" data-dia="@Iso(dia.Data)" aria-pressed="@(dia.Data == escolhido ? "true" : "false")" aria-label="@nomes[i], @dia.Data.ToString("dd/MM", CultureInfo.InvariantCulture)">
+      <span>@(nomes[i][..3])</span>
+      <strong>@dia.Data.Day</strong>
+      <i class="planner-ponto" @(Se(dia.Blocos.Count == 0 && dia.Ausencias.Count == 0 && dia.Feriado is null, "hidden"))></i>
+    </button>
+  }
+</div>
+
+<div class="planner">
+  @for (var i = 0; i < 7; i++)
+  {
+    var dia = Model.Dias[i];
+    var iso = Iso(dia.Data);
+    var feitosNoDia = dia.Blocos.Count(b => b.ConcluidoNo(dia.Data));
+    var classes = "quadro-coluna planner-dia" + (i >= 5 ? " fim-de-semana" : "") + (dia.Data == Relogio.Hoje ? " hoje" : "") + (dia.Data == escolhido ? " escolhido" : "");
+    <section class="@classes" id="dia-@iso" aria-labelledby="titulo-@iso" @(Se(dia.Data == Relogio.Hoje, "aria-current=\"date\""))
+             @(Se(editavel, $"data-soltar data-nome=\"{nomes[i]}, {dia.Data.ToString("dd/MM", CultureInfo.InvariantCulture)}\" data-campos=\"{HtmlEncoder.Encode(ParaJson(new { data = iso }))}\""))>
+      <header>
+        <h3 id="titulo-@iso"><span>@nomes[i]</span> <span class="planner-data">@dia.Data.ToString("dd/MM", CultureInfo.InvariantCulture)</span></h3>
+        @if (dia.Blocos.Count > 0)
+        {
+          <span class="planner-horas" title="Horas planejadas">@Horas(dia.Blocos.Sum(b => b.DuracaoMinutos))</span>
+        }
+        <span class="quadro-contador" title="Blocos" data-contador="@dia.Blocos.Count" data-de="dia-@iso">@dia.Blocos.Count</span>
+      </header>
+      <div class="planner-progresso" role="progressbar" aria-label="Feitos no dia" aria-valuemin="0" aria-valuemax="@dia.Blocos.Count" aria-valuenow="@feitosNoDia">
+        <span style="width: @(dia.Blocos.Count == 0 ? 0 : feitosNoDia * 100 / dia.Blocos.Count)%"></span>
+      </div>
+      @if (dia.Feriado is not null)
+      {
+        <p class="planner-etiqueta feriado">Feriado: @dia.Feriado</p>
+      }
+      @foreach (var (tipo, pessoas) in dia.Ausencias)
+      {
+        <p class="planner-etiqueta ausencia">@tipo: @string.Join(", ", pessoas)</p>
+      }
+      <ol class="quadro-cards planner-blocos" data-itens>
+        @foreach (var bloco in dia.Blocos)
+        {
+          var feito = bloco.ConcluidoNo(dia.Data);
+          <li class="card bloco @(feito ? "feito" : "")" @(Se(editavel, $"data-arrastavel data-url=\"/planner/blocos/{bloco.Id}\" draggable=\"true\" data-campos=\"{HtmlEncoder.Encode(ParaJson(new { ocorrencia = iso }))}\""))>
+            <div class="card-topo">
+              <span class="bloco-hora">@(bloco.Hora?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "Sem hora")</span>
+              <span class="card-numero">@Duracao(bloco.DuracaoMinutos)</span>
+              @if (bloco.RepetirSemanalmente)
+              {
+                <span class="bloco-repete" title="Toda semana" role="img" aria-label="Toda semana">@Icone("repetir")</span>
+              }
+            </div>
+            @if (editavel)
+            {
+              <button class="card-titulo" type="button"
+                      data-editar="@ParaJson(new { id = bloco.Id, titulo = bloco.Titulo, observacao = bloco.Observacao, data = Br(bloco.Data), hora = bloco.Hora?.ToString("HH:mm", CultureInfo.InvariantCulture), duracao_minutos = bloco.DuracaoMinutos, repetir_semanalmente = bloco.RepetirSemanalmente, tarefa_id = bloco.TarefaId })">@bloco.Titulo</button>
+            }
+            else
+            {
+              <span class="card-titulo">@bloco.Titulo</span>
+            }
+            @if (bloco.Observacao is not null)
+            {
+              <p class="bloco-obs">@bloco.Observacao</p>
+            }
+            @if (bloco.Tarefa is not null && Model.TarefasVisiveis.Contains(bloco.Tarefa.Id))
+            {
+              <p class="bloco-obs">#@bloco.Tarefa.Numero() @bloco.Tarefa.Titulo</p>
+            }
+            <div class="card-rodape">
+              @if (editavel)
+              {
+                @* O dia da conclusão sai da área onde o bloco está na hora do envio (ele pode ter sido arrastado). *@
+                <form class="em-linha" method="post" data-conclusao
+                      action="/planner/blocos/@bloco.Id/conclusoes@(feito ? "/" + iso : "")">
+                  @Csrf()
+                  @if (feito)
+                  {
+                    @Metodo("DELETE")
+                  }
+                  else
+                  {
+                    <input type="hidden" name="data" value="@iso">
+                  }
+                  <input type="hidden" name="_semana" value="@Iso(Model.Segunda)">
+                  <button class="botao so-icone bloco-feito" type="submit" aria-pressed="@(feito ? "true" : "false")"
+                          title="@(feito ? "Desmarcar feito" : "Marcar como feito")" aria-label="@(feito ? "Desmarcar feito" : "Marcar como feito")">@Icone("aprovar")</button>
+                </form>
+                <button class="botao so-icone mover" type="button" title="Mover para…" aria-label="Mover para…">@Icone("mover")</button>
+                <form class="em-linha" method="post" action="/planner/blocos/@bloco.Id"
+                      data-confirmar="Excluir o bloco &quot;@bloco.Titulo&quot;@(bloco.RepetirSemanalmente ? " (todas as semanas)" : "")?" data-confirmar-acao="Excluir">
+                  @Csrf()
+                  @Metodo("DELETE")
+                  <input type="hidden" name="_semana" value="@Iso(Model.Segunda)">
+                  <button class="botao so-icone bloco-excluir" type="submit" title="Excluir" aria-label="Excluir">@Icone("lixeira")</button>
+                </form>
+              }
+              else if (feito)
+              {
+                <span>Feito</span>
+              }
+            </div>
+          </li>
+        }
+        <li class="quadro-vazio">@(editavel ? "Solte aqui um bloco ou crie um novo" : "Nada planejado")</li>
+      </ol>
+      @if (editavel)
+      {
+        <button class="quadro-criar" type="button" data-novo data-extra="@ParaJson(new { data = Br(dia.Data) })">+ Bloco</button>
+      }
+    </section>
+  }
+</div>
+
+@if (editavel)
+{
+  @await Html.PartialAsync("~/Views/Shared/_Mover.cshtml")
+
+  <dialog id="modal"
+          data-url="/planner/blocos"
+          data-titulo-novo="Novo bloco"
+          data-titulo-editar="Editar bloco"
+          data-padrao="@ParaJson(new { titulo = "", data = Br(escolhido), hora = "", duracao_minutos = 30, repetir_semanalmente = false, tarefa_id = "", observacao = "" })"
+          @Reabrir()>
+    <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+    <form method="post">
+      @Csrf()
+      <input type="hidden" name="_method" value="POST">
+      <input type="hidden" name="_id">
+      <input type="hidden" name="_semana" value="@Iso(Model.Segunda)">
+      <input type="hidden" name="numero" disabled>
+      <h2></h2>
+
+      @ListaDeErros()
+
+      <div class="campos">
+        <label>Título <input name="titulo" maxlength="200" required autocomplete="off"></label>
+        <label>Dia @CampoData("data", obrigatorio: true)</label>
+        <label>Hora (opcional) <input name="hora" type="time"></label>
+        <label>Duração (minutos) <input name="duracao_minutos" type="number" min="5" max="1440" step="5" required></label>
+        <label class="em-linha-campo"><input name="repetir_semanalmente" type="checkbox" value="1"> Repetir toda semana</label>
+        <label>Tarefa (opcional)
+          <select name="tarefa_id">
+            <option value="">Nenhuma</option>
+            @foreach (var tarefa in Model.Tarefas)
+            {
+              <option value="@tarefa.Id">#@tarefa.Numero() @tarefa.Titulo</option>
+            }
+          </select>
+        </label>
+        <label>Observação (opcional) <input name="observacao" maxlength="500" autocomplete="off"></label>
+      </div>
+      <div class="modal-acoes">
+        <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
+        <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit">@Icone("salvar")</button>
+      </div>
+    </form>
+  </dialog>
+}
+
+@section scripts {
+  @if (editavel)
+  {
+    <script src="@Asset("js/arrastar.js")"></script>
+  }
+  <script>
+    (() => {
+      // Celular: a faixa escolhe o dia mostrado.
+      const faixa = document.querySelector('.planner-faixa');
+      faixa.addEventListener('click', (evento) => {
+        const botao = evento.target.closest('[data-dia]');
+        if (!botao) return;
+        for (const outro of faixa.querySelectorAll('[data-dia]')) outro.setAttribute('aria-pressed', String(outro === botao));
+        for (const dia of document.querySelectorAll('.planner-dia')) dia.classList.toggle('escolhido', dia.id === 'dia-' + botao.dataset.dia);
+      });
+
+      // Concluir/desmarcar vale para o dia em que o bloco está agora (pode ter sido arrastado).
+      document.addEventListener('submit', (evento) => {
+        const form = evento.target.closest('[data-conclusao]');
+        const zona = form?.closest('[data-soltar]');
+        if (!zona) return;
+        const dia = JSON.parse(zona.dataset.campos).data;
+        if (form.elements.data) form.elements.data.value = dia;
+        else form.action = form.action.replace(/\d{4}-\d{2}-\d{2}$/, dia);
+      }, true);
+    })();
+  </script>
+}

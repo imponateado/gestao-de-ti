@@ -140,6 +140,7 @@ public class Validador(Entrada entrada)
         ["projetos"] = "projetos", ["projetos.*"] = "projeto", ["papel"] = "papel", ["autor_id"] = "autor",
         ["admin"] = "administrador", ["pasta"] = "pasta", ["permissoes"] = "permissões", ["permissoes.*"] = "permissão",
         ["pessoa_id"] = "pessoa", ["tipo"] = "tipo", ["dias"] = "dias", ["observacao"] = "observação", ["relacionadas"] = "tarefas relacionadas", ["relacionadas.*"] = "tarefa relacionada",
+        ["data"] = "data", ["hora"] = "hora", ["duracao_minutos"] = "duração", ["repetir_semanalmente"] = "repetir toda semana", ["tarefa_id"] = "tarefa", ["ocorrencia"] = "dia de origem",
     };
 
     public Entrada Entrada { get; } = entrada;
