@@ -852,7 +852,7 @@ dialog.folha.sem-animacao[open] {
   }
 
   .alarme.saindo {
-    animation: alarme-sai 160ms ease-in forwards;
+    animation: alarme-sai 160ms var(--ease-ui) forwards;
   }
 
   .alarme-sino {
@@ -927,6 +927,121 @@ dialog.folha.sem-animacao[open] {
 
   .alarme .botao {
     min-height: 44px;
+  }
+}
+
+/* ------------------------------------------------------------ telas de planejamento (main.planejamento) */
+/* Foco, seleção, rolagem e números no Clássico; o DevBoard já faz o mesmo em toda página com o --accent. */
+[data-estilo="classico"] :is(main.planejamento, .barra-inferior) :focus-visible,
+[data-estilo="classico"] .flutuante:focus-visible {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}
+
+[data-estilo="classico"] main.planejamento ::selection {
+  background: var(--texto);
+  color: var(--fundo);
+}
+
+:root[data-estilo="classico"]:has(main.planejamento) {
+  scrollbar-color: var(--borda-fraca) transparent;
+}
+
+main.planejamento table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ barra inferior e botão "+" (só no celular) */
+/* .botao.flutuante: vence o display do .botao do DevBoard */
+.barra-inferior,
+.botao.flutuante {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  /* --barra-inferior também sobe o alarme (lembretes.js) e o botão "+" acima da barra */
+  body:has(> .barra-inferior) {
+    --barra-inferior: calc(56px + env(safe-area-inset-bottom));
+    padding-bottom: var(--barra-inferior);
+  }
+
+  nav.barra-inferior {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    height: var(--barra-inferior);
+    padding: 0 0 env(safe-area-inset-bottom);
+    overflow: visible;
+    background: var(--fundo);
+    border-top: 1px solid var(--borda);
+    border-bottom: 0;
+  }
+
+  nav.barra-inferior a,
+  nav.barra-inferior a:first-of-type {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0 2px;
+    border: 0;
+    font-size: 11px;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  nav.barra-inferior span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .botao.flutuante {
+    position: fixed;
+    right: 16px;
+    bottom: calc(var(--barra-inferior, 0px) + 16px);
+    z-index: 31;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    font-size: 28px;
+    line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* No toque o :hover gruda depois do toque: o "+" do Clássico não fica invertido */
+  [data-estilo="classico"] .botao.flutuante:hover {
+    background: var(--texto);
+    color: var(--fundo);
+  }
+
+  /* Toque na barra: o ícone afunda um pouco (só com movimento liberado; teclado não anima) */
+  @media (prefers-reduced-motion: no-preference) {
+    nav.barra-inferior .icone {
+      transition: transform 160ms var(--ease-ui);
+    }
+
+    nav.barra-inferior a:active .icone {
+      transform: scale(.9);
+    }
+  }
+
+  /* O botão "+" substitui os do cabeçalho; o fim da página fica livre embaixo dele */
+  body:has(> .flutuante) main > .barra > :not(h2) {
+    display: none;
+  }
+
+  body:has(> .flutuante) main {
+    padding-bottom: 88px;
   }
 }
 
@@ -1055,6 +1170,18 @@ dialog.folha.sem-animacao[open] {
 
   @media (max-width: 720px) {
     .alarme { border-radius: var(--r-md) var(--r-md) 0 0; }
+  }
+
+  /* Barra inferior: ícone em cima, nome embaixo; a atual em --accent, sem o sublinhado das abas do topo */
+  @media (max-width: 720px) {
+    nav.barra-inferior { padding: 0 4px env(safe-area-inset-bottom); background: var(--surface); border-top-color: var(--line-2); }
+    nav.barra-inferior a { border-radius: var(--r-sm); color: var(--fg-2); font: 500 11px var(--font); }
+    nav.barra-inferior a:hover { background: transparent; color: var(--fg-2); }
+    nav.barra-inferior a .icone { width: 22px; height: 22px; color: currentColor; }
+    nav.barra-inferior a[aria-current="page"] { background: transparent; color: var(--accent); }
+    nav.barra-inferior a[aria-current="page"]::after { content: none; }
+    nav.barra-inferior a:focus-visible { outline-offset: -2px; }
+    .flutuante { padding: 0; border-radius: 999px; box-shadow: var(--shadow-2); font: 400 28px/1 var(--font); }
   }
 }
 

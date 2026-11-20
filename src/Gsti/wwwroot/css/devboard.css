@@ -205,7 +205,7 @@
       border-top: 1px solid var(--line);
     }
     body.com-menu .usuario .avatar { width: 32px; height: 32px; }
-    body.com-menu > nav:not(.sub) {
+    body.com-menu > nav:not(.sub, .barra-inferior) {
       position: fixed;
       top: var(--marca-altura);
       bottom: var(--usuario-altura);
@@ -221,7 +221,7 @@
       background: transparent;
       border: 0;
     }
-    body.com-menu > nav:not(.sub) a { min-height: 38px; padding: 0 12px; }
+    body.com-menu > nav:not(.sub, .barra-inferior) a { min-height: 38px; padding: 0 12px; }
     .nav-grupo {
       display: block;
       margin: 16px 12px 4px;
@@ -243,8 +243,8 @@
     body.com-menu > header h1 { justify-content: center; padding: 0; font-size: 0; }
     body.com-menu .usuario { flex-direction: column; justify-content: center; gap: 8px; padding: 0; }
     body.com-menu .usuario > span:not(.avatar) { display: none; }
-    body.com-menu > nav:not(.sub) { padding: 0 10px 16px; }
-    body.com-menu > nav:not(.sub) a { justify-content: center; min-height: 44px; padding: 0; font-size: 0; }
+    body.com-menu > nav:not(.sub, .barra-inferior) { padding: 0 10px 16px; }
+    body.com-menu > nav:not(.sub, .barra-inferior) a { justify-content: center; min-height: 44px; padding: 0; font-size: 0; }
     .nav-grupo { margin: 10px 0 6px; height: 1px; overflow: hidden; font-size: 0; background: var(--line-2); }
     .nav-grupo:first-child { display: none; }
 

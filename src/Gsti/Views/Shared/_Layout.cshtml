@@ -14,6 +14,21 @@
     var botaoTema = $"<button class=\"botao so-icone\" type=\"button\" id=\"tema\" title=\"{paraOnde}\" aria-label=\"{paraOnde}\" data-tema-botao data-logado=\"{(eu is null ? "0" : "1")}\">"
         + "<svg class=\"icone icone-sol\" aria-hidden=\"true\"><use href=\"#i-sol\"/></svg>"
         + "<svg class=\"icone icone-lua\" aria-hidden=\"true\"><use href=\"#i-lua\"/></svg></button>";
+    // [ícone, endereço, prefixo em que a aba fica marcada, nome, permissão para ver (null = todos)]
+    var abas = new (string Grupo, (string Icone, string Url, string Ativa, string Nome, string? Permissao)[] Links)[]
+    {
+        ("Trabalho", [("tarefas", "/tarefas", "/tarefas", "Tarefas", "tarefas.ver"), ("emails", "/emails", "/emails", "E-mails", "emails.usar"), ("sprints", "/sprints", "/sprints", "Sprints", "sprints.ver")]),
+        ("Planejamento", [("kanban", "/kanban", "/kanban", "Kanban", "kanban.ver"), ("eisenhower", "/eisenhower", "/eisenhower", "Eisenhower", "eisenhower.ver"), ("planner", "/planner", "/planner", "Planner", "planner.ver"), ("ausencias", "/ausencias", "/ausencias", "Ausências", "ausencias.ver"), ("lembretes", "/lembretes", "/lembretes", "Lembretes", "lembretes.usar")]),
+        ("Cadastros", [
+            ("pessoas", "/pessoas", "/pessoas", "Pessoas", "pessoas.ver"), ("times", "/times", "/times", "Times", "times.ver"),
+            ("projetos", "/projetos", "/projetos", "Projetos", "projetos.ver"), ("papeis", "/papeis", "/papeis", "Papéis", "papeis.ver"),
+            ("triagem", "/triagens", "/triagens", "Triagem", "triagens.ver"), ("diretrizes", "/diretrizes", "/diretrizes", "Diretrizes", "diretrizes.ver"),
+            ("wiki", "/wiki", "/wiki", "Wiki", "wiki.ver"),
+        ]),
+        ("Conta", [("configuracoes", "/configuracoes", "/configuracoes", "Configurações", null)]),
+    };
+    // A barra inferior do celular repete o grupo Planejamento (só o que a pessoa pode ver).
+    var planejamento = abas.First(a => a.Grupo == "Planejamento").Links.Where(l => Pode(l.Permissao!)).ToList();
     const string nomeDoSistema = "Gestão de Serviços de TI";
     var atributos = $"data-estilo=\"{estilo}\""
         + (tema is null ? "" : $" data-tema=\"{tema}\"")
@@ -110,19 +125,6 @@
 
 @if (eu is not null)
 {
-    // [ícone, endereço, prefixo em que a aba fica marcada, nome, permissão para ver (null = todos)]
-    var abas = new (string Grupo, (string Icone, string Url, string Ativa, string Nome, string? Permissao)[] Links)[]
-    {
-        ("Trabalho", [("tarefas", "/tarefas", "/tarefas", "Tarefas", "tarefas.ver"), ("emails", "/emails", "/emails", "E-mails", "emails.usar"), ("sprints", "/sprints", "/sprints", "Sprints", "sprints.ver")]),
-        ("Planejamento", [("kanban", "/kanban", "/kanban", "Kanban", "kanban.ver"), ("eisenhower", "/eisenhower", "/eisenhower", "Eisenhower", "eisenhower.ver"), ("planner", "/planner", "/planner", "Planner", "planner.ver"), ("ausencias", "/ausencias", "/ausencias", "Ausências", "ausencias.ver"), ("lembretes", "/lembretes", "/lembretes", "Lembretes", "lembretes.usar")]),
-        ("Cadastros", [
-            ("pessoas", "/pessoas", "/pessoas", "Pessoas", "pessoas.ver"), ("times", "/times", "/times", "Times", "times.ver"),
-            ("projetos", "/projetos", "/projetos", "Projetos", "projetos.ver"), ("papeis", "/papeis", "/papeis", "Papéis", "papeis.ver"),
-            ("triagem", "/triagens", "/triagens", "Triagem", "triagens.ver"), ("diretrizes", "/diretrizes", "/diretrizes", "Diretrizes", "diretrizes.ver"),
-            ("wiki", "/wiki", "/wiki", "Wiki", "wiki.ver"),
-        ]),
-        ("Conta", [("configuracoes", "/configuracoes", "/configuracoes", "Configurações", null)]),
-    };
     <nav>
       @* Só as abas que a pessoa pode ver; um grupo que fica vazio some inteiro. *@
       @foreach (var (grupo, links) in abas)
@@ -141,7 +143,7 @@
 
 @await RenderSectionAsync("subabas", required: false)
 
-<main>
+<main @(Se(planejamento.Any(l => RotaAtual(l.Ativa)), "class=\"planejamento\""))>
   @* Toast: aparece no alto da tela e some sozinho (ver .aviso no app.css) *@
   @if (Aviso is not null)
   {
@@ -150,6 +152,19 @@
 
   @RenderBody()
 </main>
+
+@* Celular (≤ 720px): a ação principal da tela num botão flutuante (a página preenche a seção "acao") e a
+   barra inferior do Planejamento, em todas as telas, ao alcance do polegar. No computador as duas somem. *@
+@await RenderSectionAsync("acao", required: false)
+@if (planejamento.Count > 0)
+{
+  <nav class="barra-inferior" aria-label="Planejamento">
+    @foreach (var link in planejamento)
+    {
+      <a href="@link.Url" @(Se(RotaAtual(link.Ativa), "aria-current=\"page\""))><svg class="icone" aria-hidden="true"><use href="#i-@link.Icone"/></svg><span>@link.Nome</span></a>
+    }
+  </nav>
+}
 
 @* Confirmação de ações destrutivas: usada por todo formulário com data-confirmar *@
 <dialog id="confirmacao" class="confirmacao">
