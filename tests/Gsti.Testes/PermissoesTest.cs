@@ -262,9 +262,58 @@ public class PermissoesTest : TesteBase
     }
 
     [Fact]
+    public void Backfill_roda_uma_vez_e_remocao_do_admin_sobrevive()
+    {
+        Banco.Database.ExecuteSqlRaw("pragma user_version = 0");
+        Banco.CriarSeNaoExistir();
+        var gestor = Banco.Papeis.Single(p => p.Nome == "Gestor");
+        gestor.Permissoes = [.. gestor.Permissoes!.Where(p => p != "papeis.editar" && p != "kanban.ver")];
+        Banco.SaveChanges();
+
+        Banco.CriarSeNaoExistir();
+
+        var atuais = Banco.Papeis.AsNoTracking().Single(p => p.Nome == "Gestor").Permissoes!;
+        Assert.DoesNotContain("papeis.editar", atuais);
+        Assert.DoesNotContain("kanban.ver", atuais);
+    }
+
+    [Fact]
+    public void Gestor_ve_desabilitadas_as_permissoes_que_nao_tem()
+    {
+        EntrarComo("Gil", "gil@exemplo.com", "Gestor", admin: false);
+
+        Get("/papeis").AssertOk().AssertSee("title=\"Você não tem esta permissão.\"", false);
+    }
+
+    [Fact]
+    public void Papel_novo_de_gestor_nao_leva_padrao_que_ele_nao_tem()
+    {
+        TrocarPermissoes("Gestor", [.. Papel.Padrao.Where(p => p != "wiki.criar"), "papeis.editar"]);
+        EntrarComo("Gil", "gil@exemplo.com", "Gestor", admin: false);
+
+        Post("/papeis", new { nome = "Novo" }).AssertSessionHasNoErrors();
+
+        var novo = Banco.Papeis.Single(p => p.Nome == "Novo").Permissoes!;
+        Assert.DoesNotContain("wiki.criar", novo);
+        Assert.Contains("wiki.ver", novo);
+    }
+
+    [Fact]
+    public void Gestor_nao_cria_papel_com_permissao_que_nao_tem_nem_edita_papel_mais_forte()
+    {
+        EntrarComo("Gil", "gil@exemplo.com", "Gestor", admin: false);
+        Post("/papeis", new { nome = "Novo", _permissoes = 1, permissoes = new[] { "pessoas.aprovar" } }).AssertSessionHasErrors("permissoes");
+
+        TrocarPermissoes("Forte", ["pessoas.aprovar"]);
+        var forte = Banco.Papeis.Single(p => p.Nome == "Forte");
+        Put($"/papeis/{forte.Id}", new { nome = "Forte", _permissoes = 1, permissoes = new[] { "kanban.ver" } }).AssertForbidden();
+    }
+
+    [Fact]
     public void Banco_antigo_ganha_as_permissoes_novas()
     {
         TrocarPermissoes("Antigo", ["tarefas.ver", "tarefas.ver_todas"]);
+        Banco.Database.ExecuteSqlRaw("pragma user_version = 0");
         Banco.CriarSeNaoExistir();
         Banco.CriarSeNaoExistir();
 

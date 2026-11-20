@@ -282,6 +282,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             new Triagem { Titulo = "Pouco urgente", Cor = "#388e3c" },
             new Triagem { Titulo = "Não urgente", Cor = "#1976d2" });
         SaveChanges();
+        Database.ExecuteSqlRaw("pragma user_version = 1");
     }
 
     public bool TemTabela(string tabela) =>
@@ -327,22 +328,24 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             Database.ExecuteSqlRaw("update triagens set urgente = 1 where titulo in ('Emergência', 'Muito urgente', 'Urgente', 'Urgência')");
         }
 
-        // Ferramentas de planejamento: todo papel ganha o padrão novo; quem vê as tarefas de todos ganha o que o Gestor tem.
-        foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
+        // Ferramentas de planejamento, uma vez só (user_version < 1): senão uma permissão que o admin
+        // tirou voltaria a cada inicialização. Todo papel ganha o padrão novo; quem vê as tarefas de todos
+        // ganha o que o Gestor tem.
+        if (Database.SqlQuery<int>($"select user_version as Value from pragma_user_version").Single() < 1)
         {
-            var atuais = papel.Permissoes ?? [];
-            var novas = Papel.Padrao.Where(p => p.Split('.')[0] is "kanban" or "planner" or "ausencias" or "lembretes").ToList();
-            if (atuais.Contains("tarefas.ver_todas"))
+            foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
             {
-                novas.AddRange(Papel.ExtrasDoGestor);
+                var atuais = papel.Permissoes ?? [];
+                var novas = Papel.Padrao.Where(p => p.Split('.')[0] is "kanban" or "planner" or "ausencias" or "lembretes").ToList();
+                if (atuais.Contains("tarefas.ver_todas"))
+                {
+                    novas.AddRange(Papel.ExtrasDoGestor);
+                }
+                papel.Permissoes = [.. atuais.Union(novas)];
             }
-            var uniao = atuais.Union(novas).ToList();
-            if (uniao.Count != atuais.Count)
-            {
-                papel.Permissoes = uniao;
-            }
+            SaveChanges();
+            Database.ExecuteSqlRaw("pragma user_version = 1");
         }
-        SaveChanges();
 
         // "Aberta" deixou de existir: a tarefa ainda não começada é "A fazer".
         Database.ExecuteSqlRaw("update tarefas set status = 'A fazer' where status = 'Aberta'");

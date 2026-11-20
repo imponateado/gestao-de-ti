@@ -374,7 +374,8 @@ public class PapelController : ControladorBase
         var papel = new Papel();
         await Validar(papel);
         // Sem a grade de permissões no envio, o papel começa com o padrão.
-        papel.Permissoes ??= [.. Papel.Padrao];
+        // Quem não é administrador só dá o que o próprio papel tem.
+        papel.Permissoes ??= [.. Papel.Padrao.Where(Eu.Permissoes().Contains)];
         Banco.Papeis.Add(papel);
         Banco.SaveChanges();
         return Voltar("/papeis", "Papel adicionado.");

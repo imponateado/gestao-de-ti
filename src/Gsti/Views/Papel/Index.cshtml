@@ -108,7 +108,7 @@
             <legend>@grupo.Rotulo</legend>
             @foreach (var (acao, rotulo) in grupo.Acoes)
             {
-              <label class="em-linha-campo"><input type="checkbox" name="permissoes[]" value="@(grupo.Recurso).@acao" @(minhas.Contains($"{grupo.Recurso}.{acao}") ? "" : "disabled title=\"Você não tem esta permissão.\"")> @rotulo</label>
+              <label class="em-linha-campo"><input type="checkbox" name="permissoes[]" value="@(grupo.Recurso).@acao" disabled="@(!minhas.Contains($"{grupo.Recurso}.{acao}"))" title="@(minhas.Contains($"{grupo.Recurso}.{acao}") ? null : "Você não tem esta permissão.")"> @rotulo</label>
             }
           </fieldset>
         }
