@@ -22,7 +22,7 @@ public class CrudTest : TesteBase
         Assert.NotNull(tabela.IgnoreQueryFilters().Single(r => r.Id == id).DeletedAt);
 
     [Fact]
-    public void Raiz_redireciona_para_tarefas() => Get("/").AssertRedirect("/tarefas");
+    public void Raiz_redireciona_para_o_relatorio_do_dia() => Get("/").AssertRedirect("/hoje");
 
     [Fact]
     public void Lista_tarefas_e_pessoas()

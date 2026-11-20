@@ -13,6 +13,7 @@ The owner writes in Brazilian Portuguese: identifiers, comments, UI text, valida
 ```sh
 cd src/Gsti
 dotnet run                                    # http://localhost:8000 (launchSettings); open via localhost, not 127.0.0.1 (passkeys)
+                                              # Development + request from this machine (Autenticacao.PedidoLocal) = auto-login as the first active admin, no passkey
 dotnet run -- gsti:admin email@exemplo.com    # create/promote an admin and print a one-time access link (also the lock-out escape hatch)
 dotnet run -- gsti:buscar-emails              # fetch mail now (the site already does it every 5 min)
 
@@ -20,7 +21,7 @@ cd ../..
 dotnet build
 dotnet test                                                       # whole suite (in-memory SQLite, fake external HTTP)
 dotnet test --filter "FullyQualifiedName~Gsti.Testes.CrudTest"   # one class
-dotnet test --filter "FullyQualifiedName~Raiz_redireciona_para_tarefas"   # one test
+dotnet test --filter "FullyQualifiedName~Raiz_redireciona_para_o_relatorio_do_dia"   # one test
 ```
 
 Run the app from `src/Gsti`: the content root is where `.env`, `database/database.sqlite` and `storage/app/private` are resolved (all gitignored). Without `APP_KEY` one is generated and appended to `.env` on first run. Config keys: `APP_KEY`, `APP_URL`, `APP_TIMEZONE`, `GSTI_ESTILO`, `PASSKEYS_ENDERECOS_EXTRAS`, `GOOGLE_CLIENT_ID/SECRET`, `MICROSOFT_CLIENT_ID/SECRET/TENANT`, `DB_DATABASE`, `STORAGE_PATH`; real environment variables override `.env`. Most of `.env.example` is Laravel leftovers that nothing reads.

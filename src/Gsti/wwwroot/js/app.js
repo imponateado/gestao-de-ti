@@ -51,7 +51,22 @@ if (modal) {
 
     // Telas com algo a mais no modal (as abas e a conversa da tarefa) reagem a este evento.
     modal.dispatchEvent(new CustomEvent('modal:aberto', { detail: { id: id || null, registro, comErros: manterErros } }));
+    // Depois de um erro do servidor nada foi salvo ainda: fechar sempre pergunta.
+    aoAbrir = manterErros ? null : retrato();
   }
+
+  // Os campos de todos os formulários do modal (dados e conversa), para saber se algo mudou desde a abertura.
+  const retrato = () => [...modal.querySelectorAll('form')]
+    .map((f) => [...new FormData(f)].map(([nome, valor]) => `${nome}=${typeof valor === 'string' ? valor : valor.name}`).join('&'))
+    .join('|');
+  let aoAbrir = null;
+
+  // Esc ou "Cancelar"/✕ com algo não salvo: pergunta antes de descartar.
+  modal.addEventListener('cancel', (evento) => {
+    if (retrato() === aoAbrir) return;
+    evento.preventDefault();
+    pedirConfirmacao('Descartar o que você alterou e ainda não salvou?', 'Descartar', () => modal.close());
+  });
 
   document.addEventListener('click', (evento) => {
     // Botões de criar: podem trazer um título próprio e valores a mais para o formulário.
@@ -77,37 +92,43 @@ if (modal) {
   }
 }
 
-// Qualquer botão com data-cancelar (o X e os "Cancelar"/"Fechar") fecha o modal em que está.
+// Qualquer botão com data-cancelar (o X e os "Cancelar"/"Fechar") fecha o dialog em que está, passando pelo
+// mesmo evento "cancel" do Esc: quem tem algo não salvo (o #modal) pode segurar o fechamento e perguntar.
 document.addEventListener('click', (evento) => {
-  const cancelar = evento.target.closest('[data-cancelar]');
-  if (cancelar) cancelar.closest('dialog')?.close();
+  const dialogo = evento.target.closest('[data-cancelar]')?.closest('dialog');
+  if (dialogo?.dispatchEvent(new Event('cancel', { cancelable: true }))) dialogo.close();
 });
 
-// Formulários com data-confirmar (excluir, recusar) abrem o modal de confirmação antes de enviar.
+// Confirmação compartilhada (<dialog id="confirmacao">): aoConfirmar só roda se a pessoa confirmar.
 const confirmacao = document.getElementById('confirmacao');
-if (confirmacao) {
-  const sim = confirmacao.querySelector('[data-confirmacao-sim]');
-  let pendente = null;
+let aoConfirmar = null;
 
+function pedirConfirmacao(texto, acao, depois) {
+  aoConfirmar = depois;
+  confirmacao.querySelector('[data-confirmacao-texto]').textContent = texto;
+  confirmacao.querySelector('[data-confirmacao-sim]').textContent = acao;
+  confirmacao.showModal();
+  confirmacao.querySelector('.modal-acoes [data-cancelar]').focus(); // Enter não confirma sem querer
+}
+
+if (confirmacao) {
+  // Formulários com data-confirmar (excluir, recusar) perguntam antes de enviar.
   document.addEventListener('submit', (evento) => {
     const formulario = evento.target;
     if (!formulario.dataset.confirmar) return;
 
     evento.preventDefault();
-    pendente = formulario;
-    confirmacao.querySelector('[data-confirmacao-texto]').textContent = formulario.dataset.confirmar;
-    sim.textContent = formulario.dataset.confirmarAcao || 'Confirmar';
-    confirmacao.showModal();
-    confirmacao.querySelector('.modal-acoes [data-cancelar]').focus(); // Enter não confirma sem querer
+    // form.submit() envia direto, sem disparar de novo o evento "submit".
+    pedirConfirmacao(formulario.dataset.confirmar, formulario.dataset.confirmarAcao || 'Confirmar', () => formulario.submit());
   });
 
-  sim.addEventListener('click', () => {
+  confirmacao.querySelector('[data-confirmacao-sim]').addEventListener('click', () => {
+    const depois = aoConfirmar;
     confirmacao.close();
-    // form.submit() envia direto, sem disparar de novo o evento "submit" acima.
-    if (pendente) pendente.submit();
+    depois?.();
   });
 
-  confirmacao.addEventListener('close', () => { pendente = null; });
+  confirmacao.addEventListener('close', () => { aoConfirmar = null; });
 }
 
 // Aviso no alto da tela (toast): some sozinho pelo CSS; clicar fecha na hora.

@@ -30,14 +30,14 @@ public class PodeAttribute(string permissao) : Attribute, IAuthorizationFilter
     }
 }
 
-/// <summary>O middleware "guest": quem já entrou e abre a tela de login vai direto para as tarefas.</summary>
+/// <summary>O middleware "guest": quem já entrou e abre a tela de login vai direto para a tela inicial.</summary>
 public class SomenteVisitanteAttribute : Attribute, IAuthorizationFilter
 {
     public void OnAuthorization(AuthorizationFilterContext contexto)
     {
         if (contexto.HttpContext.Eu() is not null)
         {
-            contexto.Result = new RedirectResult("/tarefas");
+            contexto.Result = new RedirectResult("/");
         }
     }
 }

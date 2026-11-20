@@ -1045,14 +1045,107 @@ main.planejamento table {
   }
 }
 
+/* ------------------------------------------------------------ Hoje: indicadores do dia */
+.hoje-dia {
+  margin-left: 8px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--texto-fraco);
+}
+
+.hoje-indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); /* os 7 numa linha no desktop */
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.hoje-indicador,
+.hoje-indicador > a {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+
+.hoje-indicador {
+  padding: 12px;
+  border: 1px solid var(--borda-fraca);
+}
+
+.hoje-indicador > a {
+  margin: -12px;
+  padding: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.hoje-indicador strong { font-size: 28px; line-height: 1.1; }
+.hoje-indicador small { font-size: 12px; color: var(--texto-fraco); }
+/* Algo pedindo atenção (atrasadas, vencendo, e-mails parados): o alerta do Clássico, borda dupla */
+.hoje-indicador.alerta { border: 3px double var(--borda); }
+
+.hoje-titulo { margin: 0 0 8px; font-size: 14px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .hoje-indicador:has(> a):hover { border-color: var(--borda); }
+}
+
 /* ------------------------------------------------------------ visões do quadro (abas, lista, calendário, Gantt, atividade) */
+.quadro-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--borda-fraca);
+}
+
 .quadro-visoes {
   display: flex;
+  flex: 1;
   gap: 4px;
-  margin-bottom: 12px;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
-  border-bottom: 1px solid var(--borda-fraca);
+}
+
+/* Filtros e legenda num painel que abre por cima do quadro, alinhado à direita do botão */
+.quadro-mais {
+  position: relative;
+  flex: none;
+}
+
+.quadro-mais > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.quadro-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.quadro-mais-painel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  display: grid;
+  gap: 12px;
+  width: max-content;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 12px;
+  border: 1px solid var(--borda);
+  background: var(--fundo);
+}
+
+.quadro-mais-painel .quadro-filtros,
+.quadro-mais-painel .quadro-legenda {
+  margin: 0;
 }
 
 .quadro-visoes a {
@@ -1378,7 +1471,22 @@ main.planejamento table {
   }
 
   /* Visões do quadro */
-  .quadro-visoes { border-bottom-color: var(--line); }
+  /* Hoje */
+  .hoje-dia { color: var(--fg-3); }
+  .hoje-indicador { border: 0; border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-1); }
+  .hoje-indicador strong { font: 600 28px/1.1 var(--font); color: var(--fg); }
+  .hoje-indicador span { font: 500 13px var(--font); color: var(--fg-2); }
+  .hoje-indicador small { color: var(--fg-3); }
+  .hoje-indicador.alerta { border: 0; box-shadow: inset 0 0 0 1px var(--er); }
+  .hoje-indicador.alerta strong { color: var(--er); }
+  .hoje-titulo { font: 600 12px var(--font); letter-spacing: .04em; text-transform: uppercase; color: var(--fg-2); }
+  @media (hover: hover) and (pointer: fine) {
+    .hoje-indicador:has(> a):hover { box-shadow: var(--shadow-2); }
+  }
+
+  .quadro-topo { border-bottom-color: var(--line); }
+  .quadro-mais[open] > summary { background: var(--accent-soft); color: var(--accent-fg); }
+  .quadro-mais-painel { border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-2); }
   .quadro-visoes a { color: var(--fg-2); font: 500 13px var(--font); }
   .quadro-visoes a[aria-current] { border-bottom-color: var(--accent); color: var(--fg); }
   .visao-meta, .visao-nota, .visao-atividade time, .gantt-cabeca, .gantt-dia, .visao-semana { color: var(--fg-3); }

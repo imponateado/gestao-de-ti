@@ -1,0 +1,53 @@
+@model HojeController.Tela
+@using System.Globalization
+@{
+    var dia = Model.Dia.ToString("dddd, d 'de' MMMM", CultureInfo.GetCultureInfo("pt-BR"));
+    // Mensagem da conversa: só o começo, em texto (o HTML/Markdown completo fica na tarefa).
+    string Resumo(string texto) => texto.Length > 140 ? texto[..140] + "…" : texto;
+}
+
+<div class="barra">
+  <h2>Hoje <span class="hoje-dia">@dia</span></h2>
+</div>
+
+@* Indicadores do dia nas tarefas que você vê; os que têm destino levam à lista que explica o número. *@
+<ul class="hoje-indicadores" aria-label="Indicadores do dia">
+  @foreach (var i in Model.Indicadores)
+  {
+    var classe = "hoje-indicador" + (i.Alerta && i.Valor > 0 ? " alerta" : "");
+    <li class="@classe">
+      @if (i.Link is not null)
+      {
+        <a href="@i.Link"><strong>@i.Valor</strong> <span>@i.Nome</span> <small>@i.Detalhe</small></a>
+      }
+      else
+      {
+        <strong>@i.Valor</strong> <span>@i.Nome</span> <small>@i.Detalhe</small>
+      }
+    </li>
+  }
+</ul>
+
+<h3 class="hoje-titulo">O que aconteceu hoje</h3>
+@if (Model.Registros.Count == 0)
+{
+  <p class="quadro-vazio">Nada aconteceu ainda hoje nas suas tarefas.</p>
+}
+else
+{
+  <ol class="visao-atividade">
+    @foreach (var m in Model.Registros)
+    {
+      <li>
+        <time datetime="@m.CreatedAt?.ToString("yyyy-MM-ddTHH:mm")">@m.CreatedAt?.ToString("HH:mm")</time>
+        <span class="visao-meta">@(m.Autor?.Nome ?? m.AutorNome ?? "Sistema")</span>
+        <span><span class="card-numero">#@m.Tarefa!.Numero()</span> @m.Tarefa.Titulo</span>
+        <span class="visao-evento-texto">@(m.Tipo == Mensagem.TipoEvento ? m.Texto : "Escreveu: " + Resumo(m.Texto))</span>
+      </li>
+    }
+  </ol>
+  @if (Model.TotalDeRegistros > Model.Registros.Count)
+  {
+    <p class="visao-nota">Mostrando os @Model.Registros.Count mais recentes de @Model.TotalDeRegistros registros de hoje.</p>
+  }
+}

@@ -72,7 +72,7 @@ public class AutenticacaoTest : TesteBase
     {
         EntrarComo();
         Get("/tarefas").AssertOk().AssertSee("Admin de Teste").AssertSee("Sair");
-        Get("/entrar").AssertRedirect("/tarefas");
+        Get("/entrar").AssertRedirect("/");
 
         Post("/sair").AssertRedirect("/entrar");
         Assert.Null(Logado());
@@ -363,5 +363,21 @@ public class AutenticacaoTest : TesteBase
         Assert.Equal(Modelos.Pessoa.Ativa, promovida.Situacao);
 
         Assert.Equal(1, (await Rodar("isso-nao-e-email", "--nome=X")).Item1);
+    }
+
+    [Theory]
+    [InlineData("127.0.0.1", "localhost", null, true)]
+    [InlineData("::1", "localhost", null, true)]
+    [InlineData("192.168.0.10", "localhost", null, false)]          // outra máquina da rede
+    [InlineData("127.0.0.1", "abc.trycloudflare.com", null, false)]  // túnel: chega por loopback com outro Host
+    [InlineData("127.0.0.1", "localhost", "203.0.113.5", false)]     // proxy na frente
+    public void Entrada_sem_passkey_do_desenvolvimento_so_vale_nesta_maquina(string ip, string host, string? encaminhado, bool local)
+    {
+        var contexto = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        contexto.Connection.RemoteIpAddress = System.Net.IPAddress.Parse(ip);
+        contexto.Request.Host = new Microsoft.AspNetCore.Http.HostString(host, 8000);
+        if (encaminhado is not null) contexto.Request.Headers["X-Forwarded-For"] = encaminhado;
+
+        Assert.Equal(local, Autenticacao.PedidoLocal(contexto));
     }
 }

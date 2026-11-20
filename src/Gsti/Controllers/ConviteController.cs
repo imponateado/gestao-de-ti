@@ -109,7 +109,7 @@ public class ConviteController(Passkeys passkeys) : ControladorBase
         }
 
         await Autenticacao.Entrar(HttpContext, pessoa);
-        return Ok(new { redirect = "/tarefas" });
+        return Ok(new { redirect = "/" });
     }
 
     private Pessoa? PessoaComConvite(int id, string codigo, out IActionResult? falha)

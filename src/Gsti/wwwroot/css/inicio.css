@@ -1,0 +1,89 @@
+/* Painel Início: indicadores da semana, gráficos de barras em CSS e insights.
+   Primeiro o Clássico (variáveis do app.css); no fim, o DevBoard (papéis dele). */
+
+.inicio-topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.inicio-topo h2 { margin: 0; }
+.inicio-sub { margin: 4px 0 0; font-size: 13px; color: var(--texto-fraco); }
+.inicio-semana { display: flex; gap: 6px; align-items: center; }
+
+.inicio-indicadores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); /* 6 indicadores: 3 × 2, sem linha pela metade */
+  gap: 12px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.inicio-indicador {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 14px 16px;
+  border: 1px solid var(--borda-fraca);
+}
+.inicio-nome { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--texto-fraco); }
+.inicio-indicador strong { font-size: 28px; line-height: 1.1; }
+.inicio-detalhe { font-size: 12px; color: var(--texto-fraco); }
+.inicio-indicador.alerta { border-color: var(--texto); }
+.inicio-indicador.alerta .inicio-detalhe { color: var(--texto); font-weight: 700; }
+
+.inicio-graficos { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; margin-bottom: 12px; }
+.inicio-painel { padding: 14px 16px; border: 1px solid var(--borda-fraca); min-width: 0; }
+.inicio-painel h3 { margin: 0 0 12px; font-size: 14px; }
+
+.inicio-barras {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  height: 180px;
+  align-items: end;
+  font-variant-numeric: tabular-nums;
+}
+.inicio-coluna { display: grid; grid-template-rows: auto 1fr auto; height: 100%; justify-items: center; gap: 4px; min-width: 0; }
+.inicio-valor { font-size: 11px; color: var(--texto-fraco); min-height: 1em; }
+.inicio-barra { align-self: end; width: min(28px, 70%); min-height: 2px; background: var(--texto); }
+.inicio-barra.horas { background: var(--texto-fraco); }
+.inicio-rotulo { font-size: 11px; color: var(--texto-fraco); white-space: nowrap; }
+
+.inicio-insights ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; }
+.inicio-insights li.alerta { font-weight: 700; }
+
+@media (max-width: 1024px) {
+  .inicio-indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inicio-graficos { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .inicio-indicadores { gap: 8px; }
+  .inicio-indicador { padding: 12px; }
+  .inicio-indicador strong { font-size: 22px; }
+  .inicio-barras { height: 140px; gap: 4px; }
+  .inicio-rotulo { font-size: 10px; }
+}
+
+[data-estilo="devboard"] {
+  .inicio-sub, .inicio-nome, .inicio-detalhe, .inicio-valor, .inicio-rotulo { color: var(--fg-3); }
+  .inicio-indicador, .inicio-painel {
+    border: 0;
+    border-radius: var(--r-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+  .inicio-nome { font: 600 11px var(--font); letter-spacing: .05em; }
+  .inicio-indicador strong { font: 600 28px var(--font); color: var(--fg); }
+  /* Cada indicador tem um ponto de cor pequeno no nome (sem barra lateral) */
+  .inicio-nome::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; background: var(--accent); vertical-align: 0; }
+  [data-tipo="no-prazo"] .inicio-nome::before, [data-tipo="plano"] .inicio-nome::before { background: var(--ok); }
+  [data-tipo="reunioes"] .inicio-nome::before { background: var(--wa); }
+  [data-tipo="wip"] .inicio-nome::before { background: var(--er); }
+  .inicio-indicador.alerta .inicio-detalhe { color: var(--wa); font-weight: 500; }
+  .inicio-painel h3 { font: 600 14px var(--font); color: var(--fg); }
+  .inicio-barra { border-radius: var(--r-sm) var(--r-sm) 0 0; background: var(--ok); }
+  .inicio-barra.horas { background: var(--accent); }
+  .inicio-insights ul { padding-left: 0; list-style: none; }
+  .inicio-insights li { display: flex; gap: 8px; color: var(--fg); }
+  .inicio-insights li::before { content: ""; flex: none; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: var(--fg-3); }
+  .inicio-insights li.alerta { font-weight: 400; }
+  .inicio-insights li.alerta::before { background: var(--wa); }
+}

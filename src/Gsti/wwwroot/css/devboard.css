@@ -30,7 +30,7 @@
   --active: rgba(9, 30, 66, 0.10);
   --fg: #172b3d;
   --fg-2: var(--s-600);
-  --fg-3: var(--s-400);
+  --fg-3: #5f7187; /* entre --s-500 e --s-600: o texto secundário mais claro que ainda passa 4,5:1 no branco e no --surface-2 */
   --line: rgba(9, 30, 66, 0.08);
   --line-2: rgba(9, 30, 66, 0.14);
   --accent: var(--p-500);
@@ -124,11 +124,9 @@
   .icone { display: block; width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
   /* Marca: o quadrado azul com as três barras */
-  .marca { width: 32px; height: 32px; flex: none; border-radius: 8px; background: var(--p-500); display: inline-flex; align-items: flex-end; justify-content: center; padding-bottom: 9px; gap: 3px; }
-  .marca i { display: block; width: 4px; border-radius: 2px; background: #ffffff; }
-  .marca i:nth-child(1) { height: 9px; }
-  .marca i:nth-child(2) { height: 14px; }
-  .marca i:nth-child(3) { height: 6px; }
+  .marca { display: block; width: 32px; height: 32px; flex: none; }
+  .marca-balao { fill: var(--p-500); }
+  .marca-traco { fill: none; stroke: #ffffff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
   /* ------------------------------------------------------------ cabeçalho e menu */
   header {
@@ -382,8 +380,8 @@
     white-space: nowrap;
   }
   .status.andamento { --c: var(--p-500); }
-  .status.backlog { --c: var(--s-500); }
-  .status.revisao { --c: var(--accent); }
+  .status.backlog { --c: var(--s-400); }
+  .status.revisao { --c: #7a5ec4; } /* violeta: a única cor de status fora da escala, para não repetir o azul de Em andamento */
   .status.pausada { --c: var(--wa-600); }
   .status.concluida { --c: var(--ok-700); }
   .status.atrasada { --c: var(--er-500); }

@@ -1,0 +1,282 @@
+# Tutorial: usando a Gestão de Serviços de TI
+
+Este guia é para quem **usa** o sistema no dia a dia. Para instalar e configurar, veja o [README](../README.md).
+
+O que cada pessoa vê no menu depende do **papel** dela (Analista, Gestor ou outro criado pelos administradores). Se uma tela ou um botão citado aqui não aparece para você, falta a permissão: peça a um administrador.
+
+---
+
+## 1. Primeiro acesso
+
+O sistema não tem senha. Você entra com uma **passkey**: a digital, o rosto ou o PIN do seu aparelho.
+
+### Se alguém já cadastrou você
+
+1. Um administrador (ou quem tem a permissão de gerar link) abre **Pessoas**, gera o seu **link de acesso** e manda para você. O link vale 48 horas e funciona uma vez só.
+2. Abra o link no aparelho que você vai usar no dia a dia.
+3. Dê um nome à passkey (ex.: "Notebook") e clique em **Cadastrar passkey**. O navegador pede a digital, o rosto ou o PIN.
+4. Pronto: você já entra no sistema.
+
+> Navegador sem suporte a passkey? Use **Entrar sem passkey**. Você fica conectado só naquele navegador e, se sair, vai precisar de um link novo.
+
+### Se ninguém cadastrou você ainda
+
+1. Na tela de entrada, clique em **Pedir acesso**.
+2. Preencha nome, e-mail, times, projetos e papel, e clique em **Continuar**.
+3. Cadastre a passkey no passo seguinte.
+4. O pedido fica pendente até alguém aprovar em **Pessoas → Solicitações de adição**. Só depois disso você consegue entrar.
+
+### Entrar nas próximas vezes
+
+Na tela de entrada, clique em **Entrar com passkey**. Marque **Manter conectado neste navegador** se o computador for só seu.
+
+### Perdeu o aparelho?
+
+Peça a um administrador um novo link de acesso. Para não depender disso, cadastre **uma passkey em cada aparelho** que você usa (veja a seção 10).
+
+---
+
+## 2. Hoje: o relatório do dia
+
+Ao entrar, você cai na tela **Hoje** (primeiro item do menu). Ela resume o dia nas tarefas que **você** vê. Quem não vê todas as tarefas só conta as suas.
+
+### Indicadores
+
+| Indicador | O que conta |
+| --- | --- |
+| **Abertas hoje** | Tarefas criadas desde 00:00. |
+| **Concluídas hoje** | Tarefas que passaram para Concluída hoje. |
+| **Em andamento** | Tarefas com esse status agora. |
+| **Vencem hoje** | Tarefas não concluídas com prazo para hoje. |
+| **Atrasadas** | Tarefas não concluídas com o prazo já passado. |
+| **Mensagens hoje** | Mensagens escritas nas conversas hoje. |
+| **E-mails para revisar** | E-mails das suas contas esperando aprovação (só para quem usa E-mails). |
+
+Os indicadores que pedem atenção (vencem hoje, atrasadas, e-mails parados) ficam destacados quando não estão zerados. Clicar num indicador leva à lista que explica o número: o Kanban, o calendário, a tabela ou os e-mails.
+
+### O que aconteceu hoje
+
+Abaixo dos indicadores fica a linha do tempo do dia, do mais recente para o mais antigo: cada mudança nas tarefas ("Status: A fazer → Em andamento", "Tarefa aberta.") e cada mensagem da conversa, com hora, autor e tarefa. A tela mostra os 100 registros mais recentes.
+
+### Início: o resumo da semana
+
+O item **Início**, em Planejamento, olha a semana inteira em vez do dia. Use ‹ › para trocar de semana.
+
+- **Concluídos**: quantas tarefas foram concluídas na semana, comparado com a semana anterior.
+- **Entregas no prazo**: das concluídas que tinham prazo, quantas terminaram até o prazo (o próprio dia do prazo conta).
+- **Lead time médio**: dias, em média, da abertura à conclusão.
+- **Plano cumprido**: quantos blocos do **seu** Planner foram marcados como feitos.
+- **Carga de reuniões**: horas de blocos com "reunião" no título, sobre uma semana de 40 h. Acima de 30% fica em alerta.
+- **WIP / parados**: tarefas em andamento e quantas estão sem movimento há 7 dias ou mais. Mais de 5 em andamento, ou alguma parada, fica em alerta.
+
+Abaixo vêm dois gráficos (horas planejadas por dia e entregas nas últimas 8 semanas) e **O que pede atenção**: tarefas atrasadas, WIP alto, tarefas paradas, feriados e ausências da semana.
+
+---
+
+## 3. Tarefas
+
+A tela **Tarefas** lista tudo o que você pode ver. Sem a permissão "Ver as de todos", você vê só as tarefas em que é responsável ou em que já escreveu algo.
+
+### Criar uma tarefa
+
+1. Clique em **+ Nova tarefa**.
+2. Preencha:
+   - **Título** (obrigatório).
+   - **Status**: Backlog, A fazer, Em andamento, Em revisão, Pausada ou Concluída.
+   - **Importante**: marque se a tarefa é importante (vale para a Matriz de Eisenhower).
+   - **Responsável**, **Triagem**, **Projeto** e **Sprint** (todos opcionais).
+   - **Abertura** (vem com a data de hoje) e **Prazo** (opcional). Passado o prazo sem concluir, a tarefa aparece como **Atrasada**.
+3. Salve.
+
+### Abrir uma tarefa: informações e conversa
+
+Clique no título de uma tarefa. A janela mostra lado a lado (no celular, em abas):
+
+- **Informações**: os mesmos campos da criação. Toda alteração que você salva fica registrada na conversa como um evento automático (ex.: "Status: A fazer → Em andamento").
+- **Conversa**: o histórico da tarefa.
+
+### Escrever na conversa
+
+- Digite no campo de baixo. **Enter** envia; **Shift+Enter** quebra a linha.
+- Aceita texto puro, Markdown (`**negrito**`, listas, links…) ou HTML simples.
+- **Anexos**: até 5 arquivos por mensagem. Dá para **colar um print** direto no campo.
+- O botão de download no alto da conversa **exporta a conversa inteira** em JSON.
+
+### Relacionar tarefas
+
+- Em **Tarefas relacionadas**, digite o número ou o título da outra tarefa e escolha na lista.
+- Ou escreva **`#0012`** numa mensagem: a tarefa 12 fica relacionada.
+- A relação vale nos dois sentidos e aparece na conversa das duas tarefas.
+
+### Diretrizes
+
+Se o projeto da tarefa tem **diretrizes** (regras de trabalho), elas aparecem no topo da tarefa. Leia antes de começar.
+
+### Excluir
+
+O botão de excluir tira a tarefa da lista, mas **nada se perde**: a conversa e os anexos continuam guardados no banco.
+
+### Ordenar e filtrar listas
+
+Vale para todas as tabelas do sistema:
+
+- Clique no cabeçalho de uma coluna para ordenar.
+- Use a barra de filtros acima da tabela para filtrar por valores de uma coluna ou buscar texto.
+- No celular, as linhas viram cartões.
+
+---
+
+## 4. E-mails que viram tarefas
+
+### Conectar a sua caixa (uma vez)
+
+1. Vá em **Configurações → Conexões**.
+2. Clique em **Entrar com a conta Google** (ou **Microsoft**) e autorize. Isso permite que o sistema leia e envie e-mails por essa conta; o login no sistema continua sendo só por passkey.
+3. Escolha a **pasta** (no Gmail, o **marcador**) cujos e-mails devem virar tarefa. Dica: crie um marcador "GSTI" no Gmail e mova para ele o que deve entrar.
+4. Se quiser, marque **Responder por e-mail**: o que for escrito na conversa de uma tarefa que veio dessa caixa sai como resposta a todos no e-mail original.
+
+> Se o botão aparece como "não configurado", o administrador ainda não criou o aplicativo OAuth daquele provedor.
+
+### Revisar os e-mails
+
+A cada 5 minutos o sistema traz os e-mails novos para a aba **E-mails** (ou clique em **Buscar agora**). Na primeira busca vem tudo o que já está na pasta.
+
+- Os e-mails aparecem **agrupados por conversa**.
+- Abra uma conversa pendente para **revisar**: ajuste o título, o status, o responsável, o projeto etc. e **aprove**. A conversa vira tarefa, com os anexos. Participantes que o sistema não conhece viram pessoas pendentes de aprovação.
+- Ou **reprove**. Mudou de ideia? Clique em **Voltar para revisão**.
+- **Respostas** de uma conversa que já virou tarefa entram direto na tarefa, sem passar pela revisão.
+
+---
+
+## 5. Kanban
+
+O **Kanban** mostra as tarefas numa coluna por status.
+
+- **Mover**: arraste o cartão para outra coluna. No celular, use **Mover para…** e role as colunas de lado (os chips no alto levam a cada coluna).
+- **Abrir**: clique no título do cartão.
+- **Criar**: **+ Nova tarefa** ou o **+** de uma coluna.
+- **Filtros**: projeto, responsável, sprint e **Só importantes**. Clique em **Filtrar**; **Limpar** volta a mostrar tudo.
+- A coluna **Concluída** mostra só o que foi concluído nos **últimos 14 dias**.
+- A cor de cada cartão é a da triagem; a legenda abaixo dos filtros explica as cores.
+
+### Outras visões das mesmas tarefas
+
+As abas acima dos filtros mostram as **mesmas tarefas filtradas** de outros jeitos. Os filtros acompanham a troca de aba.
+
+| Aba | O que mostra |
+| --- | --- |
+| **Quadro** | As colunas por status (padrão). |
+| **Lista** | As tarefas agrupadas por status, uma por linha, com responsável e prazo. |
+| **Tabela** | Todos os campos em colunas, com ordenação e filtros. |
+| **Calendário** | Cada tarefa no dia do prazo. Use ‹ › para trocar de mês e **Hoje** para voltar. Tarefas sem prazo ficam de fora. |
+| **Gantt** | Uma barra por tarefa, da abertura ao prazo (até 120 dias). Tarefas sem prazo ficam de fora. |
+| **Atividade** | Os 50 eventos mais recentes das tarefas filtradas (quem mudou o quê e quando). |
+
+Em todas as visões, clicar no título abre a tarefa.
+
+### Planilha
+
+**Planilha CSV** baixa as tarefas com os filtros atuais. O arquivo abre direto no Excel ou no Google Planilhas, com acentos e colunas certos.
+
+---
+
+## 6. Matriz de Eisenhower
+
+A **Matriz Eisenhower** separa as tarefas em quatro quadrantes, por importância e urgência:
+
+| | Urgente | Não urgente |
+| --- | --- | --- |
+| **Importante** | **Fazer agora**: faça você mesmo, hoje | **Agendar**: reserve um horário |
+| **Não importante** | **Delegar**: passe para quem possa fazer | **Eliminar**: corte ou deixe para depois |
+
+- **Importante** vem do campo de mesmo nome na tarefa; **urgente** vem da triagem.
+- Arrastar um cartão para outro quadrante muda a tarefa (marca ou desmarca importante e troca a triagem).
+
+---
+
+## 7. Planner semanal
+
+Cada pessoa planeja a **própria** semana em blocos.
+
+1. Clique em **+ Novo bloco** (ou no **+ Bloco** de um dia).
+2. Preencha título, dia, hora (opcional) e duração. Se quiser, ligue o bloco a uma **tarefa** e escreva uma observação.
+3. Marque **Repetir toda semana** para blocos fixos (ex.: reunião de segunda). Editar, mover ou excluir um bloco repetido vale para a série toda.
+
+No dia a dia:
+
+- **Arraste** um bloco para outro dia para remarcar.
+- Clique no **✓** do bloco para marcar como feito (em blocos repetidos, vale só para aquele dia).
+- Use **Esta semana** e as setas para navegar entre semanas.
+- No topo de cada dia aparecem os **feriados** e as **ausências** de todos.
+
+Quem tem a permissão "Ver o de todos" escolhe outra pessoa em **Planner de** e vê (só lê) o planner dela.
+
+---
+
+## 8. Ausências
+
+Registre férias, folgas, viagens e licenças em **Ausências** (ou em **Nova ausência**, no Planner): escolha a pessoa, o tipo, o primeiro dia e quantos dias. A ausência aparece no planner de todo mundo.
+
+---
+
+## 9. Lembretes
+
+Lembretes são **pessoais**: ninguém mais vê os seus, nem os administradores.
+
+1. Clique em **+ Novo lembrete**.
+2. Dê um título, escolha **Quando** e se repete (**Não repete**, **Todo dia**, **Dias úteis** ou **Toda semana**). Os detalhes são opcionais.
+3. Na hora marcada, o navegador avisa com um alarme. Você pode **dispensar** (a série segue para a próxima vez) ou **adiar**.
+
+> O alarme só toca com o sistema aberto em alguma aba do navegador.
+
+---
+
+## 10. Configurações
+
+### Aparência
+
+- **Estilo**: **DevBoard** (menu lateral, cores do DevBoard) ou **Clássico** (abas no alto, monocromático).
+- **Aparência**: as fixas (claras e escuras), a **Automática** (segue o tema do seu sistema) ou uma das **aparências dos usuários**. Qualquer pessoa pode criar uma com **+ Adicionar aparência**, escolhendo duas cores, e todos podem usar.
+- O botão de sol/lua no alto alterna entre claro e escuro.
+
+### Passkeys
+
+Cadastre uma passkey **em cada aparelho** que você usa: dê um nome (ex.: "Celular") e clique em **+ Adicionar passkey**. Exclua as de aparelhos que você não usa mais. Cuidado: se excluir a única, você só volta a entrar com um novo link de acesso.
+
+### Conexões
+
+As contas de e-mail conectadas (seção 4). **Desconectar** remove o acesso; **Entrar de novo** renova a autorização.
+
+---
+
+## 11. Para gestores e administradores
+
+### Pessoas
+
+- **+ Nova pessoa** cadastra alguém diretamente; **Solicitar adição de pessoa** cria um pedido para outra pessoa aprovar.
+- Em **Solicitações de adição**, aprove ou recuse quem pediu acesso (e quem veio dos e-mails).
+- O botão de link gera o **link de acesso** de uma pessoa. Ele aparece **uma vez só**: copie e envie na hora.
+- Ao excluir uma pessoa, as tarefas dela ficam sem responsável e as mensagens continuam com o nome dela.
+
+### Papéis e permissões
+
+Em **Papéis**, cada papel marca o que pode fazer em cada parte do sistema (ver, criar, editar, excluir…).
+
+- Administradores podem tudo e são os únicos que criam, editam ou excluem papéis e tornam alguém administrador.
+- Quem não é administrador só pode dar a outra pessoa um papel que não tenha mais poder que o seu.
+
+### Cadastros
+
+- **Times** e **Projetos**: agrupam pessoas e tarefas.
+- **Sprints**: períodos de trabalho com início, fim e objetivo.
+- **Triagem**: classificações com cor; as marcadas como urgentes alimentam a Matriz de Eisenhower.
+- **Diretrizes**: regras de trabalho que aparecem no topo das tarefas do projeto.
+- **Wiki**: páginas em Markdown para a documentação da equipe.
+
+### Nada é apagado de verdade
+
+Excluir tira o registro das telas, mas ele fica no banco com a data e quem excluiu.
+
+### Saída de emergência
+
+Se o único administrador perder o acesso, quem tem acesso ao servidor roda `dotnet run -- gsti:admin email@exemplo.com` dentro de `src/Gsti` e recebe um novo link de acesso.

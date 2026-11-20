@@ -4,14 +4,23 @@ Um gerenciador de chamados (tarefas) para equipes de TI, com uma conversa intern
 
 Feito em ASP.NET Core 10 (MVC + Razor) com EF Core e SQLite. O visual é sóbrio e não usa framework de CSS nem build de front-end: só HTML gerado no servidor e alguns scripts genéricos.
 
+Passo a passo de uso, tela por tela: [docs/tutorial.md](docs/tutorial.md).
+
 ## Funcionalidades
 
-- **Tarefas**: título, status (Aberta, Em andamento, Pausada, Concluída), responsável, projeto, triagem, sprint, data de abertura (fixa) e prazo. Passado o prazo sem concluir, a tarefa aparece como "Atrasada".
+- **Hoje (tela inicial)**: o relatório do dia nas tarefas que você vê. Indicadores (abertas hoje, concluídas hoje, em andamento, vencem hoje, atrasadas, mensagens hoje e e-mails para revisar) e a linha do tempo de tudo o que aconteceu desde 00:00.
+- **Início (resumo da semana)**: concluídos (comparado com a semana anterior), entregas no prazo, lead time médio, plano cumprido e carga de reuniões (do seu Planner), WIP e cards parados; gráficos de horas planejadas por dia e de entregas nas últimas 8 semanas; e o que pede atenção (atrasos, WIP alto, cards parados, feriados e ausências).
+- **Tarefas**: título, status (Backlog, A fazer, Em andamento, Em revisão, Pausada, Concluída), importante (sim/não), responsável, projeto, triagem, sprint, data de abertura (fixa) e prazo. Passado o prazo sem concluir, a tarefa aparece como "Atrasada".
 - **Conversa por tarefa**: mensagens assinadas por quem está logado, em texto puro, Markdown ou HTML (higienizado), com até 5 anexos por mensagem (dá para colar um print). Toda alteração na tarefa fica registrada na conversa como um evento automático. A conversa inteira pode ser exportada em JSON.
 - **Tarefas relacionadas**: a relação vale nos dois sentidos e fica registrada nas duas conversas. Escrever `#0012` numa mensagem também relaciona as tarefas.
 - **E-mails que viram tarefas**: cada pessoa conecta a própria conta Google ou Microsoft (OAuth2) e escolhe uma pasta (no Gmail, um marcador). A cada 5 minutos o sistema traz os e-mails novos para a aba E-mails, agrupados por conversa, para aprovar (vira tarefa, com os anexos) ou reprovar. Respostas de uma conversa que já é tarefa entram direto nela. Se você quiser, as mensagens escritas no sistema saem como resposta a todos no e-mail original.
 - **Login só por passkey**: digital, rosto ou PIN do aparelho. Não existe senha. Quem não tem conta pede acesso e entra depois de aprovado. A primeira passkey é cadastrada por um link de acesso de uso único, válido por 48 horas.
 - **Papéis e permissões**: cada papel marca o que pode em cada recurso (ver, criar, editar, excluir…). Administradores podem tudo, e só eles mexem em papéis. Ninguém consegue dar a outra pessoa mais poder do que tem.
+- **Kanban**: as tarefas numa coluna por status, arrastando entre colunas (no celular, "Mover para…"). Filtra por projeto, responsável, sprint e só importantes; a coluna Concluída mostra só os últimos 14 dias. As mesmas tarefas filtradas também aparecem em Lista, Tabela, Calendário (pelo prazo), Gantt (da abertura ao prazo) e Atividade (os 50 eventos mais recentes), e saem numa planilha CSV que abre direto no Excel.
+- **Matriz de Eisenhower**: as tarefas do Kanban em quatro quadrantes, importante × urgente (urgente vem da triagem).
+- **Planner semanal**: cada pessoa planeja a própria semana em blocos, que podem repetir toda semana, se ligar a uma tarefa e ser marcados como feitos. As ausências de todos e os feriados aparecem no topo de cada dia. Quem tem a permissão "Ver o de todos" vê (só lê) o planner dos outros.
+- **Ausências**: férias, folgas, viagens e licenças, por início e quantidade de dias.
+- **Lembretes**: pessoais, com alarme no navegador, uma vez ou repetindo todo dia, em dias úteis ou toda semana; dá para adiar ou dispensar. Cada um vê só os próprios.
 - **Cadastros**: pessoas, times, projetos, sprints, triagens (com cor), diretrizes (regras de trabalho que aparecem no topo das tarefas do projeto) e uma wiki em Markdown.
 - **Excluir não apaga**: tudo tem exclusão lógica, ou seja, o registro some das telas mas continua no banco com a data e quem excluiu.
 - **Listas**: toda tabela pode ser ordenada por coluna e filtrada por coluna, por valores e por busca. No celular as tabelas viram cartões.
@@ -40,6 +49,8 @@ dotnet run
 ```
 
 Abra http://localhost:8000. Use `localhost`, não `127.0.0.1`, porque a passkey só vale no endereço em que foi cadastrada.
+
+Em desenvolvimento (`dotnet run`, que usa `ASPNETCORE_ENVIRONMENT=Development`), quem abre por `localhost` nesta mesma máquina entra sozinho como o primeiro administrador ativo, sem passkey. Acesso pela rede, por túnel ou por proxy continua pedindo passkey. Por isso, nunca rode em `Development` num servidor.
 
 O banco (`database/database.sqlite`) é criado sozinho na primeira execução, já com os papéis e as triagens padrão. A `APP_KEY` também é gerada e gravada no `.env` se estiver vazia.
 

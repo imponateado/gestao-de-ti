@@ -17,8 +17,8 @@
     // [ícone, endereço, prefixo em que a aba fica marcada, nome, permissão para ver (null = todos)]
     var abas = new (string Grupo, (string Icone, string Url, string Ativa, string Nome, string? Permissao)[] Links)[]
     {
-        ("Trabalho", [("tarefas", "/tarefas", "/tarefas", "Tarefas", "tarefas.ver"), ("emails", "/emails", "/emails", "E-mails", "emails.usar"), ("sprints", "/sprints", "/sprints", "Sprints", "sprints.ver")]),
-        ("Planejamento", [("kanban", "/kanban", "/kanban", "Kanban", "kanban.ver"), ("eisenhower", "/eisenhower", "/eisenhower", "Eisenhower", "eisenhower.ver"), ("planner", "/planner", "/planner", "Planner", "planner.ver"), ("ausencias", "/ausencias", "/ausencias", "Ausências", "ausencias.ver"), ("lembretes", "/lembretes", "/lembretes", "Lembretes", "lembretes.usar")]),
+        ("Trabalho", [("inicio", "/hoje", "/hoje", "Hoje", "tarefas.ver"), ("tarefas", "/tarefas", "/tarefas", "Tarefas", "tarefas.ver"), ("emails", "/emails", "/emails", "E-mails", "emails.usar"), ("sprints", "/sprints", "/sprints", "Sprints", "sprints.ver")]),
+        ("Planejamento", [("atividade", "/inicio", "/inicio", "Início", "tarefas.ver"), ("kanban", "/kanban", "/kanban", "Kanban", "kanban.ver"), ("eisenhower", "/eisenhower", "/eisenhower", "Eisenhower", "eisenhower.ver"), ("planner", "/planner", "/planner", "Planner", "planner.ver"), ("ausencias", "/ausencias", "/ausencias", "Ausências", "ausencias.ver"), ("lembretes", "/lembretes", "/lembretes", "Lembretes", "lembretes.usar")]),
         ("Cadastros", [
             ("pessoas", "/pessoas", "/pessoas", "Pessoas", "pessoas.ver"), ("times", "/times", "/times", "Times", "times.ver"),
             ("projetos", "/projetos", "/projetos", "Projetos", "projetos.ver"), ("papeis", "/papeis", "/papeis", "Papéis", "papeis.ver"),
@@ -41,7 +41,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="@CsrfToken()">
-<title>@nomeDoSistema</title>
+@* O nome da tela na aba do navegador, para distinguir várias abas abertas. *@
+<title>@(abas.SelectMany(a => a.Links).FirstOrDefault(l => RotaAtual(l.Ativa)).Nome is { } tela ? $"{tela} · {nomeDoSistema}" : nomeDoSistema)</title>
 @if (estilo == "devboard")
 {
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -71,7 +72,9 @@
     <symbol id="i-papeis" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></symbol>
     <symbol id="i-triagem" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
     <symbol id="i-diretrizes" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20M8 7h8M8 11h6"/></symbol>
+    <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></symbol>
     <symbol id="i-kanban" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7M12 7v4M16 7v9"/></symbol>
+    <symbol id="i-filtro" viewBox="0 0 24 24"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></symbol>
     <symbol id="i-tabela" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/></symbol>
     <symbol id="i-gantt" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 7h6M9 11h8M8 15h5"/></symbol>
     <symbol id="i-atividade" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
@@ -103,7 +106,8 @@
 </svg>
 
 <header>
-  <h1><span class="marca" aria-hidden="true"><i></i><i></i><i></i></span>@nomeDoSistema</h1>
+  @* A marca: o balão da conversa da tarefa, com duas colunas do quadro e a terceira já concluída (✓). *@
+  <h1><svg class="marca" viewBox="0 0 32 32" aria-hidden="true"><path class="marca-balao" d="M10 2h12a8 8 0 0 1 8 8v7a8 8 0 0 1-8 8H13l-6 5v-5.6A8 8 0 0 1 2 17v-7a8 8 0 0 1 8-8z"/><path class="marca-traco" d="M9 17.5V10M14 17.5v-4.5M18 14l2.6 2.6L25 10.5"/></svg>@nomeDoSistema</h1>
   @if (eu is null)
   {
     <p class="marca-frase">Tarefas, conversas e e&#8209;mails da equipe num lugar só.</p>
@@ -175,7 +179,7 @@
   <h2>Confirmar</h2>
   <p data-confirmacao-texto></p>
   <div class="modal-acoes">
-    <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
+    <button class="botao" type="button" data-cancelar>Cancelar</button>
     <button class="botao cheio" type="button" data-confirmacao-sim>Confirmar</button>
   </div>
 </dialog>
