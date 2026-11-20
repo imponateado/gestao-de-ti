@@ -1057,3 +1057,42 @@ dialog.folha.sem-animacao[open] {
     .alarme { border-radius: var(--r-md) var(--r-md) 0 0; }
   }
 }
+
+/* ------------------------------------------------------------ botão dia/noite */
+/* Mostra o ícone do tema para onde vai: sol no escuro, lua no claro. Os dois ficam empilhados e trocam por
+   opacidade + rotação + blur de 2px (~200 ms). Sem data-tema, o sistema decide. */
+#tema {
+  position: relative;
+  width: 36px;
+  height: 32px;
+}
+
+#tema .icone {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  transition: opacity 200ms cubic-bezier(.23, 1, .32, 1), transform 200ms cubic-bezier(.23, 1, .32, 1), filter 200ms cubic-bezier(.23, 1, .32, 1);
+}
+
+#tema .icone-sol { opacity: 0; transform: rotate(-90deg) scale(.6); filter: blur(2px); }
+#tema .icone-lua { opacity: 1; transform: none; filter: none; }
+
+:root[data-tema="escuro"] #tema .icone-sol { opacity: 1; transform: none; filter: none; }
+:root[data-tema="escuro"] #tema .icone-lua { opacity: 0; transform: rotate(90deg) scale(.6); filter: blur(2px); }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) #tema .icone-sol { opacity: 1; transform: none; filter: none; }
+  :root:not([data-tema="claro"]) #tema .icone-lua { opacity: 0; transform: rotate(90deg) scale(.6); filter: blur(2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #tema .icone { transition: opacity 200ms linear; transform: none !important; filter: none !important; }
+}
+
+/* A troca de tema anima só fundo e texto (~180 ms) */
+@media (prefers-reduced-motion: no-preference) {
+  body { transition: background-color 180ms cubic-bezier(.23, 1, .32, 1), color 180ms cubic-bezier(.23, 1, .32, 1); }
+}
+
+header:has(> #tema) { position: relative; }
+header > #tema { position: absolute; top: 10px; right: 16px; }

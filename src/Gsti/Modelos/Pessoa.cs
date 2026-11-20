@@ -68,6 +68,8 @@ public class Pessoa : Registro, IExclusaoLogica
     public string? ModoChat { get; set; }
     public string? FormatoTexto { get; set; }
     public string? Estilo { get; set; }
+    /// <summary>Botão dia/noite: "claro", "escuro" ou nulo (vale a aparência, ou o sistema). Coluna `tema`.</summary>
+    public string? TemaEscolhido { get; set; }
     public int? AparenciaId { get; set; }
     public Aparencia? Aparencia { get; set; }
     public string? Origem { get; set; }
@@ -118,9 +120,12 @@ public class Pessoa : Registro, IExclusaoLogica
 
     public string EstiloEscolhido() => Estilo is not null && Estilos.ContainsKey(Estilo) ? Estilo : EstiloPadrao();
 
-    /// <summary>Claro ou escuro, conforme a aparência escolhida; nulo na automática (segue o sistema).</summary>
+    public static readonly string[] Temas = ["claro", "escuro"];
+
+    /// <summary>Claro ou escuro: o do botão dia/noite, senão o da aparência escolhida; nulo na automática (segue o sistema).</summary>
     public string? Tema() =>
-        Aparencia is not null ? (Aparencia.Clara() ? "claro" : "escuro")
+        TemaEscolhido is not null ? TemaEscolhido
+        : Aparencia is not null ? (Aparencia.Clara() ? "claro" : "escuro")
         : Paleta is not null ? (Paleta.EndsWith("-branco") ? "claro" : "escuro")
         : null;
 

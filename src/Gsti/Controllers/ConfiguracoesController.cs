@@ -236,18 +236,25 @@ public class AparenciaController : ControladorBase
             .Campo("modo_chat", Validador.ComoTexto, Validador.Em(Pessoa.ModosDeChat.Keys))
             .Campo("estilo", Validador.ComoTexto, Validador.Em(Pessoa.Estilos.Keys))
             .Campo("formato_texto", Validador.ComoTexto, Validador.Em(Mensagem.Formatos.Keys))
+            .Campo("tema", Validador.ComoTexto, Validador.Em(Pessoa.Temas))
             .Validar();
 
         var escolha = entrada.Texto("paleta");
         var deUsuario = escolha?.StartsWith(Prefixo) == true;
-        Eu.Paleta = deUsuario ? null : escolha;
-        Eu.AparenciaId = deUsuario ? int.Parse(escolha![Prefixo.Length..]) : null;
+        // Só o botão dia/noite (sem paleta no pedido) não zera a aparência.
+        if (escolha is not null || entrada.Tem("paleta") || entrada.Texto("tema") is null)
+        {
+            Eu.Paleta = deUsuario ? null : escolha;
+            Eu.AparenciaId = deUsuario ? int.Parse(escolha![Prefixo.Length..]) : null;
+        }
         // Formulário antigo ou incompleto não apaga as outras escolhas.
         Eu.ModoChat = entrada.Texto("modo_chat") ?? Eu.ModoChat;
         Eu.Estilo = entrada.Texto("estilo") ?? Eu.Estilo;
         Eu.FormatoTexto = entrada.Texto("formato_texto") ?? Eu.FormatoTexto;
+        Eu.TemaEscolhido = entrada.Texto("tema") ?? Eu.TemaEscolhido;
         Banco.SaveChanges();
 
+        if (Request.QuerJson()) return Ok(new { tema = Eu.Tema() });
         return Voltar("/configuracoes/aparencia", "Aparência atualizada.");
     }
 

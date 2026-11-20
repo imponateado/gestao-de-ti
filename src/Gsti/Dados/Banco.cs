@@ -56,6 +56,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         modelo.Entity<Pessoa>(e =>
         {
             e.ToTable("pessoas");
+            e.Property(p => p.TemaEscolhido).HasColumnName("tema");
             e.HasQueryFilter(p => p.DeletedAt == null);
             e.HasIndex(p => p.Email).IsUnique().HasFilter("deleted_at is null");
             e.HasOne(p => p.Aparencia).WithMany().HasForeignKey(p => p.AparenciaId).OnDelete(DeleteBehavior.SetNull);
@@ -377,6 +378,11 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
                     foreign key ("pessoa_id") references pessoas ("id") on delete cascade);
                 create index "IX_lembretes_pessoa_id" on lembretes ("pessoa_id");
                 """);
+        }
+
+        if (!TemColuna("pessoas", "tema"))
+        {
+            Database.ExecuteSqlRaw("alter table pessoas add column tema text null");
         }
 
         if (!TemColuna("tarefas", "importante"))

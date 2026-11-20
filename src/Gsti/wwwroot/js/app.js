@@ -239,3 +239,37 @@ function comLinks(texto, resto = (pedaco) => pedaco) {
   pedacos.append(resto(texto.slice(ultimo)));
   return pedacos;
 }
+
+// Botão dia/noite: troca data-tema no <html> na hora; logado grava no servidor (PUT), visitante no localStorage.
+document.addEventListener('click', async (evento) => {
+  const botao = evento.target.closest?.('[data-tema-botao]');
+  if (!botao) return;
+  const raiz = document.documentElement;
+  const atual = raiz.dataset.tema || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');
+  const novo = atual === 'escuro' ? 'claro' : 'escuro';
+  raiz.dataset.tema = novo;
+  const texto = novo === 'escuro' ? 'Mudar para o tema claro' : 'Mudar para o tema escuro';
+  botao.title = texto;
+  botao.setAttribute('aria-label', texto);
+
+  if (botao.dataset.logado !== '1') {
+    try { localStorage.setItem('gsti-tema', novo); } catch { /* sem armazenamento: vale só nesta página */ }
+    return;
+  }
+  const token = document.querySelector('meta[name="csrf-token"]')?.content;
+  try {
+    await fetch('/configuracoes/aparencia', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token ?? '' },
+      body: JSON.stringify({ tema: novo, _token: token }),
+    });
+  } catch { /* offline: a troca vale até recarregar */ }
+});
+
+// No servidor o rótulo parte do tema salvo; sem tema salvo, só aqui se sabe o do sistema.
+document.querySelectorAll('[data-tema-botao]').forEach((botao) => {
+  if (document.documentElement.dataset.tema) return;
+  const texto = matchMedia('(prefers-color-scheme: dark)').matches ? 'Mudar para o tema claro' : 'Mudar para o tema escuro';
+  botao.title = texto;
+  botao.setAttribute('aria-label', texto);
+});

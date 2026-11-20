@@ -135,7 +135,7 @@ public class Validador(Entrada entrada)
         ["prazo"] = "prazo", ["nome"] = "nome", ["email"] = "e-mail", ["times"] = "times", ["times.*"] = "time",
         ["projeto_id"] = "projeto", ["triagem_id"] = "triagem", ["sprint_id"] = "sprint", ["objetivo"] = "objetivo",
         ["inicio"] = "início", ["fim"] = "fim", ["cor"] = "cor", ["texto"] = "mensagem", ["descricao"] = "descrição", ["conteudo"] = "conteúdo",
-        ["anexos"] = "anexos", ["anexos.*"] = "anexo", ["modo_chat"] = "modo do chat", ["formato_texto"] = "formato do texto",
+        ["anexos"] = "anexos", ["anexos.*"] = "anexo", ["modo_chat"] = "modo do chat", ["tema"] = "tema", ["formato_texto"] = "formato do texto",
         ["estilo"] = "estilo", ["paleta"] = "paleta", ["cor_fundo"] = "cor do fundo", ["cor_texto"] = "cor do texto",
         ["projetos"] = "projetos", ["projetos.*"] = "projeto", ["papel"] = "papel", ["autor_id"] = "autor",
         ["admin"] = "administrador", ["pasta"] = "pasta", ["permissoes"] = "permissões", ["permissoes.*"] = "permissão",

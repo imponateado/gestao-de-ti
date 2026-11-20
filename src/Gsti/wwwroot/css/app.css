@@ -8,7 +8,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-tema="claro"]) {
     --fundo: #111111;
     --fundo-alt: #1c1c1c;
     --texto: #eeeeee;
@@ -16,6 +16,16 @@
     --borda: #eeeeee;
     --borda-fraca: #3a3a3a;
   }
+}
+
+/* Botão dia/noite (data-tema no <html>): vale também no Clássico */
+:root[data-tema="escuro"] {
+  --fundo: #111111;
+  --fundo-alt: #1c1c1c;
+  --texto: #eeeeee;
+  --texto-fraco: #999999;
+  --borda: #eeeeee;
+  --borda-fraca: #3a3a3a;
 }
 
 * {

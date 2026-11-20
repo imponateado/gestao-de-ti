@@ -9,6 +9,11 @@
     var aparencia = eu?.Aparencia;
     var estilo = eu?.EstiloEscolhido() ?? Pessoa.EstiloPadrao();
     var tema = eu?.Tema();
+    // O botão dia/noite mostra o ícone do tema para onde vai; sem tema escolhido, o do sistema decide no JS.
+    var paraOnde = tema == "escuro" ? "Mudar para o tema claro" : "Mudar para o tema escuro";
+    var botaoTema = $"<button class=\"botao so-icone\" type=\"button\" id=\"tema\" title=\"{paraOnde}\" aria-label=\"{paraOnde}\" data-tema-botao data-logado=\"{(eu is null ? "0" : "1")}\">"
+        + "<svg class=\"icone icone-sol\" aria-hidden=\"true\"><use href=\"#i-sol\"/></svg>"
+        + "<svg class=\"icone icone-lua\" aria-hidden=\"true\"><use href=\"#i-lua\"/></svg></button>";
     const string nomeDoSistema = "Gestão de Serviços de TI";
     var atributos = $"data-estilo=\"{estilo}\""
         + (tema is null ? "" : $" data-tema=\"{tema}\"")
@@ -27,6 +32,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@@400;500;600;700&amp;display=swap">
+}
+@* Visitante: a escolha do botão dia/noite fica no navegador; lida aqui para a página não piscar. *@
+@if (eu is null)
+{
+  <script>try{var t=localStorage.getItem('gsti-tema');if(t==='claro'||t==='escuro')document.documentElement.dataset.tema=t}catch(e){}</script>
 }
 <link rel="stylesheet" href="@Asset("css/app.css")">
 <link rel="stylesheet" href="@Asset("css/devboard.css")">
@@ -50,6 +60,8 @@
     <symbol id="i-ausencias" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M9 15h6"/></symbol>
     <symbol id="i-eisenhower" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/></symbol>
     <symbol id="i-planner" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M7 14h4M7 17h7"/></symbol>
+    <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+    <symbol id="i-lua" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
     <symbol id="i-lembretes" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
     <symbol id="i-repetir" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
     <symbol id="i-wiki" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></symbol>
@@ -77,6 +89,7 @@
   @if (eu is null)
   {
     <p class="marca-frase">Tarefas, conversas e e&#8209;mails da equipe num lugar só.</p>
+    @Html.Raw(botaoTema)
   }
   else
   {
@@ -89,6 +102,7 @@
         var hoje = Context.RequestServices.GetRequiredService<Gsti.Dados.Banco>().LembretesDeHoje(eu.Id);
         <a class="botao sino" href="/lembretes" data-sino title="Lembretes de hoje: @hoje" aria-label="Lembretes de hoje: @hoje"><svg class="icone" aria-hidden="true"><use href="#i-lembretes"/></svg>@if (hoje > 0) {<b class="sino-contador" aria-hidden="true">@hoje</b>}</a>
       }
+      @Html.Raw(botaoTema)
       <button class="botao" type="submit" title="Sair"><svg class="icone" aria-hidden="true"><use href="#i-sair"/></svg><span>Sair</span></button>
     </form>
   }
