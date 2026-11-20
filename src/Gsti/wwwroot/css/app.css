@@ -7,8 +7,10 @@
   --borda-fraca: #cccccc;
 }
 
+/* Seletores de especificidade zero (:where): paleta ou aparência escolhida ([data-paleta], mais abaixo) sempre
+   vence. O botão dia/noite só muda o Clássico quando nenhuma paleta/aparência foi escolhida. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-tema="claro"]) {
+  :where(:root):not([data-tema="claro"]) {
     --fundo: #111111;
     --fundo-alt: #1c1c1c;
     --texto: #eeeeee;
@@ -19,7 +21,7 @@
 }
 
 /* Botão dia/noite (data-tema no <html>): vale também no Clássico */
-:root[data-tema="escuro"] {
+:where(:root)[data-tema="escuro"] {
   --fundo: #111111;
   --fundo-alt: #1c1c1c;
   --texto: #eeeeee;

@@ -61,4 +61,16 @@ public class TemaTest : TesteBase
     {
         Get("/entrar").AssertOk().AssertSee("id=\"tema\"", false);
     }
+
+    [Fact]
+    public void Automatica_devolve_o_tema_ao_sistema()
+    {
+        var eu = EntrarComo();
+        Ajustar(eu, p => p.TemaEscolhido = "escuro");
+
+        Put("/configuracoes/aparencia", new { paleta = "" }).AssertRedirect("/configuracoes/aparencia");
+
+        Assert.Null(Banco.Pessoas.Find(eu.Id)!.TemaEscolhido);
+        Assert.DoesNotContain("data-tema=", Raiz(Get("/tarefas").AssertOk()));
+    }
 }

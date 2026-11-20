@@ -246,6 +246,8 @@ public class AparenciaController : ControladorBase
         {
             Eu.Paleta = deUsuario ? null : escolha;
             Eu.AparenciaId = deUsuario ? int.Parse(escolha![Prefixo.Length..]) : null;
+            // Escolher aparência no formulário (inclusive "Automática") devolve o claro/escuro a ela.
+            if (entrada.Texto("tema") is null) Eu.TemaEscolhido = null;
         }
         // Formulário antigo ou incompleto não apaga as outras escolhas.
         Eu.ModoChat = entrada.Texto("modo_chat") ?? Eu.ModoChat;
