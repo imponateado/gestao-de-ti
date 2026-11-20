@@ -1,4 +1,4 @@
-/* Ferramentas de planejamento (Kanban; depois Eisenhower e Planner).
+/* Ferramentas de planejamento (Kanban, Eisenhower; depois Planner).
    Primeiro o Clássico, só com as variáveis do app.css; no fim, o DevBoard, aninhado em [data-estilo="devboard"]
    e só com os papéis dele. Celular (≤ 720px): uma coluna por vez e a folha "Mover para…" presa embaixo. */
 
@@ -446,6 +446,86 @@ dialog.folha.sem-animacao[open] {
   }
 }
 
+/* ------------------------------------------------------------ matriz de Eisenhower */
+/* Computador: eixos rotulados (colunas = urgência, linhas = importância); os quadrantes reusam o visual da coluna do quadro. */
+.matriz {
+  display: grid;
+  grid-template-columns: 24px 1fr 1fr;
+  grid-template-rows: auto 1fr 1fr;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.matriz-eixo {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--texto-fraco);
+  text-align: center;
+}
+
+.eixo-urgente { grid-area: 1 / 2; }
+.eixo-nao-urgente { grid-area: 1 / 3; }
+.eixo-importante { grid-area: 2 / 1; }
+.eixo-nao-importante { grid-area: 3 / 1; }
+
+.eixo-importante,
+.eixo-nao-importante {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  align-self: center;
+  justify-self: center;
+}
+
+[data-quadrante="fazer-agora"] { grid-area: 2 / 2; }
+[data-quadrante="agendar"] { grid-area: 2 / 3; }
+[data-quadrante="delegar"] { grid-area: 3 / 2; }
+[data-quadrante="eliminar"] { grid-area: 3 / 3; }
+
+.matriz-quadrante .quadro-cards {
+  min-height: 120px;
+}
+
+.matriz-quadrante > header {
+  align-items: start;
+}
+
+.matriz-quadrante p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+/* O eixo no subtítulo só onde os rótulos de eixo somem */
+.matriz-eixo-sub {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .matriz {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto;
+  }
+
+  .matriz-eixo {
+    display: none;
+  }
+
+  .matriz-eixo-sub {
+    display: block;
+  }
+
+  .matriz-quadrante {
+    grid-area: auto !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .matriz {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ------------------------------------------------------------ DevBoard */
 [data-estilo="devboard"] {
   .quadro-filtros label { font: 500 12px var(--font); color: var(--fg-2); }
@@ -475,6 +555,7 @@ dialog.folha.sem-animacao[open] {
     text-align: center;
   }
   .quadro-coluna.alvo { outline-color: var(--accent); }
+  .matriz-eixo, .matriz-quadrante p { color: var(--fg-3); }
   .quadro-vazio { border-color: var(--line-2); border-radius: var(--r-sm); color: var(--fg-3); }
   .quadro-criar { border-radius: var(--r-sm); color: var(--fg-2); font: 500 13px var(--font); }
 

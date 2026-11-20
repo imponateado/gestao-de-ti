@@ -36,12 +36,7 @@ public class KanbanController : ControladorBase
             || (t.Mensagens.Where(m => m.Tipo == Mensagem.TipoEvento && m.Texto.StartsWith("Status:") && m.Texto.EndsWith("→ Concluída")).Max(m => m.CreatedAt)
                 ?? t.UpdatedAt) >= limite);
 
-        var cards = consulta
-            .Include(t => t.Responsavel).Include(t => t.Triagem)
-            .Include(t => t.RelacionadasComoA).Include(t => t.RelacionadasComoB)
-            .AsSplitQuery()
-            .Select(t => new Card(t, t.Mensagens.Count(m => m.Tipo == Mensagem.TipoMensagem), t.Mensagens.SelectMany(m => m.Anexos).Count()))
-            .ToList()
+        var cards = Cards(consulta)
             // Dentro da coluna: urgente pela triagem primeiro, depois o prazo mais perto (sem prazo no fim), depois o número.
             .OrderByDescending(c => c.Tarefa.Urgente()).ThenBy(c => c.Tarefa.Prazo ?? DateOnly.MaxValue).ThenBy(c => c.Tarefa.Id)
             .ToList();
@@ -49,4 +44,12 @@ public class KanbanController : ControladorBase
         var colunas = Tarefa.StatusPossiveis.ToDictionary(s => s, s => cards.Where(c => c.Tarefa.Status == s).ToList());
         return View(new Tela(colunas, filtro, TarefaController.MontarTela(Banco, cards.Select(c => c.Tarefa).ToList())));
     }
+
+    /// <summary>Os cards (tarefa, mensagens, anexos) de uma consulta de tarefas, com o que o card mostra. Também usado pela matriz.</summary>
+    public static List<Card> Cards(IQueryable<Tarefa> consulta) => consulta
+        .Include(t => t.Responsavel).Include(t => t.Triagem)
+        .Include(t => t.RelacionadasComoA).Include(t => t.RelacionadasComoB)
+        .AsSplitQuery()
+        .Select(t => new Card(t, t.Mensagens.Count(m => m.Tipo == Mensagem.TipoMensagem), t.Mensagens.SelectMany(m => m.Anexos).Count()))
+        .ToList();
 }

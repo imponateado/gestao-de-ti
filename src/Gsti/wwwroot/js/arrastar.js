@@ -46,9 +46,13 @@
     document.querySelector('main').prepend(aviso);
   }
 
+  // Itens com um PUT ainda a caminho: um segundo movimento do mesmo item espera a resposta do primeiro.
+  const pendentes = new WeakSet();
+
   async function mover(item, zona) {
     const origem = item.closest('[data-soltar]');
-    if (zona === origem) return;
+    if (zona === origem || pendentes.has(item)) return;
+    pendentes.add(item);
 
     const lugarDeOrigem = item.parentElement;
     const depoisDe = item.nextElementSibling;
@@ -63,6 +67,10 @@
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token },
         body: JSON.stringify(dados),
       });
+      // Sessão expirada: o fetch segue o redirecionamento e volta a página de entrada (200, HTML). Não é "salvo".
+      if (resposta.redirected || !resposta.headers.get('content-type')?.includes('json')) {
+        throw new Error(resposta.redirected ? 'Sua sessão expirou: nada mudou. Recarregue a página e entre de novo.' : 'Não foi possível mover.');
+      }
       const json = await resposta.json().catch(() => ({}));
       if (!resposta.ok) throw new Error(json.message || 'Não foi possível mover.');
 
@@ -74,6 +82,8 @@
       contar(origem);
       contar(zona);
       avisar(erro instanceof TypeError ? 'Sem conexão com o servidor: nada mudou.' : erro.message);
+    } finally {
+      pendentes.delete(item);
     }
   }
 

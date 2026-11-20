@@ -1,0 +1,52 @@
+@model EisenhowerController.Tela
+@{
+    var podeEditar = Pode("tarefas.editar");
+    ISet<int> visiveis = Model.Tarefas.Tarefas.Select(t => t.Id).ToHashSet();
+}
+
+<div class="barra">
+  <h2>Matriz Eisenhower</h2>
+</div>
+
+@* Computador: eixos rotulados (colunas = urgência, linhas = importância). Tablet e celular: sem eixos; o eixo vai no subtítulo. *@
+<div class="matriz">
+  <span class="matriz-eixo eixo-urgente" aria-hidden="true">Urgente</span>
+  <span class="matriz-eixo eixo-nao-urgente" aria-hidden="true">Não urgente</span>
+  <span class="matriz-eixo eixo-importante" aria-hidden="true">Importante</span>
+  <span class="matriz-eixo eixo-nao-importante" aria-hidden="true">Não importante</span>
+
+  @foreach (var q in Model.Quadrantes)
+  {
+    <section class="quadro-coluna matriz-quadrante" id="quadrante-@q.Chave" aria-labelledby="titulo-@q.Chave"
+             data-quadrante="@q.Chave" data-soltar data-nome="@q.Nome" data-campos="@ParaJson(new { importante = q.Importante, urgente = q.Urgente })">
+      <header>
+        <div>
+          <h3 id="titulo-@q.Chave">@q.Nome</h3>
+          <p class="matriz-eixo-sub">@q.Eixo</p>
+          <p class="matriz-acao">@q.Acao</p>
+        </div>
+        <span class="quadro-contador" data-contador="@q.Cards.Count" data-de="quadrante-@q.Chave">@q.Cards.Count</span>
+      </header>
+      <ol class="quadro-cards" data-itens>
+        @foreach (var card in q.Cards)
+        {
+          @await Html.PartialAsync("~/Views/Shared/_Card.cshtml", (card, visiveis))
+        }
+        <li class="quadro-vazio">@q.Vazio</li>
+      </ol>
+    </section>
+  }
+</div>
+
+@if (podeEditar)
+{
+  @await Html.PartialAsync("~/Views/Shared/_Mover.cshtml")
+}
+
+@await Html.PartialAsync("~/Views/Tarefa/_Modal.cshtml", Model.Tarefas)
+
+@section scripts {
+  <script src="@Asset("js/chat.js")"></script>
+  <script src="@Asset("js/relacionadas.js")"></script>
+  <script src="@Asset("js/arrastar.js")"></script>
+}

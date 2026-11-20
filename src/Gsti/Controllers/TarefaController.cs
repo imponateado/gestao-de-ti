@@ -100,6 +100,7 @@ public class TarefaController : ControladorBase
         var parcial = Request.HasJsonContentType();
         var entrada = await LerEntrada();
         ValidarCampos(Banco, entrada, parcial);
+        ResolverUrgente(tarefa, entrada);
         var relacionadas = RelacionadasDoFormulario(entrada);
         PreencherCampos(tarefa, entrada, parcial);
         Banco.SaveChanges();
@@ -187,12 +188,29 @@ public class TarefaController : ControladorBase
             .Campo("titulo", Exigido("titulo", Validador.ComoTexto, Validador.Max(200)))
             .Campo("status", Exigido("status", Validador.Em(Tarefa.StatusPossiveis)))
             .Campo("importante", Validador.Booleano)
+            .Campo("urgente", Validador.Booleano)
             .Campo("responsavel_id", Validador.Inteiro, Existe(banco.Pessoas.Where(p => p.Situacao == Pessoa.Ativa)))
             .Campo("projeto_id", Validador.Inteiro, Existe(banco.Projetos))
             .Campo("triagem_id", Validador.Inteiro, Existe(banco.Triagens))
             .Campo("sprint_id", Validador.Inteiro, Existe(banco.Sprints))
             .Campo("prazo", Validador.Data)
             .Validar();
+    }
+
+    /// <summary>
+    /// Campo virtual "urgente" (a matriz de Eisenhower): vira o triagem_id da triagem urgente (ou não urgente).
+    /// Já tem a urgência pedida, ou não tem triagem e pede não urgente: não muda. Sem triagem do tipo: 422.
+    /// </summary>
+    private void ResolverUrgente(Tarefa tarefa, Entrada entrada)
+    {
+        if (!entrada.Tem("urgente")) return;
+
+        var urgente = entrada.Booleano("urgente");
+        if (!urgente && tarefa.TriagemId is null) return;
+
+        var triagem = Banco.TriagemPara(urgente, tarefa.TriagemId)
+            ?? throw ErroDeValidacao.Com("urgente", $"Não há nenhuma triagem {(urgente ? "urgente" : "não urgente")} cadastrada.");
+        entrada.Mesclar("triagem_id", triagem.Id.ToString());
     }
 
     /// <summary>Grava os campos validados. Campo que não veio fica como está (como o update() do Laravel); vazio vira nulo.</summary>
