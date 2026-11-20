@@ -30,6 +30,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     public DbSet<Triagem> Triagens => Set<Triagem>();
     public DbSet<Sprint> Sprints => Set<Sprint>();
     public DbSet<Diretriz> Diretrizes => Set<Diretriz>();
+    public DbSet<Ausencia> Ausencias => Set<Ausencia>();
     public DbSet<PaginaWiki> PaginasWiki => Set<PaginaWiki>();
     public DbSet<Aparencia> Aparencias => Set<Aparencia>();
     public DbSet<Conexao> Conexoes => Set<Conexao>();
@@ -152,6 +153,13 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.ToTable("paginas_wiki");
             e.HasQueryFilter(p => p.DeletedAt == null);
             e.HasIndex(p => p.Titulo).IsUnique().HasFilter("deleted_at is null");
+        });
+
+        modelo.Entity<Ausencia>(e =>
+        {
+            e.ToTable("ausencias");
+            e.HasQueryFilter(a => a.DeletedAt == null);
+            e.HasOne(a => a.Pessoa).WithMany().HasForeignKey(a => a.PessoaId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelo.Entity<Aparencia>(e =>
@@ -315,6 +323,17 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
                 papel.Permissoes = [.. (papel.Permissoes ?? []).Union(novas)];
             }
             SaveChanges();
+        }
+
+        if (!TemTabela("ausencias"))
+        {
+            Database.ExecuteSqlRaw("""
+                create table ausencias ("id" integer primary key autoincrement not null, "pessoa_id" integer not null, "tipo" text not null,
+                    "inicio" text not null, "dias" integer not null, "observacao" text,
+                    "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer,
+                    foreign key ("pessoa_id") references pessoas ("id") on delete cascade);
+                create index "IX_ausencias_pessoa_id" on ausencias ("pessoa_id");
+                """);
         }
 
         if (!TemColuna("tarefas", "importante"))

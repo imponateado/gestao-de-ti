@@ -105,6 +105,11 @@ public partial class Banco
     /// <summary>Papéis em ordem alfabética.</summary>
     public List<Papel> PapeisEmOrdem() => Papeis.ToList().EmOrdemAlfabetica(p => p.Nome);
 
+    /// <summary>Ausências que cobrem algum dia de de..ate, com a pessoa.</summary>
+    public List<Ausencia> AusenciasEntre(DateOnly de, DateOnly ate) => Ausencias.Include(a => a.Pessoa)
+        .Where(a => a.Inicio <= ate && a.Inicio >= de.AddDays(-366)) // ponytail: o máximo são 366 dias; o Fim() exato é conferido em memória
+        .ToList().Where(a => a.Fim() >= de).OrderBy(a => a.Inicio).ToList();
+
     /// <summary>Pessoas ativas em ordem alfabética (sem as solicitações pendentes).</summary>
     public List<Pessoa> PessoasAtivasEmOrdem() => Pessoas.Where(p => p.Situacao == Pessoa.Ativa).ToList().EmOrdemAlfabetica(p => p.Nome, p => p.Id);
 
