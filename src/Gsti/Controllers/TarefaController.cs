@@ -12,7 +12,7 @@ public class TarefaController : ControladorBase
     public record Tela(List<Tarefa> Tarefas, List<Pessoa> Pessoas, List<Projeto> Projetos, List<Triagem> Triagens, List<SprintController.Linha> Sprints, List<Diretriz> Diretrizes);
 
     [HttpGet("/tarefas"), Pode("tarefas.ver")]
-    public IActionResult Index() => View(new Tela(
+    public IActionResult Index() => View(MontarTela(Banco,
         // Agrupa por status na ordem de Tarefa.OrdemNaLista; dentro do grupo, a mais antiga primeiro.
         // Sem tarefas.ver_todas, só as da pessoa (Banco.TarefasVisiveisPara).
         Banco.TarefasVisiveisPara(Eu)
@@ -20,13 +20,40 @@ public class TarefaController : ControladorBase
             .Include(t => t.RelacionadasComoA).Include(t => t.RelacionadasComoB)
             .AsSplitQuery()
             .OrderBy(t => t.Id).ToList()
-            .OrderBy(t => Array.IndexOf(Tarefa.OrdemNaLista, t.Status)).ToList(),
-        Banco.PessoasAtivasEmOrdem(),
-        Banco.Projetos.ToList().EmOrdemAlfabetica(p => p.Nome),
-        Banco.Triagens.ToList().EmOrdemAlfabetica(t => t.Titulo),
-        SprintController.DaMaisRecente(Banco),
+            .OrderBy(t => Array.IndexOf(Tarefa.OrdemNaLista, t.Status)).ToList()));
+
+    /// <summary>As tarefas e o que o modal da tarefa (Tarefa/_Modal) precisa para os campos. Também usado pelo quadro.</summary>
+    public static Tela MontarTela(Banco banco, List<Tarefa> tarefas) => new(
+        tarefas,
+        banco.PessoasAtivasEmOrdem(),
+        banco.Projetos.ToList().EmOrdemAlfabetica(p => p.Nome),
+        banco.Triagens.ToList().EmOrdemAlfabetica(t => t.Titulo),
+        SprintController.DaMaisRecente(banco),
         // Todas: o chat.js mostra as da tarefa aberta.
-        DiretrizController.Todas(Banco)));
+        DiretrizController.Todas(banco));
+
+    /// <summary>
+    /// Os campos da tarefa para o data-editar do botão que abre o modal. relacionadas: só as que a pessoa
+    /// enxerga (as outras ficam fora do formulário e não são tocadas ao salvar).
+    /// </summary>
+    public static Dictionary<string, object?> ParaEditar(Tarefa tarefa, ISet<int> visiveis) => new()
+    {
+        ["id"] = tarefa.Id,
+        ["titulo"] = tarefa.Titulo,
+        ["status"] = tarefa.Status,
+        ["responsavel_id"] = tarefa.ResponsavelId,
+        ["projeto_id"] = tarefa.ProjetoId,
+        ["triagem_id"] = tarefa.TriagemId,
+        ["importante"] = tarefa.Importante,
+        ["sprint_id"] = tarefa.SprintId,
+        ["abertura"] = Data(tarefa.Abertura),
+        ["prazo"] = Data(tarefa.Prazo),
+        ["atrasada"] = tarefa.Atrasada(),
+        ["relacionadas"] = tarefa.Relacionadas().Select(r => r.Id).Where(visiveis.Contains).ToList(),
+    };
+
+    /// <summary>Para onde voltar depois de salvar: a tela de onde o modal foi aberto (_voltar, só endereço local), senão a lista.</summary>
+    private string Destino(Entrada entrada) => entrada.Texto("_voltar") is { } voltar && Url.IsLocalUrl(voltar) ? voltar : "/tarefas";
 
     [HttpPost("/tarefas"), Pode("tarefas.criar")]
     public async Task<IActionResult> Salvar()
@@ -45,7 +72,7 @@ public class TarefaController : ControladorBase
         SincronizarRelacionadas(tarefa, relacionadas ?? []);
         transacao.Commit();
 
-        return Voltar("/tarefas", "Tarefa criada.");
+        return Voltar(Destino(entrada), "Tarefa criada.");
     }
 
     [HttpPut("/tarefas/{id:int}"), Pode("tarefas.editar")]
@@ -120,7 +147,7 @@ public class TarefaController : ControladorBase
             return Json(new { id = tarefa.Id, status = tarefa.Status, importante = tarefa.Importante, triagem_id = tarefa.TriagemId }, 200);
         }
 
-        return Voltar("/tarefas", "Tarefa atualizada.");
+        return Voltar(Destino(entrada), "Tarefa atualizada.");
     }
 
     [HttpDelete("/tarefas/{id:int}"), Pode("tarefas.excluir")]

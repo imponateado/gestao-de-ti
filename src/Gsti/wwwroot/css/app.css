@@ -48,9 +48,12 @@ h1 {
 }
 
 /* Linha 2: abas */
+/* Mais abas do que cabem: a faixa rola para o lado (safe: sem cortar a primeira aba) */
 nav {
   display: flex;
-  justify-content: center;
+  justify-content: safe center;
+  overflow-x: auto;
+  scrollbar-width: thin;
   border-bottom: 1px solid var(--borda);
   background: var(--fundo-alt);
 }
@@ -60,6 +63,7 @@ nav a:first-of-type {
 }
 
 nav a {
+  flex: none;
   color: var(--texto-fraco);
   text-decoration: none;
   border-right: 1px solid var(--borda);

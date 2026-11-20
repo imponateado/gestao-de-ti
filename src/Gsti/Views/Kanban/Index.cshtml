@@ -1,0 +1,175 @@
+@model KanbanController.Tela
+@{
+    var podeEditar = Pode("tarefas.editar");
+    var podeCriar = Pode("tarefas.criar");
+    var filtro = Model.Filtro;
+    var visiveis = Model.Tarefas.Tarefas.Select(t => t.Id).ToHashSet();
+    string Ancora(string status) => "coluna-" + Array.IndexOf(Tarefa.StatusPossiveis, status);
+    // Estado vazio: um convite para usar a coluna, não só "nenhum card".
+    var vazio = new Dictionary<string, string>
+    {
+        ["Backlog"] = "Guarde aqui o que ainda não tem vez",
+        ["A fazer"] = "Solte aqui o que é para começar",
+        ["Em andamento"] = "Arraste para cá o que você começou",
+        ["Em revisão"] = "Solte aqui o que espera uma segunda olhada",
+        ["Pausada"] = "Solte aqui o que estiver travado",
+        ["Concluída"] = $"Nada concluído nos últimos {KanbanController.DiasDeConcluidas} dias",
+    };
+}
+
+<div class="barra">
+  <h2>Kanban</h2>
+  @if (podeCriar)
+  {
+    <button class="botao cheio" type="button" data-novo>+ Nova tarefa</button>
+  }
+</div>
+
+@* Filtros no servidor (query string); a legenda mostra o que cada cor de triagem quer dizer. *@
+<form class="quadro-filtros" method="get" action="/kanban">
+  <label>Projeto
+    <select name="projeto_id">
+      <option value="">Todos</option>
+      @foreach (var projeto in Model.Tarefas.Projetos)
+      {
+        <option value="@projeto.Id" @(Se(filtro.ProjetoId == projeto.Id, "selected"))>@projeto.Nome</option>
+      }
+    </select>
+  </label>
+  <label>Responsável
+    <select name="responsavel_id">
+      <option value="">Todos</option>
+      @foreach (var pessoa in Model.Tarefas.Pessoas)
+      {
+        <option value="@pessoa.Id" @(Se(filtro.ResponsavelId == pessoa.Id, "selected"))>@pessoa.Nome</option>
+      }
+    </select>
+  </label>
+  <label>Sprint
+    <select name="sprint_id">
+      <option value="">Todas</option>
+      @foreach (var linha in Model.Tarefas.Sprints)
+      {
+        <option value="@linha.Sprint.Id" @(Se(filtro.SprintId == linha.Sprint.Id, "selected"))>@linha.Sprint.Nome</option>
+      }
+    </select>
+  </label>
+  <label class="quadro-caixa"><input type="checkbox" name="importantes" value="1" @(Se(filtro.Importantes, "checked"))> Só importantes</label>
+  <button class="botao" type="submit">Filtrar</button>
+  @if (filtro != new KanbanController.Filtro(null, null, null, false))
+  {
+    <a class="filtro-limpar" href="/kanban">Limpar</a>
+  }
+</form>
+
+@if (Model.Tarefas.Triagens.Count > 0)
+{
+  <ul class="quadro-legenda" aria-label="Triagens">
+    @foreach (var triagem in Model.Tarefas.Triagens)
+    {
+      <li>@CorDaTriagem(triagem) @triagem.Titulo</li>
+    }
+  </ul>
+}
+
+@* Celular: uma coluna por vez; os chips levam direto a cada uma e acompanham a rolagem. *@
+<nav class="quadro-chips" aria-label="Colunas">
+  @foreach (var (status, cards) in Model.Colunas)
+  {
+    <a href="#@Ancora(status)" data-chip="@Ancora(status)">@status <span data-contador="@cards.Count" data-de="@Ancora(status)">@cards.Count</span></a>
+  }
+</nav>
+
+<div class="quadro" data-quadro>
+  @foreach (var (status, cards) in Model.Colunas)
+  {
+    var ancora = Ancora(status);
+    <section class="quadro-coluna" id="@ancora" aria-labelledby="titulo-@ancora" data-soltar data-campo="status" data-valor="@status" data-nome="@status">
+      <header>
+        <h3 id="titulo-@ancora">@status</h3>
+        <span class="quadro-contador" data-contador="@cards.Count" data-de="@ancora">@cards.Count</span>
+      </header>
+      <ol class="quadro-cards" data-itens>
+        @foreach (var card in cards)
+        {
+          var tarefa = card.Tarefa;
+          var prazoVencendo = tarefa.Prazo is { } prazo && tarefa.Status != "Concluída" && prazo <= Relogio.Hoje;
+          <li class="card" @(Se(podeEditar, $"data-arrastavel data-url=\"/tarefas/{tarefa.Id}\" draggable=\"true\""))>
+            <div class="card-topo">
+              @CorDaTriagem(tarefa.Triagem)
+              <span class="card-numero">#@tarefa.Numero()</span>
+              @if (tarefa.Importante)
+              {
+                <span class="card-importante" title="Importante" role="img" aria-label="Importante">@Icone("estrela")</span>
+              }
+            </div>
+            @* O título abre a tarefa (o modal com a conversa); o clique vale para o card todo (CSS). *@
+            <button class="card-titulo" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(tarefa, visiveis))">@tarefa.Titulo</button>
+            <div class="card-rodape">
+              @if (tarefa.Prazo is not null)
+              {
+                <span class="card-prazo @(prazoVencendo ? "vencendo" : "")" title="Prazo">@tarefa.Prazo.Value.ToString("dd/MM")</span>
+              }
+              @if (card.Mensagens > 0)
+              {
+                <span class="card-conta" title="@card.Mensagens @(card.Mensagens == 1 ? "mensagem" : "mensagens")">@Icone("mensagem")@card.Mensagens</span>
+              }
+              @if (card.Anexos > 0)
+              {
+                <span class="card-conta" title="@card.Anexos @(card.Anexos == 1 ? "anexo" : "anexos")">@Icone("anexar")@card.Anexos</span>
+              }
+              <span class="card-dono" @(Se(tarefa.Responsavel is not null, $"title=\"{HtmlEncoder.Encode(tarefa.Responsavel?.Nome ?? "")}\""))>@Avatar(tarefa.Responsavel)</span>
+              @if (podeEditar)
+              {
+                <button class="botao so-icone mover" type="button" title="Mover para…" aria-label="Mover para…">@Icone("mover")</button>
+              }
+            </div>
+          </li>
+        }
+        <li class="quadro-vazio">@vazio[status]</li>
+      </ol>
+      @if (podeCriar)
+      {
+        <button class="quadro-criar" type="button" data-novo data-extra="@ParaJson(new { status })">+ Criar tarefa</button>
+      }
+    </section>
+  }
+</div>
+
+@if (podeEditar)
+{
+  @* "Mover para…": a mesma ação do arrastar, por botão (teclado e toque). O arrastar.js lista as áreas. *@
+  <dialog id="mover" class="folha" aria-labelledby="mover-titulo">
+    <h2 id="mover-titulo">Mover para…</h2>
+    <ul class="folha-opcoes" data-mover-opcoes></ul>
+    <div class="modal-acoes">
+      <button class="botao" type="button" data-cancelar>Cancelar</button>
+    </div>
+  </dialog>
+}
+
+@await Html.PartialAsync("~/Views/Tarefa/_Modal.cshtml", Model.Tarefas)
+
+@section scripts {
+  <script src="@Asset("js/chat.js")"></script>
+  <script src="@Asset("js/relacionadas.js")"></script>
+  <script src="@Asset("js/arrastar.js")"></script>
+  <script>
+    // Celular: o chip da coluna que está na tela fica marcado enquanto se rola o quadro para o lado.
+    (() => {
+      if (!window.matchMedia('(max-width: 720px)').matches) return;
+      const chips = document.querySelectorAll('[data-chip]');
+      const observador = new IntersectionObserver((entradas) => {
+        for (const entrada of entradas) {
+          if (!entrada.isIntersecting) continue;
+          for (const chip of chips) {
+            const atual = chip.dataset.chip === entrada.target.id;
+            chip.toggleAttribute('aria-current', atual);
+            if (atual) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          }
+        }
+      }, { root: document.querySelector('[data-quadro]'), threshold: 0.6 });
+      for (const coluna of document.querySelectorAll('[data-quadro] [data-soltar]')) observador.observe(coluna);
+    })();
+  </script>
+}
