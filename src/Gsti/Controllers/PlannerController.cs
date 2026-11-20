@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Gsti.Infra;
 using Gsti.Modelos;
@@ -48,8 +49,9 @@ public class PlannerController : ControladorBase
                 .Select(g => (g.Key, g.Select(a => a.Pessoa?.Nome ?? "").ToList().EmOrdemAlfabetica(n => n))).ToList(),
             blocos.Where(b => b.OcorreEm(d)).OrderBy(b => b.Hora is null).ThenBy(b => b.Hora).ThenBy(b => b.Id).ToList())).ToList();
 
-        var tarefas = Banco.TarefasVisiveisPara(Eu).Where(t => t.Status != "Concluída").OrderByDescending(t => t.Id).ToList();
         var ligadas = blocos.Where(b => b.TarefaId is not null).Select(b => b.TarefaId!.Value).Distinct().ToList();
+        // As concluídas ficam fora da escolha, menos as já ligadas a um bloco: sem a opção, editar o bloco tiraria a ligação.
+        var tarefas = Banco.TarefasVisiveisPara(Eu).Where(t => t.Status != "Concluída" || ligadas.Contains(t.Id)).OrderByDescending(t => t.Id).ToList();
         var visiveis = Banco.TarefasVisiveisPara(Eu).Where(t => ligadas.Contains(t.Id)).Select(t => t.Id).ToHashSet();
 
         return View(new Tela(segunda, dono, dono.Id != Eu.Id, dias,
@@ -74,7 +76,7 @@ public class PlannerController : ControladorBase
     public async Task<IActionResult> Atualizar(int id)
     {
         var bloco = Banco.BlocosDoPlanner.FirstOrDefault(b => b.Id == id);
-        if (Recusa(bloco) is { } recusa)
+        if (Recusou(bloco, out var recusa))
         {
             return recusa;
         }
@@ -106,7 +108,7 @@ public class PlannerController : ControladorBase
     public async Task<IActionResult> Excluir(int id)
     {
         var bloco = Banco.BlocosDoPlanner.FirstOrDefault(b => b.Id == id);
-        if (Recusa(bloco) is { } recusa)
+        if (Recusou(bloco, out var recusa))
         {
             return recusa;
         }
@@ -120,7 +122,7 @@ public class PlannerController : ControladorBase
     public async Task<IActionResult> Concluir(int id)
     {
         var bloco = Banco.BlocosDoPlanner.FirstOrDefault(b => b.Id == id);
-        if (Recusa(bloco) is { } recusa)
+        if (Recusou(bloco, out var recusa))
         {
             return recusa;
         }
@@ -148,7 +150,7 @@ public class PlannerController : ControladorBase
         {
             return NotFound();
         }
-        if (Recusa(bloco) is { } recusa)
+        if (Recusou(bloco, out var recusa))
         {
             return recusa;
         }
@@ -160,9 +162,12 @@ public class PlannerController : ControladorBase
 
     public static DateOnly Segunda(DateOnly dia) => dia.AddDays(-(((int)dia.DayOfWeek + 6) % 7));
 
-    /// <summary>Cada um mexe só nos próprios blocos, nem administrador mexe no planner alheio. null = pode.</summary>
-    private IActionResult? Recusa([System.Diagnostics.CodeAnalysis.NotNullWhen(false)] BlocoDoPlanner? bloco) =>
-        bloco is null ? NotFound() : bloco.PessoaId != Eu.Id ? Proibido() : null;
+    /// <summary>Cada um mexe só nos próprios blocos, nem administrador mexe no planner alheio. false = pode.</summary>
+    private bool Recusou([NotNullWhen(false)] BlocoDoPlanner? bloco, [NotNullWhen(true)] out IActionResult? recusa)
+    {
+        recusa = bloco is null ? NotFound() : bloco.PessoaId != Eu.Id ? Proibido() : null;
+        return recusa is not null;
+    }
 
     /// <summary>JSON para o arrastar; senão volta para a semana de onde veio o formulário (_semana).</summary>
     private async Task<IActionResult> Responder(string aviso, object json)

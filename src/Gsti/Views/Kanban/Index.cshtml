@@ -3,7 +3,6 @@
     var podeEditar = Pode("tarefas.editar");
     var podeCriar = Pode("tarefas.criar");
     var filtro = Model.Filtro;
-    var visiveis = Model.Tarefas.Tarefas.Select(t => t.Id).ToHashSet();
     string Ancora(string status) => "coluna-" + Array.IndexOf(Tarefa.StatusPossiveis, status);
     // Estado vazio: um convite para usar a coluna, não só "nenhum card".
     var vazio = new Dictionary<string, string>
@@ -93,7 +92,7 @@
       <ol class="quadro-cards" data-itens>
         @foreach (var card in cards)
         {
-          @await Html.PartialAsync("~/Views/Shared/_Card.cshtml", (card, (ISet<int>)visiveis))
+          @await Html.PartialAsync("~/Views/Shared/_Card.cshtml", (card, Model.Visiveis))
         }
         <li class="quadro-vazio">@vazio[status]</li>
       </ol>

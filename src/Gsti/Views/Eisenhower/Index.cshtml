@@ -1,7 +1,6 @@
 @model EisenhowerController.Tela
 @{
     var podeEditar = Pode("tarefas.editar");
-    ISet<int> visiveis = Model.Tarefas.Tarefas.Select(t => t.Id).ToHashSet();
 }
 
 <div class="barra">
@@ -30,7 +29,7 @@
       <ol class="quadro-cards" data-itens>
         @foreach (var card in q.Cards)
         {
-          @await Html.PartialAsync("~/Views/Shared/_Card.cshtml", (card, visiveis))
+          @await Html.PartialAsync("~/Views/Shared/_Card.cshtml", (card, Model.Visiveis))
         }
         <li class="quadro-vazio">@q.Vazio</li>
       </ol>

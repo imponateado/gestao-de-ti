@@ -15,7 +15,9 @@ public class KanbanController : ControladorBase
 
     public record Filtro(int? ProjetoId, int? ResponsavelId, int? SprintId, bool Importantes);
 
-    public record Tela(Dictionary<string, List<Card>> Colunas, Filtro Filtro, TarefaController.Tela Tarefas);
+    /// <param name="Visiveis">Todas as tarefas que a pessoa vê, não só as do quadro: o modal leva as relacionadas por elas, e
+    /// uma relacionada que ficasse fora seria desfeita ao salvar.</param>
+    public record Tela(Dictionary<string, List<Card>> Colunas, Filtro Filtro, TarefaController.Tela Tarefas, ISet<int> Visiveis);
 
     [HttpGet("/kanban"), Pode("kanban.ver")]
     public async Task<IActionResult> Index()
@@ -42,7 +44,8 @@ public class KanbanController : ControladorBase
             .ToList();
 
         var colunas = Tarefa.StatusPossiveis.ToDictionary(s => s, s => cards.Where(c => c.Tarefa.Status == s).ToList());
-        return View(new Tela(colunas, filtro, TarefaController.MontarTela(Banco, cards.Select(c => c.Tarefa).ToList())));
+        return View(new Tela(colunas, filtro, TarefaController.MontarTela(Banco, cards.Select(c => c.Tarefa).ToList()),
+            Banco.TarefasVisiveisPara(Eu).Select(t => t.Id).ToHashSet()));
     }
 
     /// <summary>Os cards (tarefa, mensagens, anexos) de uma consulta de tarefas, com o que o card mostra. Também usado pela matriz.</summary>

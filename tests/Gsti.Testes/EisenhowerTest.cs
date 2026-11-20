@@ -24,6 +24,17 @@ public class EisenhowerTest : TesteBase
     }
 
     [Fact]
+    public void Modal_leva_relacionada_que_nao_esta_na_matriz()
+    {
+        EntrarComo();
+        var aberta = CriarTarefa("Aberta");
+        var concluida = CriarTarefa("Já concluída", "Concluída");
+        Banco.Relacionar(aberta, concluida);
+
+        Get("/eisenhower").AssertOk().AssertSee($"&quot;relacionadas&quot;:[{concluida.Id}]", false);
+    }
+
+    [Fact]
     public void Arrastar_para_agendar_muda_importante_e_triagem()
     {
         EntrarComo();

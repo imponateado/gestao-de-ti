@@ -397,15 +397,14 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         }
 
         // Ferramentas de planejamento, uma vez só (user_version < 1): senão uma permissão que o admin
-        // tirou voltaria a cada inicialização. Todo papel ganha o padrão novo; quem vê as tarefas de todos
-        // ganha o que o Gestor tem.
+        // tirou voltaria a cada inicialização. Todo papel ganha o padrão novo; os extras, só o Gestor.
         if (Database.SqlQuery<int>($"select user_version as Value from pragma_user_version").Single() < 1)
         {
             foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
             {
                 var atuais = papel.Permissoes ?? [];
                 var novas = Papel.Padrao.Where(p => p.Split('.')[0] is "kanban" or "planner" or "ausencias" or "lembretes").ToList();
-                if (atuais.Contains("tarefas.ver_todas"))
+                if (papel.Nome == "Gestor")
                 {
                     novas.AddRange(Papel.ExtrasDoGestor);
                 }

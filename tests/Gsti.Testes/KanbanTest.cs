@@ -44,6 +44,20 @@ public class KanbanTest : TesteBase
     }
 
     [Fact]
+    public void Modal_leva_relacionada_que_nao_esta_no_quadro()
+    {
+        EntrarComo();
+        var aberta = CriarTarefa("Aberta");
+        var antiga = CriarTarefa("Antiga concluída", "Concluída");
+        Banco.Relacionar(aberta, antiga);
+        Banco.Tarefas.Where(t => t.Id == antiga.Id).ExecuteUpdate(s => s.SetProperty(t => t.UpdatedAt, Relogio.Agora.AddDays(-20)));
+
+        // Sem ela no data-editar, salvar o modal desfaria a relação.
+        Get("/kanban").AssertOk().AssertDontSee("Antiga concluída")
+            .AssertSee($"&quot;relacionadas&quot;:[{antiga.Id}]", false);
+    }
+
+    [Fact]
     public void So_tarefas_visiveis()
     {
         var eu = EntrarComPapel("kanban.ver", "tarefas.ver", "tarefas.editar");

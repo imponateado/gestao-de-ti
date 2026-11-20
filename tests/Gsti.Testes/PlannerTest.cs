@@ -33,7 +33,25 @@ public class PlannerTest : TesteBase
 
         Get("/planner?semana=2026-11-18").AssertOk()
             .AssertSeeInOrder("Segunda", "16", "Férias: Ana, Bruno", "Terça", "17", "09:00", "Daily", "Quarta", "18", "Quinta", "19",
-                "Sexta", "20", "Consciência Negra", "Sábado", "21", "Domingo", "22");
+                "Sexta", "20", "Consciência Negra", "Sábado", "21", "Domingo", "22")
+            // Não é um <nav>: as regras globais das abas (app.css) não pegam o cabeçalho da semana.
+            .AssertSee("<div class=\"planner-semanas\" role=\"navigation\" aria-label=\"Semanas\">", false);
+    }
+
+    [Fact]
+    public void Tarefa_concluida_ligada_ao_bloco_continua_na_lista_para_editar()
+    {
+        var eu = EntrarComo();
+        var ligada = CriarTarefa("Ligada e concluída", "Concluída");
+        var solta = CriarTarefa("Solta e concluída", "Concluída");
+        Criar(eu, "Foco", "2026-11-17");
+        Banco.BlocosDoPlanner.Single().TarefaId = ligada.Id;
+        Banco.SaveChanges();
+
+        // Sem a opção, salvar o bloco tiraria a ligação.
+        Get("/planner?semana=2026-11-18").AssertOk()
+            .AssertSee($"<option value=\"{ligada.Id}\">", false)
+            .AssertDontSee($"<option value=\"{solta.Id}\">", false);
     }
 
     [Fact]

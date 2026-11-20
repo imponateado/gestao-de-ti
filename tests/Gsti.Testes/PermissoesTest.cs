@@ -313,14 +313,22 @@ public class PermissoesTest : TesteBase
     public void Banco_antigo_ganha_as_permissoes_novas()
     {
         TrocarPermissoes("Antigo", ["tarefas.ver", "tarefas.ver_todas"]);
+        TrocarPermissoes("Gestor", [.. Banco.Papeis.AsNoTracking().Single(p => p.Nome == "Gestor").Permissoes!.Except(Papel.ExtrasDoGestor)]);
         Banco.Database.ExecuteSqlRaw("pragma user_version = 0");
         Banco.CriarSeNaoExistir();
         Banco.CriarSeNaoExistir();
 
+        // Todo papel ganha o padrão novo; os extras só o Gestor, não qualquer um que veja as tarefas de todos.
         var antigo = Banco.Papeis.AsNoTracking().Single(p => p.Nome == "Antigo").Permissoes!;
-        foreach (var chave in new[] { "kanban.ver", "planner.ver", "ausencias.ver", "ausencias.criar", "ausencias.editar", "lembretes.usar" }.Concat(["eisenhower.ver", "planner.ver_todos", "ausencias.excluir", "papeis.editar"]))
+        var gestor = Banco.Papeis.AsNoTracking().Single(p => p.Nome == "Gestor").Permissoes!;
+        foreach (var chave in new[] { "kanban.ver", "planner.ver", "ausencias.ver", "ausencias.criar", "ausencias.editar", "lembretes.usar" })
         {
             Assert.Single(antigo, chave);
+        }
+        foreach (var chave in Papel.ExtrasDoGestor)
+        {
+            Assert.DoesNotContain(chave, antigo);
+            Assert.Single(gestor, chave);
         }
     }
 

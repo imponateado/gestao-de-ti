@@ -25,6 +25,19 @@ public class AusenciaTest : TesteBase
         Get("/ausencias").AssertOk().AssertSee("16/11/2026 a 30/11/2026");
     }
 
+    [Fact]
+    public void Editar_com_observacao_vazia_apaga_a_observacao()
+    {
+        var eu = EntrarComo();
+        var ausencia = Criar(eu, "2026-11-16", 5);
+        Banco.Ausencias.Single().Observacao = "Praia";
+        Banco.SaveChanges();
+
+        Put($"/ausencias/{ausencia.Id}", new { pessoa_id = eu.Id, tipo = "Férias", inicio = "16/11/2026", dias = 5, observacao = "" }).AssertSessionHasNoErrors();
+
+        Assert.Null(Banco.Ausencias.AsNoTracking().Single().Observacao);
+    }
+
     [Theory]
     [InlineData("0")]
     [InlineData("367")]

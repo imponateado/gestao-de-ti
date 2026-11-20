@@ -68,9 +68,6 @@ public class AusenciaController : ControladorBase
         ausencia.Tipo = entrada.Texto("tipo")!;
         ausencia.Inicio = DateOnly.Parse(entrada.Texto("inicio")!);
         ausencia.Dias = entrada.Inteiro("dias")!.Value;
-        if (entrada.Tem("observacao"))
-        {
-            ausencia.Observacao = entrada.Texto("observacao");
-        }
+        ausencia.Observacao = entrada.Texto("observacao");
     }
 }

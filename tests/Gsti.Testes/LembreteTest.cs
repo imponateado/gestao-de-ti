@@ -62,8 +62,21 @@ public class LembreteTest : TesteBase
 
         var salvo = Recarregar(lembrete);
         Assert.Null(salvo.AdiadoAte);
-        Assert.Equal(quando, salvo.TocadoAte);
+        Assert.True(salvo.TocadoAte >= quando);
         Assert.Equal(quando.AddDays(1), salvo.Proxima());
+    }
+
+    [Fact]
+    public void Dispensar_ocorrencia_atrasada_dispensa_tudo_ate_agora()
+    {
+        var eu = EntrarComo();
+        var quando = Relogio.Agora.AddDays(-5);
+        var lembrete = Criar(eu, "Beber água", quando, "diario");
+
+        // Ignorado por 5 dias: um só Dispensar basta, a próxima já é no futuro.
+        PutJson($"/lembretes/{lembrete.Id}", new { tocado_ate = Iso(quando) }).AssertOk();
+
+        Assert.True(Recarregar(lembrete).Proxima() > Relogio.Agora);
     }
 
     [Fact]
@@ -85,13 +98,13 @@ public class LembreteTest : TesteBase
     public void Dispensar_e_adiar_aceitam_horario_com_fuso()
     {
         var eu = EntrarComo();
-        var lembrete = Criar(eu, "Daily", new DateTime(2026, 11, 20, 9, 5, 0), "diario");
+        var lembrete = Criar(eu, "Daily", new DateTime(2099, 11, 20, 9, 5, 0), "diario");
 
-        PutJson($"/lembretes/{lembrete.Id}", new { tocado_ate = "2026-11-20T09:05:00-03:00" }).AssertOk();
-        Assert.Equal(new DateTime(2026, 11, 20, 9, 5, 0), Recarregar(lembrete).TocadoAte);
+        PutJson($"/lembretes/{lembrete.Id}", new { tocado_ate = "2099-11-20T09:05:00-03:00" }).AssertOk();
+        Assert.Equal(new DateTime(2099, 11, 20, 9, 5, 0), Recarregar(lembrete).TocadoAte);
 
-        PutJson($"/lembretes/{lembrete.Id}", new { adiado_ate = "2026-11-21T12:30:00.000Z" }).AssertOk();
-        Assert.Equal(new DateTime(2026, 11, 21, 9, 30, 0), Recarregar(lembrete).AdiadoAte);
+        PutJson($"/lembretes/{lembrete.Id}", new { adiado_ate = "2099-11-21T12:30:00.000Z" }).AssertOk();
+        Assert.Equal(new DateTime(2099, 11, 21, 9, 30, 0), Recarregar(lembrete).AdiadoAte);
     }
 
     [Fact]

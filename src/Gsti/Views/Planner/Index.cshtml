@@ -33,12 +33,12 @@
 </div>
 
 <div class="planner-topo">
-  <nav class="planner-semanas" aria-label="Semanas">
+  <div class="planner-semanas" role="navigation" aria-label="Semanas">
     <a class="botao so-icone" href="@Semana(Model.Segunda.AddDays(-7))" title="Semana anterior" aria-label="Semana anterior">‹</a>
     <a class="botao" href="@Semana(PlannerController.Segunda(Relogio.Hoje))">Esta semana</a>
     <a class="botao so-icone" href="@Semana(Model.Segunda.AddDays(7))" title="Próxima semana" aria-label="Próxima semana">›</a>
     <strong class="planner-periodo">@Model.Segunda.ToString("dd/MM", CultureInfo.InvariantCulture) a @Br(domingo)</strong>
-  </nav>
+  </div>
   <p class="planner-resumo">
     <span>@Horas(ocorrencias.Sum(o => o.Bloco.DuracaoMinutos)) planejadas</span>
     <span>@feitos de @ocorrencias.Count @(ocorrencias.Count == 1 ? "bloco feito" : "blocos feitos")</span>

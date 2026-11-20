@@ -73,17 +73,25 @@
     aviso.className = 'alarme';
     aviso.setAttribute('role', 'alert');
     aviso.innerHTML = '<svg class="icone alarme-sino" aria-hidden="true"><use href="#i-lembretes"/></svg>'
-      + '<div class="alarme-texto"><strong></strong><p></p></div>'
+      + '<div class="alarme-texto"><strong></strong><p></p><p data-erro hidden>Sem conexão: tente de novo.</p></div>'
       + '<div class="alarme-acoes"><button class="botao" type="button" data-adiar>Adiar 10 min</button>'
       + '<button class="botao cheio" type="button" data-dispensar>Dispensar</button></div>';
     aviso.querySelector('strong').textContent = l.titulo;
     aviso.querySelector('p').textContent = l.conteudo || '';
     aviso.querySelector('p').hidden = !l.conteudo;
 
+    // Fecha só depois de o servidor responder: sem conexão, o aviso fica aberto para tentar de novo.
     const agir = async (corpo) => {
-      fechar(aviso);
-      const resposta = await mudar(l, corpo);
-      if (resposta.ok) { buscar(); }
+      const botoes = aviso.querySelectorAll('button');
+      botoes.forEach((b) => { b.disabled = true; });
+      try {
+        const resposta = await mudar(l, corpo);
+        fechar(aviso);
+        if (resposta.ok) { buscar(); }
+      } catch {
+        botoes.forEach((b) => { b.disabled = false; });
+        aviso.querySelector('[data-erro]').hidden = false;
+      }
     };
     aviso.querySelector('[data-dispensar]').addEventListener('click', () => agir({ tocado_ate: l.ocorrencia || l.toca_em }));
     aviso.querySelector('[data-adiar]').addEventListener('click', () =>
@@ -107,6 +115,22 @@
     if (!document.hidden) { esperando.splice(0).forEach(mostrar); }
   });
 
+  // --- Sino: quantos tocam até o fim de hoje (como o LembretesDeHoje do servidor), a cada busca.
+  // ponytail: meia-noite do navegador, não do APP_TIMEZONE; só difere com o navegador em outro fuso.
+  const contarHoje = (lista) => {
+    if (!sino) { return; }
+    const fim = new Date();
+    fim.setHours(24, 0, 0, 0);
+    const n = lista.filter((l) => new Date(l.toca_em) < fim).length;
+    sino.title = 'Lembretes de hoje: ' + n;
+    sino.setAttribute('aria-label', sino.title);
+    let contador = sino.querySelector('.sino-contador');
+    if (n === 0) { contador?.remove(); return; }
+    contador ??= sino.appendChild(Object.assign(document.createElement('b'), { className: 'sino-contador' }));
+    contador.setAttribute('aria-hidden', 'true');
+    contador.textContent = n;
+  };
+
   // --- Agenda
   const buscar = async () => {
     let lista;
@@ -115,6 +139,7 @@
       if (!resposta.ok) { return; }
       lista = await resposta.json();
     } catch { return; }
+    contarHoje(lista);
 
     const vigentes = new Set(lista.map(chave));
     for (const [k, id] of agendados) {

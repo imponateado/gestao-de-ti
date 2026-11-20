@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Gsti.Infra;
@@ -44,7 +45,7 @@ public class LembreteController : ControladorBase
     public async Task<IActionResult> Atualizar(int id)
     {
         var lembrete = Banco.Lembretes.FirstOrDefault(l => l.Id == id);
-        if (Recusa(lembrete) is { } recusa)
+        if (Recusou(lembrete, out var recusa))
         {
             return recusa;
         }
@@ -63,6 +64,11 @@ public class LembreteController : ControladorBase
 
             if (entrada.Texto("tocado_ate") is { } tocado && LerMomento(tocado) is { } ate)
             {
+                // Dispensar uma ocorrência que já passou dispensa tudo até agora: ignorado por dias, um clique basta.
+                if (ate < Relogio.Agora)
+                {
+                    ate = Relogio.Agora;
+                }
                 lembrete.TocadoAte = lembrete.TocadoAte is { } atual && atual > ate ? atual : ate;
                 lembrete.AdiadoAte = null;
             }
@@ -80,7 +86,7 @@ public class LembreteController : ControladorBase
     public IActionResult Excluir(int id)
     {
         var lembrete = Banco.Lembretes.FirstOrDefault(l => l.Id == id);
-        if (Recusa(lembrete) is { } recusa)
+        if (Recusou(lembrete, out var recusa))
         {
             return recusa;
         }
@@ -112,8 +118,11 @@ public class LembreteController : ControladorBase
     private static string? Momentos(Validador v, string campo, string valor) =>
         LerMomento(valor) is null ? $"O campo {Validador.Atributo(campo)} deve ser uma data e hora válidas." : null;
 
-    private IActionResult? Recusa([System.Diagnostics.CodeAnalysis.NotNullWhen(false)] Lembrete? lembrete) =>
-        lembrete is null ? NotFound() : lembrete.PessoaId != Eu.Id ? Proibido() : null;
+    private bool Recusou([NotNullWhen(false)] Lembrete? lembrete, [NotNullWhen(true)] out IActionResult? recusa)
+    {
+        recusa = lembrete is null ? NotFound() : lembrete.PessoaId != Eu.Id ? Proibido() : null;
+        return recusa is not null;
+    }
 
     private IActionResult Responder(string aviso, Lembrete lembrete) =>
         Request.QuerJson() ? Json(new { id = lembrete.Id }, 200) : Voltar("/lembretes", aviso);

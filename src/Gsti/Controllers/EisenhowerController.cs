@@ -10,7 +10,8 @@ public class EisenhowerController : ControladorBase
     /// <summary>Um quadrante: o endereço (data-quadrante), o nome, o eixo e a frase de ação.</summary>
     public record Quadrante(string Chave, string Nome, bool Importante, bool Urgente, string Eixo, string Acao, string Vazio, List<KanbanController.Card> Cards);
 
-    public record Tela(List<Quadrante> Quadrantes, TarefaController.Tela Tarefas);
+    /// <param name="Visiveis">Todas as tarefas que a pessoa vê (ver KanbanController.Tela).</param>
+    public record Tela(List<Quadrante> Quadrantes, TarefaController.Tela Tarefas, ISet<int> Visiveis);
 
     [HttpGet("/eisenhower"), Pode("eisenhower.ver")]
     public IActionResult Index()
@@ -29,6 +30,7 @@ public class EisenhowerController : ControladorBase
             new("delegar", "Delegar", false, true, "Não importante · urgente", "Passe para quem possa fazer", "Nada para repassar agora", Em(false, true)),
             new("eliminar", "Eliminar", false, false, "Não importante · não urgente", "Corte ou deixe para depois", "Nada para cortar agora", Em(false, false)),
         };
-        return View(new Tela(quadrantes, TarefaController.MontarTela(Banco, cards.Select(c => c.Tarefa).ToList())));
+        return View(new Tela(quadrantes, TarefaController.MontarTela(Banco, cards.Select(c => c.Tarefa).ToList()),
+            Banco.TarefasVisiveisPara(Eu).Select(t => t.Id).ToHashSet()));
     }
 }
