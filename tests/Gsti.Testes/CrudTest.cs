@@ -539,18 +539,18 @@ public class CrudTest : TesteBase
     [Fact]
     public void Triagem_e_um_crud_e_a_tarefa_mostra_so_a_cor()
     {
-        // Todo banco começa com as três triagens padrão.
+        // Todo banco começa com as cinco triagens da classificação de Manchester.
         Assert.Equal(
-            [("Emergência", "#d32f2f"), ("Não urgente", "#388e3c"), ("Urgência", "#f9a825")],
+            [("Emergência", "#d32f2f"), ("Muito urgente", "#f57c00"), ("Não urgente", "#1976d2"), ("Pouco urgente", "#388e3c"), ("Urgente", "#fbc02d")],
             Banco.Triagens.ToList().EmOrdemAlfabetica(t => t.Titulo).Select(t => (t.Titulo, t.Cor)));
-        Get("/triagens").AssertOk().AssertSeeInOrder("Emergência", "Não urgente", "Urgência");
+        Get("/triagens").AssertOk().AssertSeeInOrder("Emergência", "Muito urgente", "Não urgente", "Pouco urgente", "Urgente");
 
-        Post("/triagens", new { titulo = " Urgente ", cor = "#D32F2F" }).AssertRedirect("/triagens");
-        Post("/triagens", new { titulo = "Urgente", cor = "#000000" }).AssertSessionHasErrors("titulo");
+        Post("/triagens", new { titulo = " Prioritária ", cor = "#D32F2F" }).AssertRedirect("/triagens");
+        Post("/triagens", new { titulo = "Prioritária", cor = "#000000" }).AssertSessionHasErrors("titulo");
         Post("/triagens", new { titulo = "Sem cor" }).AssertSessionHasErrors("cor");
         Post("/triagens", new { titulo = "Cor torta", cor = "vermelho" }).AssertSessionHasErrors("cor");
-        var urgente = Banco.Triagens.Single(t => t.Titulo == "Urgente");
-        Assert.Equal(("Urgente", "#d32f2f"), (urgente.Titulo, urgente.Cor));
+        var urgente = Banco.Triagens.Single(t => t.Titulo == "Prioritária");
+        Assert.Equal(("Prioritária", "#d32f2f"), (urgente.Titulo, urgente.Cor));
 
         Put($"/triagens/{urgente.Id}", new { titulo = "Crítica", cor = "#b71c1c" }).AssertRedirect("/triagens");
         Get("/triagens").AssertSee("Crítica").AssertSee("#b71c1c");

@@ -274,11 +274,13 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         // Migration 000006 (Analista, Gestor), 000021 (Papel::PADRAO), 000022 (ver_todas) e 000025 (diretrizes).
         Papeis.Add(new Papel { Nome = "Analista", Permissoes = [.. Papel.Padrao] });
         Papeis.Add(new Papel { Nome = "Gestor", Permissoes = [.. Papel.Padrao, "tarefas.ver_todas", "diretrizes.ver", "diretrizes.criar", "diretrizes.excluir", "wiki.excluir"] });
-        // Migration 000018: as triagens padrão.
+        // As triagens padrão seguem a classificação de Manchester (no Laravel, a migration 000018 tinha só três).
         Triagens.AddRange(
             new Triagem { Titulo = "Emergência", Cor = "#d32f2f" },
-            new Triagem { Titulo = "Urgência", Cor = "#f9a825" },
-            new Triagem { Titulo = "Não urgente", Cor = "#388e3c" });
+            new Triagem { Titulo = "Muito urgente", Cor = "#f57c00" },
+            new Triagem { Titulo = "Urgente", Cor = "#fbc02d" },
+            new Triagem { Titulo = "Pouco urgente", Cor = "#388e3c" },
+            new Triagem { Titulo = "Não urgente", Cor = "#1976d2" });
         SaveChanges();
     }
 
