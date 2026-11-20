@@ -124,8 +124,8 @@ public class TriagemController : ControladorBase
     [HttpPost("/triagens"), Pode("triagens.criar")]
     public async Task<IActionResult> Salvar()
     {
-        var (titulo, cor) = await Validar(0);
-        Banco.Triagens.Add(new Triagem { Titulo = titulo, Cor = cor });
+        var (titulo, cor, urgente) = await Validar(0);
+        Banco.Triagens.Add(new Triagem { Titulo = titulo, Cor = cor, Urgente = urgente });
         Banco.SaveChanges();
         return Voltar("/triagens", "Triagem adicionada.");
     }
@@ -138,7 +138,7 @@ public class TriagemController : ControladorBase
             return NotFound();
         }
 
-        (triagem.Titulo, triagem.Cor) = await Validar(id);
+        (triagem.Titulo, triagem.Cor, triagem.Urgente) = await Validar(id);
         Banco.SaveChanges();
         return Voltar("/triagens", "Triagem atualizada.");
     }
@@ -157,7 +157,7 @@ public class TriagemController : ControladorBase
         return Voltar("/triagens", "Triagem excluída.");
     }
 
-    private async Task<(string, string)> Validar(int id)
+    private async Task<(string, string, bool)> Validar(int id)
     {
         var entrada = await LerEntrada();
         entrada.Mesclar("titulo", entrada.Texto("titulo")?.Trim());
@@ -165,8 +165,9 @@ public class TriagemController : ControladorBase
         new Validador(entrada)
             .Campo("titulo", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(60), Validador.Unico(n => Banco.Triagens.Any(t => t.Titulo == n && t.Id != id)))
             .Campo("cor", Validador.Obrigatorio, Validador.ComoTexto, Validador.Formato("^#[0-9a-f]{6}$"))
+            .Campo("urgente", Validador.Booleano)
             .Validar();
-        return (entrada.Texto("titulo")!, entrada.Texto("cor")!);
+        return (entrada.Texto("titulo")!, entrada.Texto("cor")!, entrada.Booleano("urgente"));
     }
 }
 

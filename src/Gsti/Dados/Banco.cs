@@ -276,38 +276,59 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         Papeis.Add(new Papel { Nome = "Gestor", Permissoes = [.. Papel.Padrao, "tarefas.ver_todas", "diretrizes.ver", "diretrizes.criar", "diretrizes.excluir", "wiki.excluir"] });
         // As triagens padrão seguem a classificação de Manchester (no Laravel, a migration 000018 tinha só três).
         Triagens.AddRange(
-            new Triagem { Titulo = "Emergência", Cor = "#d32f2f" },
-            new Triagem { Titulo = "Muito urgente", Cor = "#f57c00" },
-            new Triagem { Titulo = "Urgente", Cor = "#fbc02d" },
+            new Triagem { Titulo = "Emergência", Cor = "#d32f2f", Urgente = true },
+            new Triagem { Titulo = "Muito urgente", Cor = "#f57c00", Urgente = true },
+            new Triagem { Titulo = "Urgente", Cor = "#fbc02d", Urgente = true },
             new Triagem { Titulo = "Pouco urgente", Cor = "#388e3c" },
             new Triagem { Titulo = "Não urgente", Cor = "#1976d2" });
         SaveChanges();
     }
 
-    /// <summary>O que entrou no modelo depois do banco existente ter sido criado (pelo Laravel ou por EnsureCreated).</summary>
+    public bool TemTabela(string tabela) =>
+        Database.SqlQuery<int>($"select count(*) as Value from sqlite_master where type = 'table' and name = {tabela}").Single() > 0;
+
+    public bool TemColuna(string tabela, string coluna) =>
+        Database.SqlQuery<int>($"select count(*) as Value from pragma_table_info({tabela}) where name = {coluna}").Single() > 0;
+
+    /// <summary>
+    /// O que entrou no modelo depois do banco existente ter sido criado (pelo Laravel ou por EnsureCreated).
+    /// Cada passo é independente e idempotente: confere o que falta e só então mexe.
+    /// </summary>
     private void AtualizarBancoExistente()
     {
-        if (Database.SqlQuery<int>($"select count(*) as Value from sqlite_master where type = 'table' and name = 'paginas_wiki'").Single() > 0)
+        if (!TemTabela("paginas_wiki"))
         {
-            return;
+            Database.ExecuteSqlRaw("""
+                create table paginas_wiki ("id" integer primary key autoincrement not null, "titulo" text not null, "conteudo" text,
+                    "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer);
+                create unique index "IX_paginas_wiki_titulo" on paginas_wiki ("titulo") where deleted_at is null;
+                """);
+            // Os papéis que já existiam ganham o que um papel novo ganha da Wiki; quem já exclui diretrizes, também exclui páginas.
+            foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
+            {
+                var novas = new List<string> { "wiki.ver", "wiki.criar", "wiki.editar" };
+                if (papel.Permissoes?.Contains("diretrizes.excluir") == true)
+                {
+                    novas.Add("wiki.excluir");
+                }
+                papel.Permissoes = [.. (papel.Permissoes ?? []).Union(novas)];
+            }
+            SaveChanges();
         }
 
-        Database.ExecuteSqlRaw("""
-            create table paginas_wiki ("id" integer primary key autoincrement not null, "titulo" text not null, "conteudo" text,
-                "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer);
-            create unique index "IX_paginas_wiki_titulo" on paginas_wiki ("titulo") where deleted_at is null;
-            """);
-        // Os papéis que já existiam ganham o que um papel novo ganha da Wiki; quem já exclui diretrizes, também exclui páginas.
-        foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
+        if (!TemColuna("tarefas", "importante"))
         {
-            var novas = new List<string> { "wiki.ver", "wiki.criar", "wiki.editar" };
-            if (papel.Permissoes?.Contains("diretrizes.excluir") == true)
-            {
-                novas.Add("wiki.excluir");
-            }
-            papel.Permissoes = [.. (papel.Permissoes ?? []).Union(novas)];
+            Database.ExecuteSqlRaw("alter table tarefas add column importante integer not null default 0");
         }
-        SaveChanges();
+
+        if (!TemColuna("triagens", "urgente"))
+        {
+            Database.ExecuteSqlRaw("alter table triagens add column urgente integer not null default 0");
+            Database.ExecuteSqlRaw("update triagens set urgente = 1 where titulo in ('Emergência', 'Muito urgente', 'Urgente', 'Urgência')");
+        }
+
+        // "Aberta" deixou de existir: a tarefa ainda não começada é "A fazer".
+        Database.ExecuteSqlRaw("update tarefas set status = 'A fazer' where status = 'Aberta'");
     }
 }
 

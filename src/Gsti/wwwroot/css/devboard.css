@@ -382,6 +382,8 @@
     white-space: nowrap;
   }
   .status.andamento { --c: var(--p-500); }
+  .status.backlog { --c: var(--s-500); }
+  .status.revisao { --c: var(--accent); }
   .status.pausada { --c: var(--wa-600); }
   .status.concluida { --c: var(--ok-700); }
   .status.atrasada { --c: var(--er-500); }

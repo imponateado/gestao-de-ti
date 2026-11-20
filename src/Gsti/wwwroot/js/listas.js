@@ -140,7 +140,7 @@
     const ativos = barra.querySelector('[data-filtros-ativos]');
     for (const { nome } of colunas) selecao.add(new Option(nome, nome));
 
-    // filtro = { coluna: a que está na seleção, valores: { "Status": "Aberta", ... }, busca }.
+    // filtro = { coluna: a que está na seleção, valores: { "Status": "A fazer", ... }, busca }.
     // Coluna guardada que não existe mais volta ao padrão da tela.
     const guardado = estado.filtros[numero] ?? {};
     const filtro = { coluna: guardado.coluna, valores: { ...(guardado.valores ?? {}) }, busca: guardado.busca ?? '' };
@@ -227,7 +227,7 @@
       else filtro.valores[nome] = valor;
     };
 
-    // Etiquetas dos filtros ativos ("Status: Aberta ×"); com mais de um, também "Limpar filtros".
+    // Etiquetas dos filtros ativos ("Status: A fazer ×"); com mais de um, também "Limpar filtros".
     const desenharAtivos = (emUso) => {
       if (!ativos) return;
       ativos.replaceChildren();

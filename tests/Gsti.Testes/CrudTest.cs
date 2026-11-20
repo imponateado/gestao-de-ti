@@ -40,7 +40,7 @@ public class CrudTest : TesteBase
         var pessoa = Pessoa();
 
         // A abertura enviada pelo formulário é ignorada: vale sempre o dia da criação.
-        Post("/tarefas", new { titulo = "Nova", status = "Aberta", responsavel_id = pessoa.Id, abertura = "2020-01-01" }).AssertRedirect("/tarefas");
+        Post("/tarefas", new { titulo = "Nova", status = "A fazer", responsavel_id = pessoa.Id, abertura = "2020-01-01" }).AssertRedirect("/tarefas");
         var tarefa = Banco.Tarefas.Single();
         Assert.Equal("Nova", tarefa.Titulo);
         Assert.Equal(Relogio.Hoje, tarefa.Abertura);
@@ -54,7 +54,7 @@ public class CrudTest : TesteBase
 
         // Criação e cada alteração viram linhas automáticas na conversa, em nome de quem fez.
         var eventos = Banco.Mensagens.Where(m => m.TarefaId == tarefa.Id).OrderBy(m => m.Id).ToList();
-        Assert.Equal(["Tarefa aberta.", "Título: «Nova» → «Editada»", "Status: Aberta → Concluída", "Responsável: Fulano → ninguém"], eventos.Select(e => e.Texto));
+        Assert.Equal(["Tarefa aberta.", "Título: «Nova» → «Editada»", "Status: A fazer → Concluída", "Responsável: Fulano → ninguém"], eventos.Select(e => e.Texto));
         Assert.Equal([_admin.Id], eventos.Select(e => e.AutorId).Distinct());
 
         Delete($"/tarefas/{tarefa.Id}").AssertRedirect("/tarefas");
@@ -81,7 +81,7 @@ public class CrudTest : TesteBase
         var pessoa = Pessoa();
         var tarefa = CriarTarefa("Igual", extra: t => t.ResponsavelId = pessoa.Id);
 
-        Put($"/tarefas/{tarefa.Id}", new { titulo = "Igual", status = "Aberta", responsavel_id = pessoa.Id.ToString() }).AssertRedirect("/tarefas");
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Igual", status = "A fazer", responsavel_id = pessoa.Id.ToString() }).AssertRedirect("/tarefas");
 
         Assert.Equal(0, Banco.Mensagens.Count(m => m.TarefaId == tarefa.Id));
     }
@@ -89,7 +89,7 @@ public class CrudTest : TesteBase
     [Fact]
     public void Lista_de_tarefas_agrupa_por_status()
     {
-        foreach (var (status, i) in new[] { "Concluída", "Pausada", "Aberta", "Em andamento", "Aberta" }.Select((s, i) => (s, i)))
+        foreach (var (status, i) in new[] { "Concluída", "Pausada", "A fazer", "Em andamento", "A fazer" }.Select((s, i) => (s, i)))
         {
             CriarTarefa($"Tarefa {i + 1}", status);
         }
@@ -195,7 +195,7 @@ public class CrudTest : TesteBase
         // Pendente aparece na tela de pessoas, mas não pode ser responsável por tarefa.
         Get("/pessoas").AssertOk().AssertSee("Nova Pessoa").AssertSee("1 solicitação pendente");
         Get("/tarefas").AssertOk().AssertDontSee("Nova Pessoa");
-        Post("/tarefas", new { titulo = "X", status = "Aberta", responsavel_id = pessoa.Id }).AssertSessionHasErrors("responsavel_id");
+        Post("/tarefas", new { titulo = "X", status = "A fazer", responsavel_id = pessoa.Id }).AssertSessionHasErrors("responsavel_id");
 
         Post($"/pessoas/{pessoa.Id}/aprovar").AssertRedirect("/pessoas");
         Assert.Equal(Modelos.Pessoa.Ativa, PorEmail("nova@exemplo.com").Situacao);
@@ -337,16 +337,16 @@ public class CrudTest : TesteBase
         admin.Times.Add(suporte);
         Banco.SaveChanges();
 
-        Post("/tarefas", new { titulo = "Com projeto", status = "Aberta", projeto_id = 999 }).AssertSessionHasErrors("projeto_id");
-        Post("/tarefas", new { titulo = "Com projeto", status = "Aberta", projeto_id = portal.Id }).AssertSessionHasNoErrors();
+        Post("/tarefas", new { titulo = "Com projeto", status = "A fazer", projeto_id = 999 }).AssertSessionHasErrors("projeto_id");
+        Post("/tarefas", new { titulo = "Com projeto", status = "A fazer", projeto_id = portal.Id }).AssertSessionHasNoErrors();
         var tarefa = Banco.Tarefas.Include(t => t.Projeto).Single();
         Assert.Equal("Portal", tarefa.Projeto!.Nome);
 
         // A barra de filtros vem em toda lista; a coluna que começa escolhida e os valores vêm da tabela.
         Get("/tarefas").AssertOk()
             .AssertSee("data-coluna-padrao=\"Status\"", false)
-            .AssertSee("data-abas=\"Em andamento|Aberta|Pausada|Concluída\"", false)
-            .AssertSee("data-valores=\"Aberta\"", false);
+            .AssertSee("data-abas=\"Em andamento|Em revisão|A fazer|Backlog|Pausada|Concluída\"", false)
+            .AssertSee("data-valores=\"A fazer\"", false);
         Get("/pessoas").AssertOk()
             .AssertSee("data-coluna-padrao=\"Times\"", false)
             .AssertSee("data-valores=\"Suporte\"", false)
@@ -358,7 +358,7 @@ public class CrudTest : TesteBase
         }
 
         // Tirar o projeto fica registrado na conversa; excluir o projeto não apaga a tarefa.
-        Put($"/tarefas/{tarefa.Id}", new { titulo = "Com projeto", status = "Aberta", projeto_id = "" }).AssertSessionHasNoErrors();
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Com projeto", status = "A fazer", projeto_id = "" }).AssertSessionHasNoErrors();
         GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertJsonFragment("texto", "Projeto: Portal → nenhum");
         // (No PHP, o update daqui não gravava nada: o model em memória já tinha esse projeto_id.)
         Banco.Tarefas.Where(t => t.Id == tarefa.Id).ExecuteUpdate(s => s.SetProperty(t => t.ProjetoId, portal.Id));
@@ -369,7 +369,7 @@ public class CrudTest : TesteBase
     [Fact]
     public void Mensagem_aceita_anexos_e_so_quem_esta_logado_os_abre()
     {
-        Post("/tarefas", new { titulo = "Com anexo", status = "Aberta" });
+        Post("/tarefas", new { titulo = "Com anexo", status = "A fazer" });
         var tarefa = Banco.Tarefas.Single();
         var url = $"/tarefas/{tarefa.Id}/mensagens";
 
@@ -416,7 +416,7 @@ public class CrudTest : TesteBase
     {
         var tarefa = CriarTarefa("Impressora");
         Banco.UsuarioAtualId = _admin.Id;
-        Banco.RegistrarEvento(tarefa.Id, "Status: Aberta → Em andamento");
+        Banco.RegistrarEvento(tarefa.Id, "Status: A fazer → Em andamento");
         Banco.Mensagens.Add(new Mensagem
         {
             TarefaId = tarefa.Id, Texto = "Troquei o cabo.", AutorId = _admin.Id,
@@ -427,9 +427,9 @@ public class CrudTest : TesteBase
 
         var exportada = Get($"/tarefas/{tarefa.Id}/mensagens/exportar").AssertOk()
             .AssertHeader("Content-Disposition", $"attachment; filename=\"tarefa-{tarefa.Numero()}.json\"")
-            .AssertJsonPath("tarefa.numero", tarefa.Numero()).AssertJsonPath("tarefa.titulo", "Impressora").AssertJsonPath("tarefa.status", "Aberta")
+            .AssertJsonPath("tarefa.numero", tarefa.Numero()).AssertJsonPath("tarefa.titulo", "Impressora").AssertJsonPath("tarefa.status", "A fazer")
             .AssertJsonPath("mensagens.0.tipo", Mensagem.TipoEvento)
-            .AssertJsonPath("mensagens.0.texto", "Status: Aberta → Em andamento")
+            .AssertJsonPath("mensagens.0.texto", "Status: A fazer → Em andamento")
             .AssertJsonPath("mensagens.1.autor", "Admin de Teste")
             .AssertJsonPath("mensagens.1.anexos", (Func<System.Text.Json.Nodes.JsonNode?, bool>)(n => n!.ToJsonString() == "[\"foto.png\"]"))
             .AssertJsonPath("mensagens.2.autor", "Cliente <c@x.com>")
@@ -544,6 +544,10 @@ public class CrudTest : TesteBase
             [("Emergência", "#d32f2f"), ("Muito urgente", "#f57c00"), ("Não urgente", "#1976d2"), ("Pouco urgente", "#388e3c"), ("Urgente", "#fbc02d")],
             Banco.Triagens.ToList().EmOrdemAlfabetica(t => t.Titulo).Select(t => (t.Titulo, t.Cor)));
         Get("/triagens").AssertOk().AssertSeeInOrder("Emergência", "Muito urgente", "Não urgente", "Pouco urgente", "Urgente");
+        Assert.Equal(["Emergência", "Muito urgente", "Urgente"], Banco.Triagens.Where(t => t.Urgente).Select(t => t.Titulo).ToList().Order());
+        Assert.All(Banco.Triagens.Where(t => t.Titulo == "Pouco urgente" || t.Titulo == "Não urgente"), t => Assert.False(t.Urgente));
+        Post("/triagens", new { titulo = "Crítica 2", cor = "#000000", urgente = 1 }).AssertRedirect("/triagens");
+        Assert.True(Banco.Triagens.Single(t => t.Titulo == "Crítica 2").Urgente);
 
         Post("/triagens", new { titulo = " Prioritária ", cor = "#D32F2F" }).AssertRedirect("/triagens");
         Post("/triagens", new { titulo = "Prioritária", cor = "#000000" }).AssertSessionHasErrors("titulo");
@@ -556,14 +560,14 @@ public class CrudTest : TesteBase
         Get("/triagens").AssertSee("Crítica").AssertSee("#b71c1c");
 
         // Na tarefa: escolhe-se no modal, e a lista mostra só a cor (o título vai como dica).
-        Post("/tarefas", new { titulo = "Triada", status = "Aberta", triagem_id = 999 }).AssertSessionHasErrors("triagem_id");
-        Post("/tarefas", new { titulo = "Triada", status = "Aberta", triagem_id = urgente.Id }).AssertSessionHasNoErrors();
+        Post("/tarefas", new { titulo = "Triada", status = "A fazer", triagem_id = 999 }).AssertSessionHasErrors("triagem_id");
+        Post("/tarefas", new { titulo = "Triada", status = "A fazer", triagem_id = urgente.Id }).AssertSessionHasNoErrors();
         var tarefa = Banco.Tarefas.Single();
         Get("/tarefas").AssertOk()
             .AssertSee("class=\"triagem-cor\" style=\"background: #b71c1c\" title=\"Crítica\"", false)
             .AssertSee($"<option value=\"{urgente.Id}\">Crítica</option>", false);
 
-        Put($"/tarefas/{tarefa.Id}", new { titulo = "Triada", status = "Aberta", triagem_id = "" }).AssertSessionHasNoErrors();
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Triada", status = "A fazer", triagem_id = "" }).AssertSessionHasNoErrors();
         GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertJsonFragment("texto", "Triagem: Crítica → nenhuma");
 
         // Excluir a triagem não apaga a tarefa (que fica sem triagem).
@@ -602,9 +606,9 @@ public class CrudTest : TesteBase
         Assert.Equal(("Encerrada", "01/01 a 15/01/2020", (string?)null), (sprint.Situacao(), sprint.Periodo(), sprint.Objetivo));
 
         // Na tarefa: escolhe-se no modal, aparece na lista, e a sprint conta as concluídas.
-        Post("/tarefas", new { titulo = "Na sprint", status = "Aberta", sprint_id = 999 }).AssertSessionHasErrors("sprint_id");
+        Post("/tarefas", new { titulo = "Na sprint", status = "A fazer", sprint_id = 999 }).AssertSessionHasErrors("sprint_id");
         Post("/tarefas", new { titulo = "Na sprint", status = "Concluída", sprint_id = sprint.Id }).AssertSessionHasNoErrors();
-        Post("/tarefas", new { titulo = "Também", status = "Aberta", sprint_id = sprint.Id }).AssertSessionHasNoErrors();
+        Post("/tarefas", new { titulo = "Também", status = "A fazer", sprint_id = sprint.Id }).AssertSessionHasNoErrors();
         var tarefa = Banco.Tarefas.Single(t => t.Titulo == "Na sprint");
         Get("/tarefas").AssertOk().AssertSee("Sprint 1 (01/01 a 15/01/2020)");
         Get("/sprints").AssertSee("1 de 2 concluídas").AssertSee("Encerrada");
@@ -627,13 +631,13 @@ public class CrudTest : TesteBase
         var hoje = Relogio.Hoje.ToString("yyyy-MM-dd");
         var ontem = Relogio.Hoje.AddDays(-1).ToString("yyyy-MM-dd");
 
-        Post("/tarefas", new { titulo = "Vence hoje", status = "Aberta", prazo = hoje }).AssertSessionHasNoErrors();
-        Post("/tarefas", new { titulo = "Sem prazo", status = "Aberta", prazo = "" }).AssertSessionHasNoErrors();
-        Post("/tarefas", new { titulo = "Prazo torto", status = "Aberta", prazo = "amanhã" }).AssertSessionHasErrors("prazo");
+        Post("/tarefas", new { titulo = "Vence hoje", status = "A fazer", prazo = hoje }).AssertSessionHasNoErrors();
+        Post("/tarefas", new { titulo = "Sem prazo", status = "A fazer", prazo = "" }).AssertSessionHasNoErrors();
+        Post("/tarefas", new { titulo = "Prazo torto", status = "A fazer", prazo = "amanhã" }).AssertSessionHasErrors("prazo");
         // A tela manda dia/mês/ano (nunca mês/dia): 05/12 é 5 de dezembro, e 31/02 não existe.
-        Post("/tarefas", new { titulo = "Formato brasileiro", status = "Aberta", prazo = "05/12/2026" }).AssertSessionHasNoErrors();
+        Post("/tarefas", new { titulo = "Formato brasileiro", status = "A fazer", prazo = "05/12/2026" }).AssertSessionHasNoErrors();
         Assert.Equal(new DateOnly(2026, 12, 5), Banco.Tarefas.Single(t => t.Titulo == "Formato brasileiro").Prazo);
-        Post("/tarefas", new { titulo = "Dia que não existe", status = "Aberta", prazo = "31/02/2026" }).AssertSessionHasErrors("prazo");
+        Post("/tarefas", new { titulo = "Dia que não existe", status = "A fazer", prazo = "31/02/2026" }).AssertSessionHasErrors("prazo");
         // (O JSON do PHP escapava a barra: 05\/12\/2026; o daqui não precisa.)
         Get("/tarefas").AssertSee("placeholder=\"dd/mm/aaaa\"", false).AssertSee("&quot;prazo&quot;:&quot;05/12/2026&quot;", false);
         var brasileira = Banco.Tarefas.Single(t => t.Titulo == "Formato brasileiro");
@@ -646,21 +650,21 @@ public class CrudTest : TesteBase
         Get("/tarefas").AssertOk().AssertSee(Data(Relogio.Hoje)).AssertDontSee("status atrasada", false);
 
         // Mudar o prazo para ontem deixa atrasada e fica registrado na conversa.
-        Put($"/tarefas/{tarefa.Id}", new { titulo = "Vence hoje", status = "Aberta", prazo = ontem }).AssertSessionHasNoErrors();
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Vence hoje", status = "A fazer", prazo = ontem }).AssertSessionHasNoErrors();
         Assert.True(Banco.Tarefas.Single(t => t.Id == tarefa.Id).Atrasada());
         Get("/tarefas").AssertSee("status atrasada", false);
         Assert.Equal($"Prazo: {Data(Relogio.Hoje)} → {Data(Relogio.Hoje.AddDays(-1))}",
             Banco.Mensagens.Where(m => m.TarefaId == tarefa.Id).OrderByDescending(m => m.Id).First().Texto);
 
         // A data passa sozinha: o atrasada é calculado na hora, não guardado.
-        Put($"/tarefas/{tarefa.Id}", new { titulo = "Vence hoje", status = "Aberta", prazo = hoje });
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Vence hoje", status = "A fazer", prazo = hoje });
         Assert.False(Banco.Tarefas.Single(t => t.Id == tarefa.Id).Atrasada());
-        Assert.True(new Tarefa { Status = "Aberta", Prazo = Relogio.Hoje.AddDays(-1) }.Atrasada());
+        Assert.True(new Tarefa { Status = "A fazer", Prazo = Relogio.Hoje.AddDays(-1) }.Atrasada());
 
         // Concluída nunca é atrasada, e tirar o prazo também tira a etiqueta.
         Put($"/tarefas/{tarefa.Id}", new { titulo = "Vence hoje", status = "Concluída", prazo = ontem });
         Assert.False(Banco.Tarefas.Single(t => t.Id == tarefa.Id).Atrasada());
-        Put($"/tarefas/{tarefa.Id}", new { titulo = "Vence hoje", status = "Aberta", prazo = "" });
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Vence hoje", status = "A fazer", prazo = "" });
         Assert.Null(Banco.Tarefas.Single(t => t.Id == tarefa.Id).Prazo);
         Get("/tarefas").AssertDontSee("status atrasada", false);
     }

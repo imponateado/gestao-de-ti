@@ -6,13 +6,14 @@ namespace Gsti.Modelos;
 
 public class Tarefa : Registro, IExclusaoLogica
 {
-    public static readonly string[] StatusPossiveis = ["Aberta", "Em andamento", "Pausada", "Concluída"];
+    public static readonly string[] StatusPossiveis = ["Backlog", "A fazer", "Em andamento", "Em revisão", "Pausada", "Concluída"];
 
     /// <summary>Ordem em que os status aparecem na lista: o que está sendo feito primeiro, o que acabou por último.</summary>
-    public static readonly string[] OrdemNaLista = ["Em andamento", "Aberta", "Pausada", "Concluída"];
+    public static readonly string[] OrdemNaLista = ["Em andamento", "Em revisão", "A fazer", "Backlog", "Pausada", "Concluída"];
 
     public string Titulo { get; set; } = "";
-    public string Status { get; set; } = "Aberta";
+    public string Status { get; set; } = "A fazer";
+    public bool Importante { get; set; }
     public int? ResponsavelId { get; set; }
     public Pessoa? Responsavel { get; set; }
     public DateOnly Abertura { get; set; }
@@ -40,6 +41,9 @@ public class Tarefa : Registro, IExclusaoLogica
     /// Calculado na hora, não guardado.
     /// </summary>
     public bool Atrasada() => Prazo is not null && Status != "Concluída" && Prazo < Relogio.Hoje;
+
+    /// <summary>Urgente pela triagem escolhida (Triagem.Urgente); sem triagem, não é.</summary>
+    public bool Urgente() => Triagem?.Urgente == true;
 
     public string Numero() => Texto.Numero(Id);
 }

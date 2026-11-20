@@ -51,7 +51,7 @@ public class ExclusaoLogicaTest : TesteBase
         Assert.Equal(2, Banco.Triagens.IgnoreQueryFilters().Count(t => t.Titulo == "Urgente"));
 
         // ...e a triagem excluída não pode mais ser escolhida numa tarefa.
-        Post("/tarefas", new { titulo = "X", status = "Aberta", triagem_id = urgencia.Id }).AssertSessionHasErrors("triagem_id");
+        Post("/tarefas", new { titulo = "X", status = "A fazer", triagem_id = urgencia.Id }).AssertSessionHasErrors("triagem_id");
 
         // Com pessoas também: o e-mail de quem foi excluído pode ser cadastrado de novo.
         var ana = CriarPessoa("Ana", "ana@exemplo.com");

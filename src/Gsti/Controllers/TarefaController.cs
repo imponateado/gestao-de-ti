@@ -60,7 +60,7 @@ public class TarefaController : ControladorBase
             return Proibido();
         }
 
-        var (tituloAntes, statusAntes, prazoAntes) = (tarefa.Titulo, tarefa.Status, tarefa.Prazo);
+        var (tituloAntes, statusAntes, prazoAntes, importanteAntes) = (tarefa.Titulo, tarefa.Status, tarefa.Prazo, tarefa.Importante);
         var (responsavelAntes, projetoAntes, triagemAntes, sprintAntes) = (tarefa.ResponsavelId, tarefa.ProjetoId, tarefa.TriagemId, tarefa.SprintId);
         // Com os excluídos: se o responsável, o projeto, a triagem ou a sprint foram excluídos, o registro
         // de alteração ainda mostra de onde a tarefa saiu.
@@ -69,10 +69,12 @@ public class TarefaController : ControladorBase
         string? TituloDaTriagem(int? id) => Banco.Triagens.IgnoreQueryFilters().Where(t => t.Id == id).Select(t => t.Titulo).FirstOrDefault();
         string? NomeDaSprint(int? id) => Banco.Sprints.IgnoreQueryFilters().Where(s => s.Id == id).Select(s => s.Nome).FirstOrDefault();
 
+        // Corpo JSON = edição parcial (o quadro, a matriz): só as chaves que vieram mudam. O formulário manda tudo.
+        var parcial = Request.HasJsonContentType();
         var entrada = await LerEntrada();
-        ValidarCampos(Banco, entrada);
+        ValidarCampos(Banco, entrada, parcial);
         var relacionadas = RelacionadasDoFormulario(entrada);
-        PreencherCampos(tarefa, entrada);
+        PreencherCampos(tarefa, entrada, parcial);
         Banco.SaveChanges();
         if (relacionadas is not null)
         {
@@ -87,6 +89,10 @@ public class TarefaController : ControladorBase
         if (tarefa.Status != statusAntes)
         {
             Banco.RegistrarEvento(tarefa.Id, $"Status: {statusAntes} → {tarefa.Status}");
+        }
+        if (tarefa.Importante != importanteAntes)
+        {
+            Banco.RegistrarEvento(tarefa.Id, $"Importante: {(importanteAntes ? "sim" : "não")} → {(tarefa.Importante ? "sim" : "não")}");
         }
         if (tarefa.ResponsavelId != responsavelAntes)
         {
@@ -107,6 +113,11 @@ public class TarefaController : ControladorBase
         if (tarefa.Prazo != prazoAntes)
         {
             Banco.RegistrarEvento(tarefa.Id, $"Prazo: {Data(prazoAntes) ?? "sem prazo"} → {Data(tarefa.Prazo) ?? "sem prazo"}");
+        }
+
+        if (Request.QuerJson())
+        {
+            return Json(new { id = tarefa.Id, status = tarefa.Status, importante = tarefa.Importante, triagem_id = tarefa.TriagemId }, 200);
         }
 
         return Voltar("/tarefas", "Tarefa atualizada.");
@@ -137,14 +148,18 @@ public class TarefaController : ControladorBase
     /// Regras dos campos da tarefa. Valem também ao aprovar um e-mail, que cria a tarefa por outra tela.
     /// O prazo chega em dd/mm/aaaa e é convertido aqui.
     /// </summary>
-    public static void ValidarCampos(Banco banco, Entrada entrada)
+    public static void ValidarCampos(Banco banco, Entrada entrada, bool parcial = false)
     {
         entrada.DatasParaOBanco("prazo");
         Validador.Regra Existe<T>(IQueryable<T> tabela) where T : Registro => Validador.Existe(v => int.TryParse(v, out var id) && tabela.Any(x => x.Id == id));
 
+        // Parcial: título e status só são exigidos se a chave veio (e então não podem ser esvaziados).
+        Validador.Regra[] Exigido(string campo, params Validador.Regra[] regras) => parcial && !entrada.Tem(campo) ? regras : [Validador.Obrigatorio, .. regras];
+
         new Validador(entrada)
-            .Campo("titulo", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(200))
-            .Campo("status", Validador.Obrigatorio, Validador.Em(Tarefa.StatusPossiveis))
+            .Campo("titulo", Exigido("titulo", Validador.ComoTexto, Validador.Max(200)))
+            .Campo("status", Exigido("status", Validador.Em(Tarefa.StatusPossiveis)))
+            .Campo("importante", Validador.Booleano)
             .Campo("responsavel_id", Validador.Inteiro, Existe(banco.Pessoas.Where(p => p.Situacao == Pessoa.Ativa)))
             .Campo("projeto_id", Validador.Inteiro, Existe(banco.Projetos))
             .Campo("triagem_id", Validador.Inteiro, Existe(banco.Triagens))
@@ -154,10 +169,12 @@ public class TarefaController : ControladorBase
     }
 
     /// <summary>Grava os campos validados. Campo que não veio fica como está (como o update() do Laravel); vazio vira nulo.</summary>
-    public static void PreencherCampos(Tarefa tarefa, Entrada entrada)
+    public static void PreencherCampos(Tarefa tarefa, Entrada entrada, bool parcial = false)
     {
-        tarefa.Titulo = entrada.Texto("titulo")!;
-        tarefa.Status = entrada.Texto("status")!;
+        if (!parcial || entrada.Tem("titulo")) tarefa.Titulo = entrada.Texto("titulo")!;
+        if (!parcial || entrada.Tem("status")) tarefa.Status = entrada.Texto("status")!;
+        // Caixa de seleção desmarcada não vem no formulário: ausente é "não". No JSON parcial, ausente é "não mexer".
+        if (!parcial || entrada.Tem("importante")) tarefa.Importante = entrada.Booleano("importante");
         if (entrada.Tem("responsavel_id")) tarefa.ResponsavelId = entrada.Inteiro("responsavel_id");
         if (entrada.Tem("projeto_id")) tarefa.ProjetoId = entrada.Inteiro("projeto_id");
         if (entrada.Tem("triagem_id")) tarefa.TriagemId = entrada.Inteiro("triagem_id");

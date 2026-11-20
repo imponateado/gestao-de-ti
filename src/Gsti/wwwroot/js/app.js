@@ -30,7 +30,8 @@ if (modal) {
         continue;
       }
       const campo = form.elements[nome];
-      if (campo && !nome.startsWith('_')) campo.value = valor ?? '';
+      if (campo?.type === 'checkbox') campo.checked = valor === true || valor === 1 || valor === '1';
+      else if (campo && !nome.startsWith('_')) campo.value = valor ?? '';
     }
 
     form.elements._id.value = id || '';

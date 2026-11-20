@@ -27,6 +27,8 @@ public class Triagem : Registro, IExclusaoLogica
 {
     public string Titulo { get; set; } = "";
     public string Cor { get; set; } = "";
+    /// <summary>Tarefas com esta triagem contam como urgentes (a matriz de Eisenhower).</summary>
+    public bool Urgente { get; set; }
     public List<Tarefa> Tarefas { get; set; } = [];
     public DateTime? DeletedAt { get; set; }
     public int? ExcluidoPorId { get; set; }

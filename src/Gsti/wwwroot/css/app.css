@@ -340,6 +340,16 @@ td.vazio {
   padding: 0 7px;
 }
 
+.status.backlog {
+  border-color: var(--borda-fraca);
+  color: var(--texto-fraco);
+}
+
+.status.revisao {
+  border-width: 2px;
+  padding: 0 7px;
+}
+
 .status.concluida {
   border-color: var(--borda-fraca);
   color: var(--texto-fraco);

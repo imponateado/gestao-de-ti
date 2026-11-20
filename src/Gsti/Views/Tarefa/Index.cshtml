@@ -1,6 +1,6 @@
 @model TarefaController.Tela
 @{
-    var classeStatus = new Dictionary<string, string> { ["Aberta"] = "", ["Em andamento"] = "andamento", ["Pausada"] = "pausada", ["Concluída"] = "concluida" };
+    var classeStatus = new Dictionary<string, string> { ["Backlog"] = "backlog", ["A fazer"] = "", ["Em revisão"] = "revisao", ["Em andamento"] = "andamento", ["Pausada"] = "pausada", ["Concluída"] = "concluida" };
     var visiveis = Model.Tarefas.Select(t => t.Id).ToHashSet();
     string Data(DateOnly? data) => data?.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "";
 }
@@ -58,6 +58,7 @@
                 ["responsavel_id"] = tarefa.ResponsavelId,
                 ["projeto_id"] = tarefa.ProjetoId,
                 ["triagem_id"] = tarefa.TriagemId,
+                ["importante"] = tarefa.Importante,
                 ["sprint_id"] = tarefa.SprintId,
                 ["abertura"] = Data(tarefa.Abertura),
                 ["prazo"] = tarefa.Prazo is null ? null : Data(tarefa.Prazo),
@@ -99,7 +100,7 @@
         data-titulo-editar="Interagir com a tarefa"
         data-usuario="@Eu!.Id"
         data-chat="@Eu.ModoDeChat()"
-        data-padrao="@ParaJson(new { status = "Aberta", responsavel_id = "", projeto_id = "", triagem_id = "", sprint_id = "", abertura = Data(Relogio.Hoje), prazo = "" })"
+        data-padrao="@ParaJson(new { status = "A fazer", importante = false, responsavel_id = "", projeto_id = "", triagem_id = "", sprint_id = "", abertura = Data(Relogio.Hoje), prazo = "" })"
         @Reabrir()>
   <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
   <h2></h2>
@@ -128,6 +129,7 @@
             }
           </select>
         </label>
+        <label class="em-linha-campo"><input type="checkbox" name="importante" value="1"> Importante</label>
         <label>Responsável
           <select name="responsavel_id">
             <option value="">— sem responsável —</option>

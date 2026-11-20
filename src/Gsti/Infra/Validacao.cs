@@ -131,7 +131,7 @@ public class Validador(Entrada entrada)
 
     private static readonly Dictionary<string, string> Atributos = new()
     {
-        ["titulo"] = "título", ["status"] = "status", ["responsavel_id"] = "responsável", ["abertura"] = "abertura",
+        ["titulo"] = "título", ["status"] = "status", ["importante"] = "importante", ["urgente"] = "urgente", ["responsavel_id"] = "responsável", ["abertura"] = "abertura",
         ["prazo"] = "prazo", ["nome"] = "nome", ["email"] = "e-mail", ["times"] = "times", ["times.*"] = "time",
         ["projeto_id"] = "projeto", ["triagem_id"] = "triagem", ["sprint_id"] = "sprint", ["objetivo"] = "objetivo",
         ["inicio"] = "início", ["fim"] = "fim", ["cor"] = "cor", ["texto"] = "mensagem", ["descricao"] = "descrição", ["conteudo"] = "conteúdo",
@@ -282,7 +282,7 @@ public class Validador(Entrada entrada)
         jaExiste(valor) ? $"Já existe um registro com esse {Atributo(campo)}." : null;
 
     public static string? Booleano(Validador v, string campo, string valor) =>
-        valor is "0" or "1" or "true" or "false" ? null : $"O campo {Atributo(campo)} deve ser sim ou não.";
+        valor is "0" or "1" or "true" or "false" or "on" ? null : $"O campo {Atributo(campo)} deve ser sim ou não.";
 
     /// <summary>distinct: o item não se repete na lista.</summary>
     public static string? Distinto(Validador v, string campo, string valor)

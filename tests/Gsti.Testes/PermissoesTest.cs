@@ -103,8 +103,8 @@ public class PermissoesTest : TesteBase
 
         Get("/tarefas").AssertOk().AssertDontSee("+ Nova tarefa").AssertDontSee("aria-label=\"Excluir\"", false)
             .AssertSee("data-pode-editar=\"0\"", false).AssertSee("data-pode-comentar=\"1\"", false);
-        Post("/tarefas", new { titulo = "Nova", status = "Aberta" }).AssertForbidden();
-        Put($"/tarefas/{tarefa.Id}", new { titulo = "Mudou", status = "Aberta" }).AssertForbidden();
+        Post("/tarefas", new { titulo = "Nova", status = "A fazer" }).AssertForbidden();
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Mudou", status = "A fazer" }).AssertForbidden();
         Delete($"/tarefas/{tarefa.Id}").AssertForbidden();
 
         // Conversa: escreve, mas mencionar outra tarefa não relaciona (relacionar é editar).
@@ -131,7 +131,7 @@ public class PermissoesTest : TesteBase
         Banco.SaveChanges();
 
         // Abrir uma tarefa para outra pessoa continua mostrando a tarefa para quem abriu.
-        Post("/tarefas", new { titulo = "Abri para o Bruno", status = "Aberta", responsavel_id = bruno.Id }).AssertRedirect("/tarefas");
+        Post("/tarefas", new { titulo = "Abri para o Bruno", status = "A fazer", responsavel_id = bruno.Id }).AssertRedirect("/tarefas");
 
         Get("/tarefas").AssertOk().AssertSee("Sou responsável").AssertSee("Abri para o Bruno").AssertDontSee("Do Bruno");
 
@@ -139,20 +139,20 @@ public class PermissoesTest : TesteBase
         GetJson($"/tarefas/{alheia.Id}/mensagens").AssertForbidden();
         Get($"/tarefas/{alheia.Id}/mensagens/exportar").AssertForbidden();
         PostJson($"/tarefas/{alheia.Id}/mensagens", new { texto = "Oi" }).AssertForbidden();
-        Put($"/tarefas/{alheia.Id}", new { titulo = "Mudou", status = "Aberta" }).AssertForbidden();
+        Put($"/tarefas/{alheia.Id}", new { titulo = "Mudou", status = "A fazer" }).AssertForbidden();
         Delete($"/tarefas/{alheia.Id}").AssertForbidden();
         Get($"/anexos/{anexo.Id}").AssertForbidden();
 
         // Mencionar ou escolher no formulário uma tarefa alheia não relaciona (nem revela o título).
         var resposta = PostJson($"/tarefas/{minha.Id}/mensagens", new { texto = "Parecida com a #" + alheia.Id }).AssertCreated();
         Assert.Empty(resposta.Json("relacionadas")!.AsArray());
-        Put($"/tarefas/{minha.Id}", new { titulo = "Sou responsável", status = "Aberta", _relacionadas = "1", relacionadas = new[] { alheia.Id } });
+        Put($"/tarefas/{minha.Id}", new { titulo = "Sou responsável", status = "A fazer", _relacionadas = "1", relacionadas = new[] { alheia.Id } });
         Assert.Empty(Banco.IdsRelacionadas(minha.Id));
 
         // Relação feita por quem vê tudo não some quando a Ana salva a tarefa dela.
         Banco.TarefasRelacionadas.Add(new TarefaRelacionada { TarefaAId = minha.Id, TarefaBId = alheia.Id });
         Banco.SaveChanges();
-        Put($"/tarefas/{minha.Id}", new { titulo = "Sou responsável", status = "Aberta", _relacionadas = "1" });
+        Put($"/tarefas/{minha.Id}", new { titulo = "Sou responsável", status = "A fazer", _relacionadas = "1" });
         Assert.Single(Banco.IdsRelacionadas(minha.Id));
 
         // Com a permissão, vê todas.
@@ -185,7 +185,7 @@ public class PermissoesTest : TesteBase
         Banco.SaveChanges();
 
         Get("/emails").AssertOk().AssertSee("sem permissão para aprovar").AssertDontSee(">Revisar<", false);
-        Put($"/emails/{email.Id}", new { titulo = "Impressora", status = "Aberta" }).AssertForbidden();
+        Put($"/emails/{email.Id}", new { titulo = "Impressora", status = "A fazer" }).AssertForbidden();
         Assert.Equal(0, Banco.Tarefas.Count());
     }
 

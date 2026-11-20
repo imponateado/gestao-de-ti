@@ -44,7 +44,7 @@ public class AutenticacaoTest : TesteBase
         {
             Get(caminho).AssertRedirect("/entrar");
         }
-        Post("/tarefas", new { titulo = "X", status = "Aberta" }).AssertRedirect("/entrar");
+        Post("/tarefas", new { titulo = "X", status = "A fazer" }).AssertRedirect("/entrar");
         GetJson("/tarefas/1/mensagens").AssertStatus(401);
         Assert.Equal(0, Banco.Tarefas.Count());
     }
@@ -219,7 +219,7 @@ public class AutenticacaoTest : TesteBase
         Assert.False(amiga.Admin);
 
         // O dia a dia continua liberado: tarefas e conversa.
-        Post("/tarefas", new { titulo = "Do comum", status = "Aberta", responsavel_id = comum.Id }).AssertRedirect("/tarefas");
+        Post("/tarefas", new { titulo = "Do comum", status = "A fazer", responsavel_id = comum.Id }).AssertRedirect("/tarefas");
         PostJson($"/tarefas/{Banco.Tarefas.Single().Id}/mensagens", new { texto = "Oi" }).AssertCreated().AssertJsonPath("autor", "Comum");
     }
 

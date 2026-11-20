@@ -35,7 +35,7 @@
             <td>
               @if (Pode("triagens.editar"))
               {
-                <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = triagem.Id, titulo = triagem.Titulo, cor = triagem.Cor })">@Icone("lapis")</button>
+                <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = triagem.Id, titulo = triagem.Titulo, cor = triagem.Cor, urgente = triagem.Urgente })">@Icone("lapis")</button>
               }
               @if (Pode("triagens.excluir"))
               {
@@ -69,7 +69,7 @@
           data-url="/triagens"
           data-titulo-novo="Adicionar triagem"
           data-titulo-editar="Editar triagem"
-          data-padrao="@ParaJson(new { titulo = "", cor = "#cc0000" })"
+          data-padrao="@ParaJson(new { titulo = "", cor = "#cc0000", urgente = false })"
           @Reabrir()>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
     <form method="post">
@@ -84,6 +84,7 @@
         <label># <input name="numero" disabled></label>
         <label>Título <input name="titulo" required maxlength="60" autocomplete="off"></label>
         <label>Cor <input name="cor" type="color" required></label>
+        <label class="em-linha-campo"><input type="checkbox" name="urgente" value="1"> Tarefas com esta triagem são urgentes</label>
       </div>
       <div class="modal-acoes">
         <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
