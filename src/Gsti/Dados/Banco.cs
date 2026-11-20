@@ -273,7 +273,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
 
         // Migration 000006 (Analista, Gestor), 000021 (Papel::PADRAO), 000022 (ver_todas) e 000025 (diretrizes).
         Papeis.Add(new Papel { Nome = "Analista", Permissoes = [.. Papel.Padrao] });
-        Papeis.Add(new Papel { Nome = "Gestor", Permissoes = [.. Papel.Padrao, "tarefas.ver_todas", "diretrizes.ver", "diretrizes.criar", "diretrizes.excluir", "wiki.excluir"] });
+        Papeis.Add(new Papel { Nome = "Gestor", Permissoes = [.. Papel.Padrao, "tarefas.ver_todas", "diretrizes.ver", "diretrizes.criar", "diretrizes.excluir", "wiki.excluir", .. Papel.ExtrasDoGestor] });
         // As triagens padrão seguem a classificação de Manchester (no Laravel, a migration 000018 tinha só três).
         Triagens.AddRange(
             new Triagem { Titulo = "Emergência", Cor = "#d32f2f", Urgente = true },
@@ -326,6 +326,23 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             Database.ExecuteSqlRaw("alter table triagens add column urgente integer not null default 0");
             Database.ExecuteSqlRaw("update triagens set urgente = 1 where titulo in ('Emergência', 'Muito urgente', 'Urgente', 'Urgência')");
         }
+
+        // Ferramentas de planejamento: todo papel ganha o padrão novo; quem vê as tarefas de todos ganha o que o Gestor tem.
+        foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
+        {
+            var atuais = papel.Permissoes ?? [];
+            var novas = Papel.Padrao.Where(p => p.Split('.')[0] is "kanban" or "planner" or "ausencias" or "lembretes").ToList();
+            if (atuais.Contains("tarefas.ver_todas"))
+            {
+                novas.AddRange(Papel.ExtrasDoGestor);
+            }
+            var uniao = atuais.Union(novas).ToList();
+            if (uniao.Count != atuais.Count)
+            {
+                papel.Permissoes = uniao;
+            }
+        }
+        SaveChanges();
 
         // "Aberta" deixou de existir: a tarefa ainda não começada é "A fazer".
         Database.ExecuteSqlRaw("update tarefas set status = 'A fazer' where status = 'Aberta'");

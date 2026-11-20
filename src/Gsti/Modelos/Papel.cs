@@ -33,8 +33,14 @@ public class Papel : Registro, IExclusaoLogica
         // Sem edição: errou, exclui e cria de novo. Ler no modal da tarefa não pede permissão.
         new("diretrizes", "Diretrizes", [("ver", "Ver"), ("criar", "Criar"), ("excluir", "Excluir")]),
         new("wiki", "Wiki", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
-        // Criar, editar e excluir papéis é só para administradores: quem mexe aqui decide as próprias permissões.
-        new("papeis", "Papéis", [("ver", "Ver")]),
+        // Editar papéis (gestores incluídos) só com permissões que a própria pessoa tem e nunca o próprio papel;
+        // excluir e criar sem limite continuam só dos administradores.
+        new("papeis", "Papéis", [("ver", "Ver"), ("editar", "Criar e editar")]),
+        new("kanban", "Kanban", [("ver", "Ver")]),
+        new("eisenhower", "Matriz de Eisenhower", [("ver", "Ver")]),
+        new("planner", "Planner", [("ver", "Ver"), ("ver_todos", "Ver o de todos")]),
+        new("ausencias", "Ausências", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
+        new("lembretes", "Lembretes", [("usar", "Usar")]),
         new("aparencias", "Aparências dos usuários", [("moderar", "Editar e excluir as de outras pessoas")]),
     ];
 
@@ -48,7 +54,11 @@ public class Papel : Registro, IExclusaoLogica
         // Wiki é de todos: ler, escrever e corrigir. Excluir fica com quem cuida dos cadastros.
         "wiki.ver", "wiki.criar", "wiki.editar",
         "papeis.ver",
+        "kanban.ver", "planner.ver", "ausencias.ver", "ausencias.criar", "ausencias.editar", "lembretes.usar",
     ];
+
+    /// <summary>O que o Gestor tem além do padrão (e o que quem já tinha tarefas.ver_todas ganha no backfill).</summary>
+    public static readonly string[] ExtrasDoGestor = ["eisenhower.ver", "planner.ver_todos", "ausencias.excluir", "papeis.editar"];
 
     private static readonly string[] Todas = PermissoesExistentes.SelectMany(g => g.Acoes.Select(a => $"{g.Recurso}.{a.Acao}")).ToArray();
 

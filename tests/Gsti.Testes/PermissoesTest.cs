@@ -215,14 +215,64 @@ public class PermissoesTest : TesteBase
     }
 
     [Fact]
-    public void So_administrador_mexe_nos_papeis_mesmo_com_todas_as_permissoes()
+    public void Excluir_papel_e_so_do_administrador_mesmo_com_todas_as_permissoes()
     {
         EntrarComPapel([.. Papel.TodasAsPermissoes()]);
         var analista = Banco.Papeis.Single(p => p.Nome == "Analista");
 
-        Get("/papeis").AssertOk().AssertDontSee("Adicionar papel");
-        Post("/papeis", new { nome = "Chefe" }).AssertForbidden();
-        Put($"/papeis/{analista.Id}", new { nome = "Analista", _permissoes = "1", permissoes = Papel.TodasAsPermissoes() }).AssertForbidden();
+        Delete($"/papeis/{analista.Id}").AssertForbidden();
+    }
+
+    [Fact]
+    public void Analista_tem_as_ferramentas_do_dia_a_dia_e_nao_a_matriz()
+    {
+        var analista = Banco.Papeis.Single(p => p.Nome == "Analista").Permissoes!;
+        Assert.Contains("kanban.ver", analista);
+        Assert.Contains("lembretes.usar", analista);
+        Assert.DoesNotContain("eisenhower.ver", analista);
+
+        var gestor = Banco.Papeis.Single(p => p.Nome == "Gestor").Permissoes!;
+        Assert.Contains("eisenhower.ver", gestor);
+        Assert.Contains("papeis.editar", gestor);
+    }
+
+    [Fact]
+    public void Gestor_edita_papel_so_com_permissoes_que_tem()
+    {
+        EntrarComo("Gil", "gil@exemplo.com", "Gestor", admin: false);
+        var analista = Banco.Papeis.Single(p => p.Nome == "Analista");
+
+        Put($"/papeis/{analista.Id}", new { nome = "Analista", _permissoes = 1, permissoes = new[] { "kanban.ver", "eisenhower.ver" } })
+            .AssertSessionHasNoErrors();
+        Assert.Equal(["kanban.ver", "eisenhower.ver"], Banco.Papeis.Single(p => p.Id == analista.Id).Permissoes!);
+
+        Put($"/papeis/{analista.Id}", new { nome = "Analista", _permissoes = 1, permissoes = new[] { "pessoas.aprovar" } })
+            .AssertSessionHasErrors("permissoes");
+    }
+
+    [Fact]
+    public void Gestor_nao_edita_o_proprio_papel_nem_exclui_papel()
+    {
+        EntrarComo("Gil", "gil@exemplo.com", "Gestor", admin: false);
+        var gestor = Banco.Papeis.Single(p => p.Nome == "Gestor");
+        var analista = Banco.Papeis.Single(p => p.Nome == "Analista");
+
+        Put($"/papeis/{gestor.Id}", new { nome = "Gestor", _permissoes = 1, permissoes = new[] { "tarefas.ver" } }).AssertForbidden();
+        Delete($"/papeis/{analista.Id}").AssertForbidden();
+    }
+
+    [Fact]
+    public void Banco_antigo_ganha_as_permissoes_novas()
+    {
+        TrocarPermissoes("Antigo", ["tarefas.ver", "tarefas.ver_todas"]);
+        Banco.CriarSeNaoExistir();
+        Banco.CriarSeNaoExistir();
+
+        var antigo = Banco.Papeis.AsNoTracking().Single(p => p.Nome == "Antigo").Permissoes!;
+        foreach (var chave in new[] { "kanban.ver", "planner.ver", "ausencias.ver", "ausencias.criar", "ausencias.editar", "lembretes.usar" }.Concat(["eisenhower.ver", "planner.ver_todos", "ausencias.excluir", "papeis.editar"]))
+        {
+            Assert.Single(antigo, chave);
+        }
     }
 
     [Fact]

@@ -355,8 +355,8 @@ public class WikiController : ControladorBase
 }
 
 /// <summary>
-/// Aba Papéis. Ver pede papeis.ver; adicionar, editar e excluir são só para administradores, porque é aqui
-/// que se marca o que cada papel pode fazer.
+/// Aba Papéis. Ver pede papeis.ver; adicionar e editar pedem papeis.editar (quem não é administrador só marca
+/// o que o próprio papel tem e não edita o próprio papel); excluir é só dos administradores.
 /// </summary>
 public class PapelController : ControladorBase
 {
@@ -368,7 +368,7 @@ public class PapelController : ControladorBase
         // Quantas pessoas (ativas ou pendentes) usam cada papel, pelo nome.
         Banco.Pessoas.GroupBy(p => p.Papel).Select(g => new { g.Key, Total = g.Count() }).ToDictionary(g => g.Key, g => g.Total)));
 
-    [HttpPost("/papeis"), Pode("administrar")]
+    [HttpPost("/papeis"), Pode("papeis.editar")]
     public async Task<IActionResult> Salvar()
     {
         var papel = new Papel();
@@ -380,12 +380,18 @@ public class PapelController : ControladorBase
         return Voltar("/papeis", "Papel adicionado.");
     }
 
-    [HttpPut("/papeis/{id:int}"), Pode("administrar")]
+    [HttpPut("/papeis/{id:int}"), Pode("papeis.editar")]
     public async Task<IActionResult> Atualizar(int id)
     {
         if (Banco.Papeis.FirstOrDefault(p => p.Id == id) is not { } papel)
         {
             return NotFound();
+        }
+
+        // Quem não é administrador não mexe no próprio papel nem em um mais forte que o seu.
+        if (!Eu.Admin && (Eu.Papel == papel.Nome || !Eu.PodeAtribuir(papel)))
+        {
+            return Proibido();
         }
 
         var antigo = papel.Nome;
@@ -429,7 +435,10 @@ public class PapelController : ControladorBase
         entrada.Mesclar("nome", entrada.Texto("nome")?.Trim());
         new Validador(entrada)
             .Campo("nome", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(60), Validador.Unico(n => Banco.Papeis.Any(p => p.Nome == n && p.Id != papel.Id)))
-            .Lista("permissoes", [], [Validador.ComoTexto, Validador.Em(Papel.TodasAsPermissoes())])
+            .Lista("permissoes",
+                [(v, campo, valor) => valor.Split(',').All(Eu.Permissoes().Contains)
+                    ? null : "Você só pode marcar permissões que o seu papel tem."],
+                [Validador.ComoTexto, Validador.Em(Papel.TodasAsPermissoes())])
             .Validar();
 
         papel.Nome = entrada.Texto("nome")!;

@@ -192,7 +192,7 @@ public class AutenticacaoTest : TesteBase
     [Fact]
     public void Quem_nao_e_administrador_nao_administra()
     {
-        var comum = EntrarComo("Comum", "comum@exemplo.com", admin: false);
+        var comum = EntrarComo("Comum", "comum@exemplo.com", "Analista", admin: false);
         var outra = Pessoa();
         var pendente = Pessoa("pendente@exemplo.com", Modelos.Pessoa.Pendente, "Pendente");
 
