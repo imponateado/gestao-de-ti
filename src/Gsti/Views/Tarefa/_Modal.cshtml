@@ -86,6 +86,21 @@
         @* Só leitura: a abertura é definida pelo servidor na criação e nunca muda. *@
         <label>Abertura <input name="abertura" disabled></label>
         <label>Prazo (opcional) @CampoData("prazo")</label>
+        <label>Tags <input name="tags" list="tags-existentes" maxlength="500" autocomplete="off" placeholder="Separadas por vírgula"></label>
+        <datalist id="tags-existentes">
+          @foreach (var tag in Model.Tarefas.SelectMany(t => t.Tags).DistinctBy(t => t.ToLowerInvariant()).EmOrdemAlfabetica(t => t))
+          {
+            <option value="@tag"></option>
+          }
+        </datalist>
+        @* Preenchido pelo checklist.js: cada item vira uma linha com um checklist[] oculto ("[x] texto" ou "[ ] texto"). *@
+        <fieldset class="opcoes checklist" data-checklist>
+          <legend>Checklist</legend>
+          <input type="hidden" name="_checklist" value="1">
+          <ul class="checklist-lista" data-checklist-lista></ul>
+          <input class="checklist-novo" maxlength="300" autocomplete="off" placeholder="Novo item (Enter adiciona)"
+                 aria-label="Novo item da checklist" data-checklist-novo>
+        </fieldset>
         @*
           Preenchido pelo relacionadas.js: cada tarefa escolhida vira uma etiqueta com um relacionadas[] oculto.
           Escrever #0012 numa mensagem da conversa também relaciona.

@@ -26,7 +26,8 @@ public class Papel : Registro, IExclusaoLogica
             ("ver", "Ver"), ("solicitar", "Solicitar adição"), ("criar", "Criar"), ("editar", "Editar"),
             ("excluir", "Excluir"), ("aprovar", "Aprovar e recusar solicitações"), ("gerar_link", "Gerar link de acesso"),
         ]),
-        new("sprints", "Sprints", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
+        // Sprint semanal: as sprints nascem sozinhas (uma por semana e projeto); editar = incluir, editar e tirar tarefas da sprint.
+        new("sprints", "Sprint semanal", [("ver", "Ver"), ("editar", "Montar a sprint")]),
         new("times", "Times", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
         new("projetos", "Projetos", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
         new("triagens", "Triagem", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
@@ -35,12 +36,12 @@ public class Papel : Registro, IExclusaoLogica
         new("wiki", "Wiki", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
         // Editar papéis (gestores incluídos) só com permissões que a própria pessoa tem e nunca o próprio papel;
         // excluir e criar sem limite continuam só dos administradores.
-        new("papeis", "Papéis", [("ver", "Ver"), ("editar", "Criar e editar")]),
-        new("kanban", "Kanban", [("ver", "Ver")]),
+        new("papeis", "Perfis", [("ver", "Ver"), ("editar", "Criar e editar")]),
         new("eisenhower", "Matriz de Eisenhower", [("ver", "Ver")]),
         new("planner", "Planner", [("ver", "Ver"), ("ver_todos", "Ver o de todos")]),
         new("ausencias", "Ausências", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
         new("lembretes", "Lembretes", [("usar", "Usar")]),
+        new("postits", "Post-its", [("usar", "Usar")]),
         new("aparencias", "Aparências dos usuários", [("moderar", "Editar e excluir as de outras pessoas")]),
     ];
 
@@ -54,7 +55,7 @@ public class Papel : Registro, IExclusaoLogica
         // Wiki é de todos: ler, escrever e corrigir. Excluir fica com quem cuida dos cadastros.
         "wiki.ver", "wiki.criar", "wiki.editar",
         "papeis.ver",
-        "kanban.ver", "planner.ver", "ausencias.ver", "ausencias.criar", "ausencias.editar", "lembretes.usar",
+        "planner.ver", "ausencias.ver", "ausencias.criar", "ausencias.editar", "lembretes.usar", "postits.usar",
     ];
 
     /// <summary>O que o Gestor tem além do padrão (e o que quem já tinha tarefas.ver_todas ganha no backfill).</summary>

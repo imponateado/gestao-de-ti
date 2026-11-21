@@ -5,4 +5,12 @@
   {
     <a href="/configuracoes/conexoes" @(Se(RotaAtual("/configuracoes/conexoes"), "aria-current=\"page\""))>Conexões</a>
   }
+  @if (Pode("papeis.ver"))
+  {
+    <a href="/papeis" @(Se(RotaAtual("/papeis"), "aria-current=\"page\""))>Perfis</a>
+  }
+  @if (Pode("triagens.ver"))
+  {
+    <a href="/triagens" @(Se(RotaAtual("/triagens"), "aria-current=\"page\""))>Triagem</a>
+  }
 </nav>

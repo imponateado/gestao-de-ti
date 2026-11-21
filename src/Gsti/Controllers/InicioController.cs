@@ -25,7 +25,7 @@ public class InicioController : ControladorBase
     public record Barra(string Rotulo, string Titulo, decimal Valor);
     public record Insight(string Texto, bool Alerta);
 
-    public record Tela(DateOnly Semana, List<Indicador> Indicadores, List<Barra> HorasPorDia, List<Barra> EntregasPorSemana, List<Insight> Insights);
+    public record Tela(DateOnly Semana, List<Indicador> Indicadores, List<Barra> HorasPorDia, List<Barra> EntregasPorSemana, List<Insight> Insights, RelatorioDoDia.Tela Hoje);
 
     private static readonly CultureInfo PtBR = CultureInfo.GetCultureInfo("pt-BR");
 
@@ -132,7 +132,7 @@ public class InicioController : ControladorBase
                 ". Confira cards e reuniões com essas pessoas.", false));
         }
 
-        return View(new Tela(semana, indicadores, horasPorDia, entregas, insights));
+        return View(new Tela(semana, indicadores, horasPorDia, entregas, insights, RelatorioDoDia.Montar(Banco, Eu)));
     }
 
     private static string Porcento(int parte, int total) => $"{(int)Math.Round(parte * 100m / total)}%";

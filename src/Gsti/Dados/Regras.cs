@@ -106,6 +106,15 @@ public partial class Banco
     public List<Papel> PapeisEmOrdem() => Papeis.ToList().EmOrdemAlfabetica(p => p.Nome);
 
     /// <summary>Ausências que cobrem algum dia de de..ate, com a pessoa.</summary>
+    /// <summary>A sprint semanal que começa nessa segunda (de segunda a domingo); criada (sem salvar) se ainda não existe.</summary>
+    public Sprint SprintDaSemana(DateOnly segunda) =>
+        Sprints.FirstOrDefault(s => s.Inicio == segunda && s.Fim == segunda.AddDays(6))
+        ?? Sprints.Add(new Sprint
+        {
+            Nome = "Semana de " + segunda.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture),
+            Inicio = segunda, Fim = segunda.AddDays(6),
+        }).Entity;
+
     public List<Ausencia> AusenciasEntre(DateOnly de, DateOnly ate) => Ausencias.Include(a => a.Pessoa)
         .Where(a => a.Inicio <= ate && a.Inicio >= de.AddDays(-366)) // ponytail: o máximo são 366 dias; o Fim() exato é conferido em memória
         .ToList().Where(a => a.Fim() >= de).OrderBy(a => a.Inicio).ToList();

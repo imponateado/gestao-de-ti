@@ -60,7 +60,7 @@ public class KanbanTest : TesteBase
     [Fact]
     public void So_tarefas_visiveis()
     {
-        var eu = EntrarComPapel("kanban.ver", "tarefas.ver", "tarefas.editar");
+        var eu = EntrarComPapel("tarefas.ver", "tarefas.editar");
         CriarTarefa("Minha", extra: t => t.ResponsavelId = eu.Id);
         CriarTarefa("De outro");
 
@@ -99,19 +99,31 @@ public class KanbanTest : TesteBase
     [Fact]
     public void Sem_editar_os_cards_nao_sao_arrastaveis()
     {
-        var eu = EntrarComPapel("kanban.ver", "tarefas.ver");
+        var eu = EntrarComPapel("tarefas.ver");
         CriarTarefa("Minha", extra: t => t.ResponsavelId = eu.Id);
 
         Get("/kanban").AssertOk().AssertSee("Minha").AssertDontSee("data-arrastavel", false).AssertDontSee("Mover para");
     }
 
     [Fact]
-    public void Sem_permissao_e_proibido()
+    public void Sem_tarefas_ver_e_proibido()
     {
-        EntrarComPapel("tarefas.ver");
+        EntrarComPapel("planner.ver");
 
         Get("/kanban").AssertForbidden();
-        Get("/tarefas").AssertOk().AssertDontSee("href=\"/kanban\"", false);
+        Get("/kanban/tarefas.csv").AssertForbidden();
+        Get("/tarefas").AssertForbidden();
+    }
+
+    [Fact]
+    public void Tarefas_leva_a_tabela_do_kanban_com_as_concluidas_antigas()
+    {
+        EntrarComo();
+        CriarTarefa("Concluída faz tempo", "Concluída", t => t.UpdatedAt = Relogio.Agora.AddDays(-60));
+
+        Get("/tarefas").AssertRedirect("/kanban?visao=tabela");
+        Get("/kanban?visao=tabela").AssertOk().AssertSee("Concluída faz tempo").AssertDontSee("title=\"Tarefas\"", false);
+        Get("/kanban").AssertDontSee("Concluída faz tempo");
     }
 
     [Fact]
@@ -119,7 +131,7 @@ public class KanbanTest : TesteBase
     {
         EntrarComo();
 
-        Get("/tarefas").AssertOk().AssertSeeInOrder("Planejamento", "Kanban").AssertSee("href=\"/kanban\"", false);
+        Get("/kanban?visao=tabela").AssertOk().AssertSeeInOrder("Planejamento", "Kanban").AssertSee("href=\"/kanban\"", false);
     }
 
     [Fact]
@@ -131,7 +143,7 @@ public class KanbanTest : TesteBase
             .AssertSeeInOrder("Quadro", "Lista", "Tabela", "Calendário", "Gantt", "Atividade")
             .AssertSee("href=\"/kanban?visao=tabela&amp;importantes=1\"", false)
             .AssertSee("aria-current=\"page\" href=\"/kanban?visao=gantt&amp;importantes=1\"", false)
-            .AssertSee("href=\"/kanban/tarefas.csv?importantes=1\"", false);
+            .AssertDontSee("tarefas.csv", false);
     }
 
     [Theory]
@@ -198,7 +210,7 @@ public class KanbanTest : TesteBase
         Assert.StartsWith("text/csv", resposta.Cabecalho("Content-Type"));
         Assert.Contains("attachment", resposta.Cabecalho("Content-Disposition"));
         var linhas = resposta.Corpo.TrimStart('﻿').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal("Número;Título;Status;Triagem;Importante;Responsável;Projeto;Sprint;Abertura;Prazo;Atrasada", linhas[0]);
+        Assert.Equal("Número;Título;Status;Triagem;Importante;Responsável;Projeto;Sprint;Abertura;Prazo;Atrasada;Tags;Checklist", linhas[0]);
         Assert.Equal(3, linhas.Length);
         Assert.Contains(linhas, l => l.Contains("\"Trocar toner; 2º andar\";A fazer;;Não;Bruno;;;") && l.Contains(";24/11/2026;"));
         // Fórmula não vira fórmula no Excel.
@@ -209,16 +221,11 @@ public class KanbanTest : TesteBase
     [Fact]
     public void Csv_so_com_as_tarefas_visiveis_e_com_permissao()
     {
-        var eu = EntrarComPapel("kanban.ver", "tarefas.ver");
+        var eu = EntrarComPapel("tarefas.ver");
         CriarTarefa("Minha", extra: t => t.ResponsavelId = eu.Id);
         CriarTarefa("De outro");
 
         Get("/kanban/tarefas.csv").AssertOk().AssertSee("Minha").AssertDontSee("De outro");
-        Sair();
-        Banco.Papeis.Add(new Papel { Nome = "Sem quadro", Permissoes = ["tarefas.ver"] });
-        Banco.SaveChanges();
-        EntrarComo("Caio", "caio@exemplo.com", "Sem quadro", admin: false);
-        Get("/kanban/tarefas.csv").AssertForbidden();
     }
 
     [Fact]
@@ -227,6 +234,6 @@ public class KanbanTest : TesteBase
         EntrarComo();
 
         Post("/tarefas", new { titulo = "Nova", status = "Backlog", _voltar = "/kanban?importantes=1" }).AssertRedirect("/kanban?importantes=1");
-        Post("/tarefas", new { titulo = "Outra", status = "Backlog", _voltar = "https://exemplo.com/" }).AssertRedirect("/tarefas");
+        Post("/tarefas", new { titulo = "Outra", status = "Backlog", _voltar = "https://exemplo.com/" }).AssertRedirect("/kanban");
     }
 }

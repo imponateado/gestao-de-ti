@@ -42,6 +42,7 @@ public class Sprint : Registro, IExclusaoLogica
     public DateOnly Inicio { get; set; }
     public DateOnly Fim { get; set; }
     public List<Tarefa> Tarefas { get; set; } = [];
+    public List<PlanoDaSprint> Planos { get; set; } = [];
     public DateTime? DeletedAt { get; set; }
     public int? ExcluidoPorId { get; set; }
 
@@ -51,6 +52,20 @@ public class Sprint : Registro, IExclusaoLogica
     /// <summary>Período para listas e seleções: "03/11 a 14/11/2026".</summary>
     public string Periodo() => Inicio.ToString(Inicio.Year == Fim.Year ? "dd/MM" : "dd/MM/yyyy", CultureInfo.InvariantCulture)
         + " a " + Fim.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+}
+
+/// <summary>Uma tarefa de uma pessoa na Sprint semanal. Só da sprint (a tela de apresentação), não é uma tarefa do Kanban.</summary>
+public class PlanoDaSprint : Registro, IExclusaoLogica
+{
+    public int SprintId { get; set; }
+    public Sprint? Sprint { get; set; }
+    public int PessoaId { get; set; }
+    public Pessoa? Pessoa { get; set; }
+    public string Texto { get; set; } = "";
+    /// <summary>Item da checklist da pessoa na sprint: marcado quando ela fez.</summary>
+    public bool Feito { get; set; }
+    public DateTime? DeletedAt { get; set; }
+    public int? ExcluidoPorId { get; set; }
 }
 
 /// <summary>

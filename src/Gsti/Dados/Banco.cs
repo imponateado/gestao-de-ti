@@ -33,6 +33,8 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     public DbSet<Ausencia> Ausencias => Set<Ausencia>();
     public DbSet<BlocoDoPlanner> BlocosDoPlanner => Set<BlocoDoPlanner>();
     public DbSet<Lembrete> Lembretes => Set<Lembrete>();
+    public DbSet<PostIt> PostIts => Set<PostIt>();
+    public DbSet<PlanoDaSprint> PlanosDaSprint => Set<PlanoDaSprint>();
     public DbSet<PaginaWiki> PaginasWiki => Set<PaginaWiki>();
     public DbSet<Aparencia> Aparencias => Set<Aparencia>();
     public DbSet<Conexao> Conexoes => Set<Conexao>();
@@ -142,6 +144,15 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.HasIndex(s => s.Nome).IsUnique().HasFilter("deleted_at is null");
         });
 
+        modelo.Entity<PlanoDaSprint>(e =>
+        {
+            e.ToTable("planos_sprint");
+            e.HasQueryFilter(p => p.DeletedAt == null && p.Sprint!.DeletedAt == null);
+            e.HasIndex(p => new { p.SprintId, p.PessoaId });
+            e.HasOne(p => p.Sprint).WithMany(s => s.Planos).HasForeignKey(p => p.SprintId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(p => p.Pessoa).WithMany().HasForeignKey(p => p.PessoaId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelo.Entity<Diretriz>(e =>
         {
             e.ToTable("diretrizes");
@@ -179,6 +190,13 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.ToTable("lembretes");
             e.HasQueryFilter(l => l.DeletedAt == null);
             e.HasOne(l => l.Pessoa).WithMany().HasForeignKey(l => l.PessoaId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelo.Entity<PostIt>(e =>
+        {
+            e.ToTable("post_its");
+            e.HasQueryFilter(p => p.DeletedAt == null);
+            e.HasOne(p => p.Pessoa).WithMany().HasForeignKey(p => p.PessoaId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelo.Entity<Aparencia>(e =>
@@ -309,7 +327,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             new Triagem { Titulo = "Pouco urgente", Cor = "#388e3c" },
             new Triagem { Titulo = "Não urgente", Cor = "#1976d2" });
         SaveChanges();
-        Database.ExecuteSqlRaw("pragma user_version = 1");
+        Database.ExecuteSqlRaw("pragma user_version = 2");
     }
 
     public bool TemTabela(string tabela) =>
@@ -390,6 +408,52 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             Database.ExecuteSqlRaw("alter table tarefas add column importante integer not null default 0");
         }
 
+        if (!TemTabela("post_its"))
+        {
+            Database.ExecuteSqlRaw("""
+                create table post_its ("id" integer primary key autoincrement not null, "pessoa_id" integer not null, "texto" text not null,
+                    "cor" text not null, "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer,
+                    foreign key ("pessoa_id") references pessoas ("id") on delete cascade);
+                create index "IX_post_its_pessoa_id" on post_its ("pessoa_id");
+                """);
+        }
+
+        // Sprint semanal: o que cada pessoa tem em cada sprint (uma por semana, de segunda a domingo).
+        if (!TemTabela("planos_sprint"))
+        {
+            Database.ExecuteSqlRaw("""
+                create table planos_sprint ("id" integer primary key autoincrement not null, "sprint_id" integer not null,
+                    "pessoa_id" integer not null, "texto" text not null, "feito" integer not null default 0, "created_at" text, "updated_at" text,
+                    "deleted_at" text, "excluido_por_id" integer,
+                    foreign key ("sprint_id") references sprints ("id") on delete cascade,
+                    foreign key ("pessoa_id") references pessoas ("id") on delete cascade);
+                create index "IX_planos_sprint_sprint_id_pessoa_id" on planos_sprint ("sprint_id", "pessoa_id");
+                create index "IX_planos_sprint_pessoa_id" on planos_sprint ("pessoa_id");
+                """);
+        }
+
+        // A primeira versão (de 21/11/2026) tinha um texto por pessoa; agora são várias tarefas, com exclusão lógica.
+        if (!TemColuna("planos_sprint", "deleted_at"))
+        {
+            Database.ExecuteSqlRaw("""
+                alter table planos_sprint add column deleted_at text null;
+                alter table planos_sprint add column excluido_por_id integer null;
+                drop index if exists "IX_planos_sprint_sprint_id_pessoa_id";
+                create index "IX_planos_sprint_sprint_id_pessoa_id" on planos_sprint ("sprint_id", "pessoa_id");
+                """);
+        }
+
+        if (!TemColuna("planos_sprint", "feito"))
+        {
+            Database.ExecuteSqlRaw("alter table planos_sprint add column feito integer not null default 0");
+        }
+
+        if (!TemColuna("tarefas", "tags"))
+        {
+            Database.ExecuteSqlRaw("alter table tarefas add column tags text not null default '[]'");
+            Database.ExecuteSqlRaw("alter table tarefas add column checklist text not null default '[]'");
+        }
+
         if (!TemColuna("triagens", "urgente"))
         {
             Database.ExecuteSqlRaw("alter table triagens add column urgente integer not null default 0");
@@ -403,7 +467,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
             {
                 var atuais = papel.Permissoes ?? [];
-                var novas = Papel.Padrao.Where(p => p.Split('.')[0] is "kanban" or "planner" or "ausencias" or "lembretes").ToList();
+                var novas = Papel.Padrao.Where(p => p.Split('.')[0] is "planner" or "ausencias" or "lembretes").ToList();
                 if (papel.Nome == "Gestor")
                 {
                     novas.AddRange(Papel.ExtrasDoGestor);
@@ -412,6 +476,17 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             }
             SaveChanges();
             Database.ExecuteSqlRaw("pragma user_version = 1");
+        }
+
+        // Post-its, uma vez só (user_version < 2), pelo mesmo motivo: todo papel ganha postits.usar.
+        if (Database.SqlQuery<int>($"select user_version as Value from pragma_user_version").Single() < 2)
+        {
+            foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
+            {
+                papel.Permissoes = [.. (papel.Permissoes ?? []).Union(["postits.usar"])];
+            }
+            SaveChanges();
+            Database.ExecuteSqlRaw("pragma user_version = 2");
         }
 
         // "Aberta" deixou de existir: a tarefa ainda não começada é "A fazer".

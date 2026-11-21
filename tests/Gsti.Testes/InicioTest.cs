@@ -110,7 +110,7 @@ public class InicioTest : TesteBase
     public void Sem_tarefas_ver_e_proibido_e_o_menu_mostra_o_inicio()
     {
         EntrarComo();
-        Get("/tarefas").AssertOk().AssertSee("href=\"/inicio\"", false);
+        Get("/kanban?visao=tabela").AssertOk().AssertSee("href=\"/inicio\"", false);
 
         Sair();
         Banco.Papeis.Add(new Papel { Nome = "Nada", Permissoes = ["wiki.ver"] });

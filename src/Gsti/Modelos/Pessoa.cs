@@ -140,7 +140,7 @@ public class Pessoa : Registro, IExclusaoLogica
     /// <summary>A primeira aba que a pessoa pode ver, para onde vai quem abre o endereço raiz.</summary>
     public string TelaInicial()
     {
-        foreach (var (permissao, caminho) in new[] { ("tarefas.ver", "/hoje"), ("emails.usar", "/emails"), ("sprints.ver", "/sprints"), ("pessoas.ver", "/pessoas") })
+        foreach (var (permissao, caminho) in new[] { ("tarefas.ver", "/inicio"), ("emails.usar", "/emails"), ("sprints.ver", "/sprints"), ("pessoas.ver", "/pessoas") })
         {
             if (TemPermissao(permissao))
             {

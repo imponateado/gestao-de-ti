@@ -1,4 +1,5 @@
 @model PapelController.Tela
+@section subabas { @await Html.PartialAsync("~/Views/Configuracoes/_Subabas.cshtml") }
 @{
   var admin = Pode("administrar");
   var edita = Pode("papeis.editar");
@@ -6,10 +7,10 @@
 }
 
 <div class="barra">
-  <h2>Papéis</h2>
+  <h2>Perfis</h2>
   @if (edita)
   {
-    <button class="botao" type="button" data-novo>+ Adicionar papel</button>
+    <button class="botao" type="button" data-novo>+ Adicionar perfil</button>
   }
 </div>
 
@@ -56,7 +57,7 @@
               @if (admin)
               {
               <form class="em-linha" method="post" action="/papeis/@papel.Id"
-                    data-confirmar="Excluir o papel @(papel.Nome)?" data-confirmar-acao="Excluir">
+                    data-confirmar="Excluir o perfil @(papel.Nome)?" data-confirmar-acao="Excluir">
                 @Csrf()
                 @Metodo("DELETE")
                 <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
@@ -68,14 +69,14 @@
       }
       @if (Model.Papeis.Count == 0)
       {
-        <tr><td class="vazio" colspan="@(edita ? 5 : 4)">Nenhum papel cadastrado</td></tr>
+        <tr><td class="vazio" colspan="@(edita ? 5 : 4)">Nenhum perfil cadastrado</td></tr>
       }
     </tbody>
   </table>
 </div>
 
 <p class="rodape">
-  @Model.Papeis.Count @(Model.Papeis.Count == 1 ? "papel" : "papéis") ·
+  @Model.Papeis.Count @(Model.Papeis.Count == 1 ? "perfil" : "perfis") ·
   o papel decide o que a pessoa pode fazer; administradores podem tudo, qualquer que seja o papel.
 </p>
 
@@ -84,8 +85,8 @@
   @* Modal único: serve para adicionar e editar *@
   <dialog id="modal" class="largo"
           data-url="/papeis"
-          data-titulo-novo="Adicionar papel"
-          data-titulo-editar="Editar papel"
+          data-titulo-novo="Adicionar perfil"
+          data-titulo-editar="Editar perfil"
           data-padrao="@ParaJson(new { nome = "", permissoes = Papel.Padrao })"
           @Reabrir()>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
@@ -112,7 +113,7 @@
             }
           </fieldset>
         }
-        <p class="fraco">Quem não é administrador só marca o que o próprio papel tem e não edita o próprio papel. Excluir papéis e tornar alguém administrador ficam só com os administradores.</p>
+        <p class="fraco">Quem não é administrador só marca o que o próprio perfil tem e não edita o próprio perfil. Excluir perfis e tornar alguém administrador ficam só com os administradores.</p>
       </div>
       <div class="modal-acoes">
         <button class="botao" type="button" data-cancelar>Cancelar</button>

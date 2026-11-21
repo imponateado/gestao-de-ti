@@ -1,4 +1,5 @@
 @model List<TimeController.Linha>
+@section subabas { @await Html.PartialAsync("~/Views/Pessoa/_Subabas.cshtml") }
 @{ var acoes = PodeAlgum("times.editar", "times.excluir"); }
 
 <div class="barra">

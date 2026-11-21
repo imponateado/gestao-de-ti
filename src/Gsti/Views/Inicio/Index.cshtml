@@ -23,6 +23,8 @@
   </div>
 </div>
 
+@await Html.PartialAsync("_Hoje", Model.Hoje)
+
 <ul class="inicio-indicadores" aria-label="Indicadores da semana">
   @foreach (var i in Model.Indicadores)
   {

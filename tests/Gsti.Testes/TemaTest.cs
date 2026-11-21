@@ -20,7 +20,7 @@ public class TemaTest : TesteBase
         var eu = EntrarComo();
         Ajustar(eu, p => { p.Paleta = "preto-branco"; p.TemaEscolhido = "escuro"; });
 
-        Assert.Contains("data-tema=\"escuro\"", Raiz(Get("/tarefas").AssertOk()));
+        Assert.Contains("data-tema=\"escuro\"", Raiz(Get("/kanban?visao=tabela").AssertOk()));
     }
 
     [Fact]
@@ -50,10 +50,10 @@ public class TemaTest : TesteBase
         var eu = EntrarComo();
         Ajustar(eu, p => p.TemaEscolhido = "claro");
 
-        Get("/tarefas").AssertSee("id=\"tema\"", false).AssertSee("aria-label=\"Mudar para o tema escuro\"", false);
+        Get("/kanban?visao=tabela").AssertSee("id=\"tema\"", false).AssertSee("aria-label=\"Mudar para o tema escuro\"", false);
 
         Ajustar(eu, p => p.TemaEscolhido = "escuro");
-        Get("/tarefas").AssertSee("aria-label=\"Mudar para o tema claro\"", false);
+        Get("/kanban?visao=tabela").AssertSee("aria-label=\"Mudar para o tema claro\"", false);
     }
 
     [Fact]
@@ -71,6 +71,6 @@ public class TemaTest : TesteBase
         Put("/configuracoes/aparencia", new { paleta = "" }).AssertRedirect("/configuracoes/aparencia");
 
         Assert.Null(Banco.Pessoas.Find(eu.Id)!.TemaEscolhido);
-        Assert.DoesNotContain("data-tema=", Raiz(Get("/tarefas").AssertOk()));
+        Assert.DoesNotContain("data-tema=", Raiz(Get("/kanban?visao=tabela").AssertOk()));
     }
 }

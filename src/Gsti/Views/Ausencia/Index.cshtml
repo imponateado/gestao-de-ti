@@ -5,7 +5,7 @@
 }
 
 <div class="barra">
-  <h2>Ausências</h2>
+  <h2>@if (Pode("planner.ver")) {<a class="botao so-icone" href="/planner" title="Voltar ao Planner" aria-label="Voltar ao Planner">‹</a>} Ausências</h2>
   @if (Pode("ausencias.criar"))
   {
     <button class="botao" type="button" data-novo>+ Adicionar ausência</button>

@@ -41,29 +41,70 @@
     break;
 
   case "tabela":
-    <table class="visao-tabela">
-      <thead>
-        <tr><th>#</th><th>Título</th><th>Status</th><th>Triagem</th><th>Importante</th><th>Responsável</th><th>Projeto</th><th>Sprint</th><th>Abertura</th><th>Prazo</th></tr>
-      </thead>
-      <tbody>
-        @foreach (var t in tarefas)
-        {
+    {
+    @* A antiga tela de Tarefas: todas as tarefas (também as concluídas há mais tempo), agrupadas por status e com o filtro. *@
+    var tabela = tarefas.OrderBy(t => Array.IndexOf(Tarefa.OrdemNaLista, t.Status)).ThenBy(t => t.Id).ToList();
+    var classeStatus = new Dictionary<string, string> { ["Backlog"] = "backlog", ["A fazer"] = "", ["Em revisão"] = "revisao", ["Em andamento"] = "andamento", ["Pausada"] = "pausada", ["Concluída"] = "concluida" };
+    @Filtros("Status")
+
+    <div class="rolagem">
+      <table>
+        <thead>
           <tr>
-            <td data-rotulo="#">@t.Numero()</td>
-            <td data-rotulo="Título"><button class="visao-titulo" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@t.Titulo</button></td>
-            <td data-rotulo="Status" data-ordem="@Array.IndexOf(Tarefa.StatusPossiveis, t.Status)">@t.Status</td>
-            <td data-rotulo="Triagem">@CorDaTriagem(t.Triagem) @t.Triagem?.Titulo</td>
-            <td data-rotulo="Importante">@(t.Importante ? "Sim" : "Não")</td>
-            <td data-rotulo="Responsável">@(t.Responsavel?.Nome ?? "—")</td>
-            <td data-rotulo="Projeto">@(t.Projeto?.Nome ?? "—")</td>
-            <td data-rotulo="Sprint">@(t.Sprint?.Nome ?? "—")</td>
-            <td data-rotulo="Abertura" data-ordem="@t.Abertura.ToString("yyyy-MM-dd")">@Data(t.Abertura)</td>
-            <td data-rotulo="Prazo" data-ordem="@(t.Prazo?.ToString("yyyy-MM-dd") ?? "9999")" class="@(t.Atrasada() ? "vencendo" : "")">@Data(t.Prazo)</td>
+            <th>#</th>
+            <th>Triagem</th>
+            <th data-sem-filtro>Título</th>
+            <th data-abas="@(string.Join("|", Tarefa.OrdemNaLista))">Status</th>
+            <th>Projeto</th>
+            <th>Sprint</th>
+            <th>Responsável</th>
+            <th>Abertura</th>
+            <th>Prazo</th>
+            <th>Ações</th>
           </tr>
-        }
-      </tbody>
-    </table>
-    @if (tarefas.Count == 0) { <p class="quadro-vazio">Nenhuma tarefa com estes filtros.</p> }
+        </thead>
+        <tbody>
+          @foreach (var tarefa in tabela)
+          {
+            var relacionadas = tarefa.Relacionadas();
+            <tr>
+              <td class="fraco">@tarefa.Numero()</td>
+              @* Só a cor: o título da triagem aparece ao passar o mouse, no filtro e no modal *@
+              <td @(Se(tarefa.Triagem is null, "class=\"fraco\"")) data-ordem="@(tarefa.Triagem?.Titulo ?? "—")" data-valores="@(tarefa.Triagem?.Titulo ?? "—")">@if (tarefa.Triagem is not null) {@CorDaTriagem(tarefa.Triagem)} else {<text>—</text>}</td>
+              <td class="titulo">@(tarefa.Titulo)@if (relacionadas.Count > 0) {<text> </text><span class="relacoes" title="Relacionada a @(string.Join(", ", relacionadas.Select(r => r.Numero())))">↔ @relacionadas.Count</span>}</td>
+              <td data-ordem="@Array.IndexOf(Tarefa.OrdemNaLista, tarefa.Status)" data-valores="@(tarefa.Status + (tarefa.Atrasada() ? "|Atrasada" : ""))">
+                <span class="status @classeStatus.GetValueOrDefault(tarefa.Status)">@tarefa.Status</span>
+                @if (tarefa.Atrasada()) {<span class="status atrasada">Atrasada</span>}
+              </td>
+              <td @(Se(tarefa.Projeto is null, "class=\"fraco\""))>@(tarefa.Projeto?.Nome ?? "—")</td>
+              <td @(Se(tarefa.Sprint is null, "class=\"fraco\"")) @(Se(tarefa.Sprint is not null, $"title=\"{tarefa.Sprint?.Periodo()}\""))>@(tarefa.Sprint?.Nome ?? "—")</td>
+              <td @(Se(tarefa.Responsavel is null, "class=\"fraco\"")) data-valores="@(tarefa.Responsavel?.Nome ?? "—")">@Avatar(tarefa.Responsavel) @(tarefa.Responsavel?.Nome ?? "—")</td>
+              <td class="fraco">@Data(tarefa.Abertura)</td>
+              <td @(Se(!tarefa.Atrasada(), "class=\"fraco\""))>@(tarefa.Prazo is null ? "—" : Data(tarefa.Prazo))</td>
+              <td>
+                <button title="Interagir" aria-label="Interagir" class="botao so-icone" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(tarefa, Model.Visiveis))">@Icone("lapis")</button>
+                @if (Pode("tarefas.excluir"))
+                {
+                  <form class="em-linha" method="post" action="/tarefas/@tarefa.Id"
+                        data-confirmar="Excluir a tarefa @tarefa.Numero()? Ela sai da lista; a conversa e os anexos ficam guardados." data-confirmar-acao="Excluir">
+                    @Csrf()
+                    @Metodo("DELETE")
+                    <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+                  </form>
+                }
+              </td>
+            </tr>
+          }
+          @if (tabela.Count == 0)
+          {
+            <tr><td class="vazio" colspan="10">Nenhuma tarefa</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="rodape">@tabela.Count @(tabela.Count == 1 ? "tarefa" : "tarefas")</p>
+    }
     break;
 
   case "calendario":

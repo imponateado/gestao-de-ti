@@ -71,7 +71,7 @@ public class AutenticacaoTest : TesteBase
     public void Sair_encerra_a_sessao()
     {
         EntrarComo();
-        Get("/tarefas").AssertOk().AssertSee("Admin de Teste").AssertSee("Sair");
+        Get("/kanban?visao=tabela").AssertOk().AssertSee("Admin de Teste").AssertSee("Sair");
         Get("/entrar").AssertRedirect("/");
 
         Post("/sair").AssertRedirect("/entrar");
@@ -202,7 +202,7 @@ public class AutenticacaoTest : TesteBase
         Get("/configuracoes").AssertRedirect("/configuracoes/aparencia");
         Get("/configuracoes/aparencia").AssertOk();
 
-        Get("/papeis").AssertOk().AssertSee("Analista").AssertDontSee("Adicionar papel");
+        Get("/papeis").AssertOk().AssertSee("Analista").AssertDontSee("Adicionar perfil");
         Post("/papeis", new { nome = "Chefe" }).AssertForbidden();
         Put($"/pessoas/{outra.Id}", new { nome = "Hackeado", email = outra.Email, papel = "Analista" }).AssertForbidden();
         Delete($"/pessoas/{outra.Id}").AssertForbidden();
@@ -219,7 +219,7 @@ public class AutenticacaoTest : TesteBase
         Assert.False(amiga.Admin);
 
         // O dia a dia continua liberado: tarefas e conversa.
-        Post("/tarefas", new { titulo = "Do comum", status = "A fazer", responsavel_id = comum.Id }).AssertRedirect("/tarefas");
+        Post("/tarefas", new { titulo = "Do comum", status = "A fazer", responsavel_id = comum.Id }).AssertRedirect("/kanban");
         PostJson($"/tarefas/{Banco.Tarefas.Single().Id}/mensagens", new { texto = "Oi" }).AssertCreated().AssertJsonPath("autor", "Comum");
     }
 
@@ -243,17 +243,17 @@ public class AutenticacaoTest : TesteBase
 
         Get("/configuracoes/aparencia").AssertOk()
             .AssertSeeInOrder("Branco no preto", "Verde no preto", "Amarelo no preto", "Vermelho no preto", "Preto no branco", "Verde no branco", "Amarelo no branco", "Vermelho no branco", "Automática");
-        Get("/tarefas").AssertDontSee("data-paleta=\"verde-preto\"", false);
+        Get("/kanban?visao=tabela").AssertDontSee("data-paleta=\"verde-preto\"", false);
 
         Put("/configuracoes/aparencia", new { paleta = "rosa-choque" }).AssertSessionHasErrors("paleta");
         Put("/configuracoes/aparencia", new { paleta = "verde-preto" }).AssertRedirect("/configuracoes/aparencia");
         Assert.Equal("verde-preto", Banco.Pessoas.Find(eu.Id)!.Paleta);
         Assert.Null(Banco.Pessoas.Find(outra.Id)!.Paleta);
-        Get("/tarefas").AssertSee("data-paleta=\"verde-preto\"", false);
+        Get("/kanban?visao=tabela").AssertSee("data-paleta=\"verde-preto\"", false);
 
         // As claras ("X no branco") também valem.
         Put("/configuracoes/aparencia", new { paleta = "amarelo-branco" }).AssertSessionHasNoErrors();
-        Get("/tarefas").AssertSee("data-paleta=\"amarelo-branco\"", false);
+        Get("/kanban?visao=tabela").AssertSee("data-paleta=\"amarelo-branco\"", false);
         Put("/configuracoes/aparencia", new { paleta = "verde-preto" });
 
         // Voltar para a automática limpa a escolha.
@@ -267,13 +267,13 @@ public class AutenticacaoTest : TesteBase
         Get("/entrar").AssertOk().AssertSee("data-estilo=\"devboard\"", false).AssertSee("css/devboard.css", false);
 
         var eu = EntrarComo();
-        Get("/tarefas").AssertSee("data-estilo=\"devboard\"", false).AssertSee("fonts.googleapis.com", false);
+        Get("/kanban?visao=tabela").AssertSee("data-estilo=\"devboard\"", false).AssertSee("fonts.googleapis.com", false);
         Get("/configuracoes/aparencia").AssertOk().AssertSeeInOrder("Estilo", "DevBoard", "Clássico", "Aparências fixas");
 
         Put("/configuracoes/aparencia", new { estilo = "neon" }).AssertSessionHasErrors("estilo");
         Put("/configuracoes/aparencia", new { estilo = "classico" }).AssertRedirect("/configuracoes/aparencia");
         Assert.Equal("classico", Banco.Pessoas.Find(eu.Id)!.Estilo);
-        Get("/tarefas").AssertSee("data-estilo=\"classico\"", false).AssertDontSee("fonts.googleapis.com", false);
+        Get("/kanban?visao=tabela").AssertSee("data-estilo=\"classico\"", false).AssertDontSee("fonts.googleapis.com", false);
 
         // Formulário sem o campo não apaga a escolha.
         Put("/configuracoes/aparencia", new { paleta = "verde-preto" });
@@ -298,19 +298,19 @@ public class AutenticacaoTest : TesteBase
     public void Aparencia_decide_claro_ou_escuro_no_estilo_devboard()
     {
         var eu = EntrarComo();
-        Get("/tarefas").AssertDontSee("data-tema=", false);
+        Get("/kanban?visao=tabela").AssertDontSee("data-tema=", false);
 
         Put("/configuracoes/aparencia", new { paleta = "verde-branco" });
-        Get("/tarefas").AssertSee("data-tema=\"claro\"", false);
+        Get("/kanban?visao=tabela").AssertSee("data-tema=\"claro\"", false);
 
         Put("/configuracoes/aparencia", new { paleta = "amarelo-preto" });
-        Get("/tarefas").AssertSee("data-tema=\"escuro\"", false);
+        Get("/kanban?visao=tabela").AssertSee("data-tema=\"escuro\"", false);
 
         var clara = new Aparencia { Nome = "Papel", CorFundo = "#fdf6e3", CorTexto = "#073642", PessoaId = eu.Id };
         Banco.Aparencias.Add(clara);
         Banco.SaveChanges();
         Put("/configuracoes/aparencia", new { paleta = "usuario-" + clara.Id });
-        Get("/tarefas").AssertSee("data-tema=\"claro\"", false);
+        Get("/kanban?visao=tabela").AssertSee("data-tema=\"claro\"", false);
     }
 
     [Fact]

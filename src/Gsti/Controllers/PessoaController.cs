@@ -186,7 +186,7 @@ public class PessoaController : ControladorBase
         var regrasDoPapel = new List<Validador.Regra> { Validador.Obrigatorio, Validador.ComoTexto, Validador.Existe(n => Banco.Papeis.Any(p => p.Nome == n)) };
         if (!papelLivre && !Eu.Admin)
         {
-            regrasDoPapel.Add(Validador.Em(Banco.PapeisQuePodeAtribuir(Eu), "Você não pode dar esse papel: ele permite coisas que o seu não permite."));
+            regrasDoPapel.Add(Validador.Em(Banco.PapeisQuePodeAtribuir(Eu), "Você não pode dar esse perfil: ele permite coisas que o seu não permite."));
         }
 
         var id = pessoa?.Id ?? 0;

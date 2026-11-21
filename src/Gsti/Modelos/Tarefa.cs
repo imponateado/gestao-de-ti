@@ -24,6 +24,20 @@ public class Tarefa : Registro, IExclusaoLogica
     public Triagem? Triagem { get; set; }
     public int? SprintId { get; set; }
     public Sprint? Sprint { get; set; }
+
+    /// <summary>Etiquetas livres, digitadas no modal (coluna JSON). Comparadas sem diferenciar maiúsculas.</summary>
+    public List<string> Tags { get; set; } = [];
+
+    /// <summary>Itens da checklist (coluna JSON), na ordem: "[x] texto" feito, "[ ] texto" a fazer.</summary>
+    public List<string> Checklist { get; set; } = [];
+
+    public const string ItemFeito = "[x] ";
+    public const string ItemAFazer = "[ ] ";
+
+    public int ChecklistFeitos() => Checklist.Count(i => i.StartsWith(ItemFeito));
+
+    /// <summary>"2 de 5 feitos" (null sem checklist): o card, o relatório e o registro de alteração.</summary>
+    public string? ResumoDaChecklist() => Checklist.Count == 0 ? null : $"{ChecklistFeitos()} de {Checklist.Count} feitos";
     public DateTime? DeletedAt { get; set; }
     public int? ExcluidoPorId { get; set; }
 
@@ -42,8 +56,11 @@ public class Tarefa : Registro, IExclusaoLogica
     /// </summary>
     public bool Atrasada() => Prazo is not null && Status != "Concluída" && Prazo < Relogio.Hoje;
 
-    /// <summary>Urgente pela triagem escolhida (Triagem.Urgente); sem triagem, não é.</summary>
-    public bool Urgente() => Triagem?.Urgente == true;
+    /// <summary>Urgente pela triagem escolhida (Triagem.Urgente) ou pelo prazo (ver UrgentePeloPrazo).</summary>
+    public bool Urgente() => Triagem?.Urgente == true || UrgentePeloPrazo();
+
+    /// <summary>Vence hoje ou já venceu, e não está concluída: urgente seja qual for a triagem.</summary>
+    public bool UrgentePeloPrazo() => Prazo is not null && Status != "Concluída" && Prazo <= Relogio.Hoje;
 
     public string Numero() => Texto.Numero(Id);
 }

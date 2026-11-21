@@ -16,7 +16,7 @@ public class ExclusaoLogicaTest : TesteBase
         var tarefa = CriarTarefa("Trocar toner");
         var urgencia = Banco.Triagens.Single(t => t.Titulo == "Urgente");
 
-        Delete($"/tarefas/{tarefa.Id}").AssertRedirect("/tarefas");
+        Delete($"/tarefas/{tarefa.Id}").AssertRedirect("/kanban");
         Delete($"/triagens/{urgencia.Id}").AssertRedirect("/triagens");
 
         foreach (IExclusaoLogica guardado in new IExclusaoLogica[]
@@ -29,7 +29,7 @@ public class ExclusaoLogicaTest : TesteBase
             Assert.Equal(_admin.Id, guardado.ExcluidoPorId);
         }
 
-        Get("/tarefas").AssertDontSee("Trocar toner");
+        Get("/kanban?visao=tabela").AssertDontSee("Trocar toner");
         Get("/triagens").AssertDontSee("Urgente").AssertSee("Emergência");
 
         // Restaurar (ainda sem tela) traz de volta e esquece quem excluiu.
@@ -37,7 +37,7 @@ public class ExclusaoLogicaTest : TesteBase
         Banco.Restaurar(excluida);
         Banco.SaveChanges();
         Assert.Null(Banco.Tarefas.Single(t => t.Id == tarefa.Id).ExcluidoPorId);
-        Get("/tarefas").AssertSee("Trocar toner");
+        Get("/kanban?visao=tabela").AssertSee("Trocar toner");
     }
 
     [Fact]

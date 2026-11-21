@@ -95,3 +95,19 @@ public class Lembrete : Registro, IExclusaoLogica
     private static DateTime PularFimDeSemana(DateTime dia) =>
         dia.DayOfWeek switch { DayOfWeek.Saturday => dia.AddDays(2), DayOfWeek.Sunday => dia.AddDays(1), _ => dia };
 }
+
+/// <summary>Uma anotação solta do mural de post-its. Cada pessoa vê e mexe só nos próprios.</summary>
+public class PostIt : Registro, IExclusaoLogica
+{
+    public static readonly Dictionary<string, string> Cores = new()
+    {
+        ["amarelo"] = "Amarelo", ["rosa"] = "Rosa", ["verde"] = "Verde", ["azul"] = "Azul",
+    };
+
+    public int PessoaId { get; set; }
+    public Pessoa? Pessoa { get; set; }
+    public string Texto { get; set; } = "";
+    public string Cor { get; set; } = "amarelo";
+    public DateTime? DeletedAt { get; set; }
+    public int? ExcluidoPorId { get; set; }
+}

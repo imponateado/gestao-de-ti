@@ -2,7 +2,7 @@ namespace Gsti.Testes;
 
 public class PlanejamentoMenuTest : TesteBase
 {
-    private static readonly string[] Ferramentas = ["/kanban", "/eisenhower", "/planner", "/ausencias", "/lembretes"];
+    private static readonly string[] Ferramentas = ["/kanban", "/eisenhower", "/planner", "/lembretes"];
 
     /// <summary>O trecho de um &lt;nav&gt; da página: o menu lateral (sem aria-label) ou a barra inferior.</summary>
     private static string Trecho(string corpo, string abertura)
@@ -19,15 +19,15 @@ public class PlanejamentoMenuTest : TesteBase
     public void Menu_planejamento_so_com_permissao()
     {
         EntrarComo("Ana", "ana@exemplo.com", "Analista", admin: false);
-        var menu = Trecho(Get("/tarefas").AssertOk().Corpo, "<nav>");
-        Assert.Equal(["/kanban", "/planner", "/ausencias", "/lembretes"], Links(menu));
+        var menu = Trecho(Get("/kanban?visao=tabela").AssertOk().Corpo, "<nav>");
+        Assert.Equal(["/kanban", "/planner", "/lembretes"], Links(menu));
     }
 
     [Fact]
-    public void Gestor_ve_as_cinco_ferramentas()
+    public void Gestor_ve_as_quatro_ferramentas()
     {
         EntrarComo("Gil", "gil@exemplo.com", "Gestor", admin: false);
-        var menu = Trecho(Get("/tarefas").AssertOk().Corpo, "<nav>");
+        var menu = Trecho(Get("/kanban?visao=tabela").AssertOk().Corpo, "<nav>");
         Assert.Equal(Ferramentas, Links(menu));
     }
 
@@ -36,9 +36,40 @@ public class PlanejamentoMenuTest : TesteBase
     {
         EntrarComo("Ana", "ana@exemplo.com", "Analista", admin: false);
         var barra = Trecho(Get("/kanban").AssertOk().Corpo, "<nav class=\"barra-inferior\" aria-label=\"Planejamento\"");
-        Assert.Equal(["/kanban", "/planner", "/ausencias", "/lembretes"], Links(barra));
+        Assert.Equal(["/kanban", "/planner", "/lembretes"], Links(barra));
         Assert.Contains("href=\"/kanban\" aria-current=\"page\"", barra);
         Assert.DoesNotContain("href=\"/planner\" aria-current", barra);
+    }
+
+    [Fact]
+    public void Ausencias_saem_do_menu_e_entram_pelo_planner()
+    {
+        EntrarComo("Ana", "ana@exemplo.com", "Analista", admin: false);
+        var corpo = Get("/planner").AssertOk().Corpo;
+        Assert.DoesNotContain("href=\"/ausencias\"", Trecho(corpo, "<nav>"));
+        Assert.Contains("<a class=\"botao\" href=\"/ausencias\">Ausências</a>", corpo);
+    }
+
+    [Fact]
+    public void Times_e_ausencias_marcam_a_aba_de_que_fazem_parte()
+    {
+        EntrarComo();
+        var times = Get("/times").AssertOk().AssertSee("<a href=\"/pessoas\" title=\"Pessoas\" aria-current=\"page\">", false).Corpo;
+        Assert.Contains("<a href=\"/times\" aria-current=\"page\">Times</a>", Trecho(times, "<nav class=\"sub\""));
+        Assert.DoesNotContain("title=\"Times\"", Trecho(times, "<nav>"));
+        Get("/ausencias").AssertSee("<a href=\"/planner\" title=\"Planner\" aria-current=\"page\">", false);
+    }
+
+    [Fact]
+    public void Perfis_e_triagem_ficam_em_configuracoes()
+    {
+        EntrarComo();
+        foreach (var (url, nome) in new[] { ("/papeis", "Perfis"), ("/triagens", "Triagem") })
+        {
+            var corpo = Get(url).AssertOk().AssertSee("<a href=\"/configuracoes\" title=\"Configurações\" aria-current=\"page\">", false).Corpo;
+            Assert.Contains($"<a href=\"{url}\" aria-current=\"page\">{nome}</a>", Trecho(corpo, "<nav class=\"sub\""));
+            Assert.DoesNotContain($"title=\"{nome}\"", Trecho(corpo, "<nav>"));
+        }
     }
 
     [Fact]

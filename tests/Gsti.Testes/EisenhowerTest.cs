@@ -1,3 +1,4 @@
+using Gsti.Infra;
 using Gsti.Modelos;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +22,28 @@ public class EisenhowerTest : TesteBase
             .AssertSeeInOrder("Fazer agora", "Tarefa-agora", "Agendar", "Tarefa-agendar", "Delegar", "Tarefa-delegar", "Eliminar", "Tarefa-eliminar")
             .AssertDontSee("Tarefa-concluida")
             .AssertSee("data-quadrante=\"fazer-agora\"", false).AssertSee("data-quadrante=\"eliminar\"", false);
+    }
+
+    [Fact]
+    public void Prazo_vencendo_hoje_ou_vencido_e_urgente_seja_qual_for_a_triagem()
+    {
+        EntrarComo();
+        CriarTarefa("Vence-hoje", extra: t => (t.Importante, t.TriagemId, t.Prazo) = (true, Triagem("Não urgente"), Relogio.Hoje));
+        CriarTarefa("Venceu-ontem", extra: t => t.Prazo = Relogio.Hoje.AddDays(-1));
+        CriarTarefa("Vence-amanha", extra: t => t.Prazo = Relogio.Hoje.AddDays(1));
+
+        Get("/eisenhower").AssertOk()
+            .AssertSeeInOrder("Fazer agora", "Vence-hoje", "Agendar", "Delegar", "Venceu-ontem", "Eliminar", "Vence-amanha");
+    }
+
+    [Fact]
+    public void Nao_tira_a_urgencia_de_prazo_vencido_arrastando()
+    {
+        EntrarComo();
+        var tarefa = CriarTarefa("Venceu", extra: t => t.Prazo = Relogio.Hoje.AddDays(-1));
+
+        PutJson($"/tarefas/{tarefa.Id}", new { importante = true, urgente = false }).AssertUnprocessable().AssertJsonValidationErrors("urgente");
+        Assert.False(Banco.Tarefas.AsNoTracking().Single(t => t.Id == tarefa.Id).Importante);
     }
 
     [Fact]

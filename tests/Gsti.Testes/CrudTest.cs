@@ -22,7 +22,7 @@ public class CrudTest : TesteBase
         Assert.NotNull(tabela.IgnoreQueryFilters().Single(r => r.Id == id).DeletedAt);
 
     [Fact]
-    public void Raiz_redireciona_para_o_relatorio_do_dia() => Get("/").AssertRedirect("/hoje");
+    public void Raiz_redireciona_para_o_inicio() => Get("/").AssertRedirect("/inicio");
 
     [Fact]
     public void Lista_tarefas_e_pessoas()
@@ -30,7 +30,7 @@ public class CrudTest : TesteBase
         var pessoa = Pessoa();
         CriarTarefa("Trocar o toner", extra: t => { t.ResponsavelId = pessoa.Id; t.Abertura = new DateOnly(2026, 11, 12); });
 
-        Get("/tarefas").AssertOk().AssertSee("Trocar o toner").AssertSee("12/11/2026").AssertSee("Fulano");
+        Get("/kanban?visao=tabela").AssertOk().AssertSee("Trocar o toner").AssertSee("12/11/2026").AssertSee("Fulano");
         Get("/pessoas").AssertOk().AssertSee("fulano@exemplo.com");
     }
 
@@ -40,12 +40,12 @@ public class CrudTest : TesteBase
         var pessoa = Pessoa();
 
         // A abertura enviada pelo formulário é ignorada: vale sempre o dia da criação.
-        Post("/tarefas", new { titulo = "Nova", status = "A fazer", responsavel_id = pessoa.Id, abertura = "2020-01-01" }).AssertRedirect("/tarefas");
+        Post("/tarefas", new { titulo = "Nova", status = "A fazer", responsavel_id = pessoa.Id, abertura = "2020-01-01" }).AssertRedirect("/kanban");
         var tarefa = Banco.Tarefas.Single();
         Assert.Equal("Nova", tarefa.Titulo);
         Assert.Equal(Relogio.Hoje, tarefa.Abertura);
 
-        Put($"/tarefas/{tarefa.Id}", new { titulo = "Editada", status = "Concluída", responsavel_id = "", abertura = "2020-01-01" }).AssertRedirect("/tarefas");
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Editada", status = "Concluída", responsavel_id = "", abertura = "2020-01-01" }).AssertRedirect("/kanban");
         tarefa = Banco.Tarefas.Single();
         Assert.Equal("Editada", tarefa.Titulo);
         Assert.Equal("Concluída", tarefa.Status);
@@ -57,7 +57,7 @@ public class CrudTest : TesteBase
         Assert.Equal(["Tarefa aberta.", "Título: «Nova» → «Editada»", "Status: A fazer → Concluída", "Responsável: Fulano → ninguém"], eventos.Select(e => e.Texto));
         Assert.Equal([_admin.Id], eventos.Select(e => e.AutorId).Distinct());
 
-        Delete($"/tarefas/{tarefa.Id}").AssertRedirect("/tarefas");
+        Delete($"/tarefas/{tarefa.Id}").AssertRedirect("/kanban");
         Assert.Equal(0, Banco.Tarefas.Count());
     }
 
@@ -66,8 +66,8 @@ public class CrudTest : TesteBase
     {
         var invalida = new { titulo = "", status = "Inventado", responsavel_id = 999 };
 
-        Cliente.DefaultRequestHeaders.Referrer = new Uri("http://localhost/tarefas");
-        Post("/tarefas", invalida).AssertRedirect("/tarefas").AssertSessionHasErrors("titulo", "status", "responsavel_id");
+        Cliente.DefaultRequestHeaders.Referrer = new Uri("http://localhost/kanban?visao=tabela");
+        Post("/tarefas", invalida).AssertRedirect("/kanban?visao=tabela").AssertSessionHasErrors("titulo", "status", "responsavel_id");
         Assert.Equal(0, Banco.Tarefas.Count());
 
         Post("/tarefas", invalida).Seguir()
@@ -81,7 +81,7 @@ public class CrudTest : TesteBase
         var pessoa = Pessoa();
         var tarefa = CriarTarefa("Igual", extra: t => t.ResponsavelId = pessoa.Id);
 
-        Put($"/tarefas/{tarefa.Id}", new { titulo = "Igual", status = "A fazer", responsavel_id = pessoa.Id.ToString() }).AssertRedirect("/tarefas");
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Igual", status = "A fazer", responsavel_id = pessoa.Id.ToString() }).AssertRedirect("/kanban");
 
         Assert.Equal(0, Banco.Mensagens.Count(m => m.TarefaId == tarefa.Id));
     }
@@ -95,7 +95,7 @@ public class CrudTest : TesteBase
         }
 
         // Em andamento, depois abertas (a mais antiga primeiro), pausadas e concluídas.
-        Get("/tarefas").AssertOk().AssertSeeInOrder("Tarefa 4", "Tarefa 3", "Tarefa 5", "Tarefa 2", "Tarefa 1");
+        Get("/kanban?visao=tabela").AssertOk().AssertSeeInOrder("Tarefa 4", "Tarefa 3", "Tarefa 5", "Tarefa 2", "Tarefa 1");
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public class CrudTest : TesteBase
         // Excluir a tarefa guarda a conversa e registra a exclusão nela; a tarefa some da lista.
         Delete($"/tarefas/{tarefa.Id}");
         Assert.Equal(["Olá", "Tarefa excluída."], Banco.Mensagens.Where(m => m.TarefaId == tarefa.Id).OrderBy(m => m.Id).Select(m => m.Texto));
-        Get("/tarefas").AssertDontSee("Com chat");
+        Get("/kanban?visao=tabela").AssertDontSee("Com chat");
         GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertNotFound();
     }
 
@@ -167,7 +167,7 @@ public class CrudTest : TesteBase
 
         // A tarefa guarda quem era, mas a pessoa excluída não aparece mais como responsável.
         Assert.Null(Banco.Tarefas.Include(t => t.Responsavel).Single(t => t.Id == tarefa.Id).Responsavel);
-        Get("/tarefas").AssertOk().AssertSee("Órfã");
+        Get("/kanban?visao=tabela").AssertOk().AssertSee("Órfã");
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public class CrudTest : TesteBase
 
         Get("/pessoas").AssertOk().AssertSeeInOrder("Álvaro", "bruno", "Carla", "Zeca");
         // A mesma ordem vale para a lista de responsável nas tarefas.
-        Get("/tarefas").AssertOk().AssertSeeInOrder("Álvaro", "bruno", "Carla", "Zeca");
+        Get("/kanban?visao=tabela").AssertOk().AssertSeeInOrder("Álvaro", "bruno", "Carla", "Zeca");
     }
 
     [Fact]
@@ -194,12 +194,12 @@ public class CrudTest : TesteBase
 
         // Pendente aparece na tela de pessoas, mas não pode ser responsável por tarefa.
         Get("/pessoas").AssertOk().AssertSee("Nova Pessoa").AssertSee("1 solicitação pendente");
-        Get("/tarefas").AssertOk().AssertDontSee("Nova Pessoa");
+        Get("/kanban?visao=tabela").AssertOk().AssertDontSee("Nova Pessoa");
         Post("/tarefas", new { titulo = "X", status = "A fazer", responsavel_id = pessoa.Id }).AssertSessionHasErrors("responsavel_id");
 
         Post($"/pessoas/{pessoa.Id}/aprovar").AssertRedirect("/pessoas");
         Assert.Equal(Modelos.Pessoa.Ativa, PorEmail("nova@exemplo.com").Situacao);
-        Get("/tarefas").AssertSee("Nova Pessoa");
+        Get("/kanban?visao=tabela").AssertSee("Nova Pessoa");
 
         // Aprovar de novo quem já é ativa não existe.
         Post($"/pessoas/{pessoa.Id}/aprovar").AssertNotFound();
@@ -236,7 +236,7 @@ public class CrudTest : TesteBase
         Put($"/papeis/{papel.Id}", new { nome = "Trainee" }).AssertSessionHasNoErrors();
         Assert.Equal("Trainee", PorEmail("ana@exemplo.com").Papel);
 
-        Delete($"/papeis/{papel.Id}").Seguir().AssertSee("1 pessoa tem esse papel");
+        Delete($"/papeis/{papel.Id}").Seguir().AssertSee("1 pessoa tem esse perfil");
         Assert.NotNull(Banco.Papeis.FirstOrDefault(p => p.Id == papel.Id));
 
         var rastreada = Banco.Pessoas.Single(p => p.Id == ana.Id);
@@ -343,7 +343,7 @@ public class CrudTest : TesteBase
         Assert.Equal("Portal", tarefa.Projeto!.Nome);
 
         // A barra de filtros vem em toda lista; a coluna que começa escolhida e os valores vêm da tabela.
-        Get("/tarefas").AssertOk()
+        Get("/kanban?visao=tabela").AssertOk()
             .AssertSee("data-coluna-padrao=\"Status\"", false)
             .AssertSee("data-abas=\"Em andamento|Em revisão|A fazer|Backlog|Pausada|Concluída\"", false)
             .AssertSee("data-valores=\"A fazer\"", false);
@@ -445,11 +445,11 @@ public class CrudTest : TesteBase
 
         // Texto puro é o padrão: nada vira HTML e não há barra de formatação.
         PostJson(url, new { texto = "**oi**" }).AssertCreated().AssertJsonPath("html", null);
-        Get("/tarefas").AssertDontSee("data-ferramentas", false);
+        Get("/kanban?visao=tabela").AssertDontSee("data-ferramentas", false);
 
         Put("/configuracoes/aparencia", new { formato_texto = "rtf" }).AssertSessionHasErrors("formato_texto");
         Put("/configuracoes/aparencia", new { formato_texto = "markdown" }).AssertSessionHasNoErrors();
-        Get("/tarefas").AssertSee("data-ferramentas=\"markdown\"", false);
+        Get("/kanban?visao=tabela").AssertSee("data-ferramentas=\"markdown\"", false);
         var html = PostJson(url, new { texto = "**oi** <script>alert(1)</script> [x](javascript:alert(1))\nhttps://a.b" }).AssertCreated().Json("html")!.ToString();
         Assert.Contains("<strong>oi</strong>", html);
         Assert.Contains("<br", html); // Enter quebra a linha
@@ -471,12 +471,12 @@ public class CrudTest : TesteBase
     [Fact]
     public void Modo_do_chat_e_escolhido_em_aparencia()
     {
-        Get("/tarefas").AssertSee("data-chat=\"baloes\"", false);
+        Get("/kanban?visao=tabela").AssertSee("data-chat=\"baloes\"", false);
         Get("/configuracoes/aparencia").AssertOk().AssertSee("Modo do chat").AssertSee("Balões").AssertSee("Lista");
 
         Put("/configuracoes/aparencia", new { paleta = "verde-preto", modo_chat = "irc" }).AssertSessionHasErrors("modo_chat");
         Put("/configuracoes/aparencia", new { paleta = "verde-preto", modo_chat = "lista" }).AssertSessionHasNoErrors();
-        Get("/tarefas").AssertSee("data-chat=\"lista\"", false);
+        Get("/kanban?visao=tabela").AssertSee("data-chat=\"lista\"", false);
 
         // Salvar só a paleta não desfaz o modo escolhido.
         Put("/configuracoes/aparencia", new { paleta = "" }).AssertSessionHasNoErrors();
@@ -501,13 +501,13 @@ public class CrudTest : TesteBase
 
         // Quem cria já passa a usar; a página sai com as duas cores.
         Assert.Equal(terra.Id, PorEmail("admin@teste.com").AparenciaId);
-        Get("/tarefas").AssertSee("data-paleta=\"usuario\"", false)
+        Get("/kanban?visao=tabela").AssertSee("data-paleta=\"usuario\"", false)
             .AssertSee("--cor-fundo: #846a59; --cor-texto: #fda85f; color-scheme: dark;", false);
 
         // Escolher uma fixa larga a de usuário, e vice-versa.
         Put("/configuracoes/aparencia", new { paleta = "verde-preto" }).AssertSessionHasNoErrors();
         Assert.Equal(("verde-preto", (int?)null), (PorEmail("admin@teste.com").Paleta, PorEmail("admin@teste.com").AparenciaId));
-        Get("/tarefas").AssertSee("data-paleta=\"verde-preto\"", false).AssertDontSee("--cor-fundo", false);
+        Get("/kanban?visao=tabela").AssertSee("data-paleta=\"verde-preto\"", false).AssertDontSee("--cor-fundo", false);
         Put("/configuracoes/aparencia", new { paleta = "usuario-999" }).AssertSessionHasErrors("paleta");
         Put("/configuracoes/aparencia", new { paleta = "personalizada" }).AssertSessionHasErrors("paleta");
 
@@ -521,7 +521,7 @@ public class CrudTest : TesteBase
 
         Post("/configuracoes/aparencias", new { nome = "Papel", cor_fundo = "#fff8e7", cor_texto = "#3b2f2f" }).AssertSessionHasNoErrors();
         var papel = Banco.Aparencias.Single(a => a.Nome == "Papel");
-        Get("/tarefas").AssertSee("color-scheme: light;", false); // fundo claro troca o esquema
+        Get("/kanban?visao=tabela").AssertSee("color-scheme: light;", false); // fundo claro troca o esquema
         Get("/configuracoes/aparencia").AssertSee("data-editar=", false);
         Put($"/configuracoes/aparencias/{papel.Id}", new { nome = "Papel velho", cor_fundo = "#fff8e7", cor_texto = "#3b2f2f" }).AssertSessionHasNoErrors();
         Assert.Equal("Papel velho", Banco.Aparencias.Single(a => a.Id == papel.Id).Nome);
@@ -563,7 +563,7 @@ public class CrudTest : TesteBase
         Post("/tarefas", new { titulo = "Triada", status = "A fazer", triagem_id = 999 }).AssertSessionHasErrors("triagem_id");
         Post("/tarefas", new { titulo = "Triada", status = "A fazer", triagem_id = urgente.Id }).AssertSessionHasNoErrors();
         var tarefa = Banco.Tarefas.Single();
-        Get("/tarefas").AssertOk()
+        Get("/kanban?visao=tabela").AssertOk()
             .AssertSee("class=\"triagem-cor\" style=\"background: #b71c1c\" title=\"Crítica\"", false)
             .AssertSee($"<option value=\"{urgente.Id}\">Crítica</option>", false);
 
@@ -582,50 +582,6 @@ public class CrudTest : TesteBase
     }
 
     [Fact]
-    public void Sprints_sao_um_crud_e_a_tarefa_pertence_a_uma()
-    {
-        Get("/sprints").AssertOk().AssertSee("Nenhuma sprint cadastrada");
-        var ontem = Data(Relogio.Hoje.AddDays(-1));
-        var amanha = Data(Relogio.Hoje.AddDays(1));
-
-        // Datas em dia/mês/ano; o fim não pode vir antes do início.
-        Post("/sprints", new { nome = "Sprint 1", inicio = amanha, fim = ontem }).AssertSessionHasErrors("fim");
-        Post("/sprints", new { nome = "Sprint 1", inicio = "31/02/2026", fim = amanha }).AssertSessionHasErrors("inicio");
-        Post("/sprints", new { nome = " Sprint 1 ", objetivo = "Entregar o portal", inicio = ontem, fim = amanha }).AssertRedirect("/sprints");
-        Post("/sprints", new { nome = "Sprint 1", inicio = ontem, fim = amanha }).AssertSessionHasErrors("nome");
-        var sprint = Banco.Sprints.Single();
-        Assert.Equal(("Sprint 1", "Entregar o portal", "Em andamento"), (sprint.Nome, sprint.Objetivo, sprint.Situacao()));
-
-        // A situação sai das datas.
-        sprint.Inicio = Relogio.Hoje.AddDays(2);
-        sprint.Fim = Relogio.Hoje.AddDays(9);
-        Banco.SaveChanges();
-        Assert.Equal("Planejada", sprint.Situacao());
-        Put($"/sprints/{sprint.Id}", new { nome = "Sprint 1", objetivo = "", inicio = "01/01/2020", fim = "15/01/2020" }).AssertRedirect("/sprints");
-        sprint = Banco.Sprints.Single();
-        Assert.Equal(("Encerrada", "01/01 a 15/01/2020", (string?)null), (sprint.Situacao(), sprint.Periodo(), sprint.Objetivo));
-
-        // Na tarefa: escolhe-se no modal, aparece na lista, e a sprint conta as concluídas.
-        Post("/tarefas", new { titulo = "Na sprint", status = "A fazer", sprint_id = 999 }).AssertSessionHasErrors("sprint_id");
-        Post("/tarefas", new { titulo = "Na sprint", status = "Concluída", sprint_id = sprint.Id }).AssertSessionHasNoErrors();
-        Post("/tarefas", new { titulo = "Também", status = "A fazer", sprint_id = sprint.Id }).AssertSessionHasNoErrors();
-        var tarefa = Banco.Tarefas.Single(t => t.Titulo == "Na sprint");
-        Get("/tarefas").AssertOk().AssertSee("Sprint 1 (01/01 a 15/01/2020)");
-        Get("/sprints").AssertSee("1 de 2 concluídas").AssertSee("Encerrada");
-
-        Put($"/tarefas/{tarefa.Id}", new { titulo = "Na sprint", status = "Concluída", sprint_id = "" }).AssertSessionHasNoErrors();
-        GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertJsonFragment("texto", "Sprint: Sprint 1 → nenhuma");
-
-        // Excluir a sprint não apaga as tarefas dela.
-        Delete($"/sprints/{sprint.Id}").AssertRedirect("/sprints");
-        Assert.Equal([null, null], Banco.Tarefas.Include(t => t.Sprint).OrderBy(t => t.Id).Select(t => t.Sprint).ToList());
-
-        EntrarComo("Comum", "comum@teste.com", admin: false);
-        Get("/sprints").AssertOk().AssertDontSee("Adicionar sprint");
-        Post("/sprints", new { nome = "Outra", inicio = ontem, fim = amanha }).AssertForbidden();
-    }
-
-    [Fact]
     public void Tarefa_com_prazo_vencido_aparece_como_atrasada()
     {
         var hoje = Relogio.Hoje.ToString("yyyy-MM-dd");
@@ -639,7 +595,7 @@ public class CrudTest : TesteBase
         Assert.Equal(new DateOnly(2026, 12, 5), Banco.Tarefas.Single(t => t.Titulo == "Formato brasileiro").Prazo);
         Post("/tarefas", new { titulo = "Dia que não existe", status = "A fazer", prazo = "31/02/2026" }).AssertSessionHasErrors("prazo");
         // (O JSON do PHP escapava a barra: 05\/12\/2026; o daqui não precisa.)
-        Get("/tarefas").AssertSee("placeholder=\"dd/mm/aaaa\"", false).AssertSee("&quot;prazo&quot;:&quot;05/12/2026&quot;", false);
+        Get("/kanban?visao=tabela").AssertSee("placeholder=\"dd/mm/aaaa\"", false).AssertSee("&quot;prazo&quot;:&quot;05/12/2026&quot;", false);
         var brasileira = Banco.Tarefas.Single(t => t.Titulo == "Formato brasileiro");
         Banco.Excluir(brasileira);
         Banco.SaveChanges();
@@ -647,12 +603,12 @@ public class CrudTest : TesteBase
         var tarefa = Banco.Tarefas.Single(t => t.Titulo == "Vence hoje");
         Assert.False(tarefa.Atrasada()); // o dia do prazo ainda conta como em dia
         Assert.Null(Banco.Tarefas.Single(t => t.Titulo == "Sem prazo").Prazo);
-        Get("/tarefas").AssertOk().AssertSee(Data(Relogio.Hoje)).AssertDontSee("status atrasada", false);
+        Get("/kanban?visao=tabela").AssertOk().AssertSee(Data(Relogio.Hoje)).AssertDontSee("status atrasada", false);
 
         // Mudar o prazo para ontem deixa atrasada e fica registrado na conversa.
         Put($"/tarefas/{tarefa.Id}", new { titulo = "Vence hoje", status = "A fazer", prazo = ontem }).AssertSessionHasNoErrors();
         Assert.True(Banco.Tarefas.Single(t => t.Id == tarefa.Id).Atrasada());
-        Get("/tarefas").AssertSee("status atrasada", false);
+        Get("/kanban?visao=tabela").AssertSee("status atrasada", false);
         Assert.Equal($"Prazo: {Data(Relogio.Hoje)} → {Data(Relogio.Hoje.AddDays(-1))}",
             Banco.Mensagens.Where(m => m.TarefaId == tarefa.Id).OrderByDescending(m => m.Id).First().Texto);
 
@@ -666,7 +622,7 @@ public class CrudTest : TesteBase
         Assert.False(Banco.Tarefas.Single(t => t.Id == tarefa.Id).Atrasada());
         Put($"/tarefas/{tarefa.Id}", new { titulo = "Vence hoje", status = "A fazer", prazo = "" });
         Assert.Null(Banco.Tarefas.Single(t => t.Id == tarefa.Id).Prazo);
-        Get("/tarefas").AssertDontSee("status atrasada", false);
+        Get("/kanban?visao=tabela").AssertDontSee("status atrasada", false);
     }
 
     [Fact]
@@ -694,7 +650,7 @@ public class CrudTest : TesteBase
         Put($"/diretrizes/{global.Id}", new { titulo = "Outra" }).AssertStatus(405);
 
         // Na tarefa vêm todas, com os projetos de cada uma, para o chat.js filtrar.
-        Get("/tarefas").AssertOk()
+        Get("/kanban?visao=tabela").AssertOk()
             .AssertSee($"data-projetos=\"\" data-criada=\"{Relogio.Hoje:yyyy-MM-dd}\"", false)
             .AssertSee($"data-projetos=\"{projeto.Id}\"", false);
 
@@ -708,13 +664,13 @@ public class CrudTest : TesteBase
 
         Delete($"/diretrizes/{global.Id}").AssertRedirect("/diretrizes");
         AssertExcluidoLogicamente(Banco.Diretrizes, global.Id);
-        Get("/tarefas").AssertDontSee("Usar skeleton loading");
+        Get("/kanban?visao=tabela").AssertDontSee("Usar skeleton loading");
 
         // O Analista não tem as permissões: não vê a aba, mas lê as diretrizes na tarefa.
         EntrarComo("Comum", "comum@teste.com", "Analista", admin: false);
         Get("/diretrizes").AssertForbidden();
         Post("/diretrizes", new { titulo = "Outra" }).AssertForbidden();
-        Get("/tarefas").AssertOk().AssertSee("API v2").AssertDontSee("href=\"/diretrizes\"", false);
+        Get("/kanban?visao=tabela").AssertOk().AssertSee("API v2").AssertDontSee("href=\"/diretrizes\"", false);
     }
 
     [Fact]

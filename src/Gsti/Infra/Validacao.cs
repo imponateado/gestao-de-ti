@@ -137,11 +137,12 @@ public class Validador(Entrada entrada)
         ["inicio"] = "início", ["fim"] = "fim", ["cor"] = "cor", ["texto"] = "mensagem", ["descricao"] = "descrição", ["conteudo"] = "conteúdo",
         ["anexos"] = "anexos", ["anexos.*"] = "anexo", ["modo_chat"] = "modo do chat", ["tema"] = "tema", ["formato_texto"] = "formato do texto",
         ["estilo"] = "estilo", ["paleta"] = "paleta", ["cor_fundo"] = "cor do fundo", ["cor_texto"] = "cor do texto",
-        ["projetos"] = "projetos", ["projetos.*"] = "projeto", ["papel"] = "papel", ["autor_id"] = "autor",
+        ["projetos"] = "projetos", ["projetos.*"] = "projeto", ["papel"] = "perfil", ["autor_id"] = "autor",
         ["admin"] = "administrador", ["pasta"] = "pasta", ["permissoes"] = "permissões", ["permissoes.*"] = "permissão",
         ["pessoa_id"] = "pessoa", ["tipo"] = "tipo", ["dias"] = "dias", ["observacao"] = "observação", ["relacionadas"] = "tarefas relacionadas", ["relacionadas.*"] = "tarefa relacionada",
         ["data"] = "data", ["hora"] = "hora", ["duracao_minutos"] = "duração", ["repetir_semanalmente"] = "repetir toda semana", ["tarefa_id"] = "tarefa", ["ocorrencia"] = "dia de origem",
         ["quando"] = "quando", ["repetir"] = "repetição", ["tocado_ate"] = "toque dispensado", ["adiado_ate"] = "adiamento",
+        ["tags"] = "tags", ["checklist"] = "checklist", ["semana"] = "semana", ["feito"] = "feito", ["checklist.*"] = "item da checklist",
     };
 
     public Entrada Entrada { get; } = entrada;

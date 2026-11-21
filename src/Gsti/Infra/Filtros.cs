@@ -168,7 +168,7 @@ public abstract class PaginaGsti<TModelo> : RazorPage<TModelo>
         return $"/{caminho}?v={arquivo.LastModified.ToUnixTimeSeconds()}";
     }
 
-    public bool RotaAtual(string prefixo) => Context.Request.Path.StartsWithSegments(prefixo);
+    public bool RotaAtual(string prefixos) => prefixos.Split('|').Any(p => Context.Request.Path.StartsWithSegments(p));
 
     // --- Os componentes do Blade (resources/views/components)
 

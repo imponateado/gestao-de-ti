@@ -2481,3 +2481,36 @@ dialog .chat-envio {
     border-radius: 0;
   }
 }
+/* Impressão (relatórios, "Salvar como PDF"): só o conteúdo da tela, sem menu, botões nem modais. */
+.relatorio-secao { margin-top: 20px; }
+@media print {
+  header, nav, .barra-inferior, .flutuante, .nao-imprimir, dialog, .aviso, .botao { display: none !important; }
+  main { margin: 0; padding: 0; }
+  .relatorio-secao { break-inside: avoid-page; }
+}
+
+/* Sprint semanal: as duas colunas por pessoa; na impressão (PDF) só a sprint da semana, com o texto no lugar da caixa. */
+.sprint-semanal td { vertical-align: top; }
+.sprint-semanal td { min-width: 220px; }
+.sprint-tarefas { margin: 0; padding: 0; list-style: none; }
+.sprint-tarefas li { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 4px; }
+.sprint-tarefas li .sprint-texto { flex: 1; }
+.sprint-tarefas li.feito .sprint-texto { text-decoration: line-through; color: var(--texto-fraco); }
+.sprint-marcar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; font: inherit; font-size: 18px; line-height: 1; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.sprint-tarefas li > form.em-linha { display: inline-flex; flex: none; }
+.sprint-texto { white-space: pre-wrap; }
+/* Cada item: ☐ fixo à esquerda, texto no meio, lápis e lixeira à direita; o + da célula alinha com eles. */
+.sprint-semanal td { text-align: left; }
+.sprint-tarefas li { align-items: center; }
+.sprint-acoes { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.sprint-acoes form.em-linha { display: inline-flex; }
+.sprint-semanal .sprint-acoes .botao, .sprint-semanal .sprint-mais .botao { margin: 0; }
+.sprint-mais { display: flex; justify-content: flex-end; margin-top: 6px; }
+@media (max-width: 720px) {
+  /* Cartão: o nome da coluna em cima da lista, não flutuando ao lado. */
+  .sprint-semanal td:not(.titulo)::before { float: none; display: block; margin-bottom: 4px; }
+}
+.sprint-historico { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; }
+@media print {
+  .sprint-proxima { display: none !important; }
+}

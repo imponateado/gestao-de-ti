@@ -28,7 +28,7 @@ public class KanbanController : ControladorBase
 
     public record Card(Tarefa Tarefa, int Mensagens, int Anexos);
 
-    public record Filtro(int? ProjetoId, int? ResponsavelId, int? SprintId, bool Importantes)
+    public record Filtro(int? ProjetoId, int? ResponsavelId, int? SprintId, bool Importantes, string? Tag = null)
     {
         public bool Vazio => this == new Filtro(null, null, null, false);
 
@@ -39,6 +39,7 @@ public class KanbanController : ControladorBase
             ResponsavelId is { } r ? $"responsavel_id={r}" : null,
             SprintId is { } s ? $"sprint_id={s}" : null,
             Importantes ? "importantes=1" : null,
+            Tag is { } tag ? "tag=" + Uri.EscapeDataString(tag) : null,
         }.Where(p => p is not null));
 
         public string Url(string visao, string? extra = null) =>
@@ -50,12 +51,12 @@ public class KanbanController : ControladorBase
     /// <param name="Mes">Primeiro dia do mês do calendário.</param>
     /// <param name="Eventos">Só na aba Atividade.</param>
     public record Tela(Dictionary<string, List<Card>> Colunas, Filtro Filtro, TarefaController.Tela Tarefas, ISet<int> Visiveis,
-        string Visao, DateOnly Mes, List<Mensagem> Eventos)
+        string Visao, DateOnly Mes, List<Mensagem> Eventos, List<string> Tags)
     {
         public IEnumerable<Card> Todos => Colunas.Values.SelectMany(c => c);
     }
 
-    [HttpGet("/kanban"), Pode("kanban.ver")]
+    [HttpGet("/kanban"), Pode("tarefas.ver")]
     public async Task<IActionResult> Index()
     {
         var entrada = await LerEntrada();
@@ -64,7 +65,7 @@ public class KanbanController : ControladorBase
         var mes = DateOnly.TryParseExact(entrada.Texto("mes"), "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var m)
             ? m : new DateOnly(Relogio.Hoje.Year, Relogio.Hoje.Month, 1);
 
-        var cards = Ordenar(Cards(Consultar(filtro)));
+        var cards = Ordenar(ComTag(Cards(Consultar(filtro, todas: visao == "tabela")), filtro));
         var colunas = Tarefa.StatusPossiveis.ToDictionary(s => s, s => cards.Where(c => c.Tarefa.Status == s).ToList());
         var ids = cards.Select(c => c.Tarefa.Id).ToList();
         var eventos = visao != "atividade" ? [] : Banco.Mensagens
@@ -74,33 +75,39 @@ public class KanbanController : ControladorBase
             .Take(EventosNaAtividade).ToList();
 
         return View(new Tela(colunas, filtro, TarefaController.MontarTela(Banco, cards.Select(c => c.Tarefa).ToList()),
-            Banco.TarefasVisiveisPara(Eu).Select(t => t.Id).ToHashSet(), visao, mes, eventos));
+            Banco.TarefasVisiveisPara(Eu).Select(t => t.Id).ToHashSet(), visao, mes, eventos,
+            // As tags de todas as tarefas que a pessoa vê, para o filtro.
+            Banco.TarefasVisiveisPara(Eu).Select(t => t.Tags).ToList().SelectMany(t => t).DistinctBy(t => t.ToLowerInvariant()).ToList().EmOrdemAlfabetica(t => t)));
     }
 
     /// <summary>A planilha das tarefas do quadro (com os mesmos filtros), para abrir no Excel ou no Google Planilhas.</summary>
-    [HttpGet("/kanban/tarefas.csv"), Pode("kanban.ver")]
+    [HttpGet("/kanban/tarefas.csv"), Pode("tarefas.ver")]
     public async Task<IActionResult> Planilha()
     {
-        var cards = Ordenar(Cards(Consultar(LerFiltro(await LerEntrada()))))
+        var filtro = LerFiltro(await LerEntrada());
+        var cards = Ordenar(ComTag(Cards(Consultar(filtro)), filtro))
             .OrderBy(c => Array.IndexOf(Tarefa.StatusPossiveis, c.Tarefa.Status)).ToList();
         string Data(DateOnly? d) => d?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "";
         string SimNao(bool b) => b ? "Sim" : "Não";
 
         var csv = new StringBuilder();
-        Linha(csv, "Número", "Título", "Status", "Triagem", "Importante", "Responsável", "Projeto", "Sprint", "Abertura", "Prazo", "Atrasada");
+        Linha(csv, "Número", "Título", "Status", "Triagem", "Importante", "Responsável", "Projeto", "Sprint", "Abertura", "Prazo", "Atrasada", "Tags", "Checklist");
         foreach (var t in cards.Select(c => c.Tarefa))
         {
             Linha(csv, t.Numero(), t.Titulo, t.Status, t.Triagem?.Titulo, SimNao(t.Importante), t.Responsavel?.Nome,
-                t.Projeto?.Nome, t.Sprint?.Nome, Data(t.Abertura), Data(t.Prazo), SimNao(t.Atrasada()));
+                t.Projeto?.Nome, t.Sprint?.Nome, Data(t.Abertura), Data(t.Prazo), SimNao(t.Atrasada()),
+                string.Join(", ", t.Tags), t.ResumoDaChecklist());
         }
 
-        // BOM + ";" é o que o Excel em português abre direto, com acentos e colunas certas.
-        var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray();
-        return File(bytes, "text/csv; charset=utf-8", $"tarefas-{Relogio.Hoje:yyyy-MM-dd}.csv");
+        return Csv(csv, $"tarefas-{Relogio.Hoje:yyyy-MM-dd}.csv");
     }
 
+    /// <summary>BOM + ";" é o que o Excel em português abre direto, com acentos e colunas certas.</summary>
+    public static FileContentResult Csv(StringBuilder csv, string nome) =>
+        new(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(), "text/csv; charset=utf-8") { FileDownloadName = nome };
+
     /// <summary>Uma linha do CSV. Texto que o Excel leria como fórmula (=, +, -, @) ganha um apóstrofo na frente.</summary>
-    private static void Linha(StringBuilder csv, params string?[] campos)
+    public static void Linha(StringBuilder csv, params string?[] campos)
     {
         csv.Append(string.Join(";", campos.Select(campo =>
         {
@@ -113,10 +120,15 @@ public class KanbanController : ControladorBase
     }
 
     private static Filtro LerFiltro(Entrada entrada) =>
-        new(entrada.Inteiro("projeto_id"), entrada.Inteiro("responsavel_id"), entrada.Inteiro("sprint_id"), entrada.Booleano("importantes"));
+        new(entrada.Inteiro("projeto_id"), entrada.Inteiro("responsavel_id"), entrada.Inteiro("sprint_id"), entrada.Booleano("importantes"), entrada.Texto("tag"));
+
+    // shortcut: a tag é filtrada em memória (a coluna é JSON); levar para SQL (json_each) se o quadro ficar lento.
+    private static List<Card> ComTag(List<Card> cards, Filtro filtro) => filtro.Tag is not { } tag ? cards
+        : cards.Where(c => c.Tarefa.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase)).ToList();
 
     /// <summary>As tarefas visíveis com os filtros; das concluídas, só as dos últimos 14 dias.</summary>
-    private IQueryable<Tarefa> Consultar(Filtro filtro)
+    /// <param name="todas">A tabela (a antiga tela de Tarefas) mostra também as concluídas há mais tempo.</param>
+    private IQueryable<Tarefa> Consultar(Filtro filtro, bool todas = false)
     {
         var consulta = Banco.TarefasVisiveisPara(Eu);
         if (filtro.ProjetoId is { } projeto) consulta = consulta.Where(t => t.ProjetoId == projeto);
@@ -126,6 +138,7 @@ public class KanbanController : ControladorBase
 
         // Concluída: só as que entraram nela há até 14 dias, pela data do último evento "Status: … → Concluída"
         // (sem evento, conta a última alteração da tarefa).
+        if (todas) return consulta;
         var limite = Relogio.Agora.AddDays(-DiasDeConcluidas);
         return consulta.Where(t => t.Status != "Concluída"
             || (t.Mensagens.Where(m => m.Tipo == Mensagem.TipoEvento && m.Texto.StartsWith("Status:") && m.Texto.EndsWith("→ Concluída")).Max(m => m.CreatedAt)

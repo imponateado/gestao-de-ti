@@ -19,15 +19,19 @@
 
 <div class="barra">
   <h2>Planner@(Model.SoLeitura ? $" de {Model.Dono.Nome}" : "")</h2>
+  <div class="planner-acoes">
+    @* As ausências não têm aba no menu: entram por aqui. *@
+    @if (Pode("ausencias.ver"))
+    {
+      <a class="botao" href="/ausencias">Ausências</a>
+    }
+    @if (editavel)
+    {
+      <button class="botao cheio" type="button" data-novo>+ Novo bloco</button>
+    }
+  </div>
   @if (editavel)
   {
-    <div class="planner-acoes">
-      @if (Pode("ausencias.criar"))
-      {
-        <a class="botao" href="/ausencias">Nova ausência</a>
-      }
-      <button class="botao cheio" type="button" data-novo>+ Novo bloco</button>
-    </div>
     @section acao { <button class="botao cheio flutuante" type="button" data-novo title="Novo bloco" aria-label="Novo bloco">+</button> }
   }
 </div>

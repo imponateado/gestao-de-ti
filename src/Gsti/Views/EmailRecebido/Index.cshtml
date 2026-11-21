@@ -78,7 +78,7 @@ else
             @if (conversa.Situacao == EmailRecebido.Pendente && !Pode("tarefas.criar"))
             {
               @* Aprovar cria uma tarefa: sem tarefas.criar, a conversa só pode ser vista aqui. *@
-              <span class="fraco" title="O seu papel não permite criar tarefas">sem permissão para aprovar</span>
+              <span class="fraco" title="O seu perfil não permite criar tarefas">sem permissão para aprovar</span>
             }
             else if (conversa.Situacao == EmailRecebido.Pendente)
             {

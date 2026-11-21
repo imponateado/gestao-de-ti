@@ -11,16 +11,9 @@ public class TarefaController : ControladorBase
 {
     public record Tela(List<Tarefa> Tarefas, List<Pessoa> Pessoas, List<Projeto> Projetos, List<Triagem> Triagens, List<SprintController.Linha> Sprints, List<Diretriz> Diretrizes);
 
+    /// <summary>A lista de tarefas é a visão Tabela do Kanban.</summary>
     [HttpGet("/tarefas"), Pode("tarefas.ver")]
-    public IActionResult Index() => View(MontarTela(Banco,
-        // Agrupa por status na ordem de Tarefa.OrdemNaLista; dentro do grupo, a mais antiga primeiro.
-        // Sem tarefas.ver_todas, só as da pessoa (Banco.TarefasVisiveisPara).
-        Banco.TarefasVisiveisPara(Eu)
-            .Include(t => t.Responsavel).Include(t => t.Projeto).Include(t => t.Triagem).Include(t => t.Sprint)
-            .Include(t => t.RelacionadasComoA).Include(t => t.RelacionadasComoB)
-            .AsSplitQuery()
-            .OrderBy(t => t.Id).ToList()
-            .OrderBy(t => Array.IndexOf(Tarefa.OrdemNaLista, t.Status)).ToList()));
+    public IActionResult Index() => Redirect("/kanban?visao=tabela");
 
     /// <summary>As tarefas e o que o modal da tarefa (Tarefa/_Modal) precisa para os campos. Também usado pelo quadro.</summary>
     public static Tela MontarTela(Banco banco, List<Tarefa> tarefas) => new(
@@ -50,10 +43,12 @@ public class TarefaController : ControladorBase
         ["prazo"] = Data(tarefa.Prazo),
         ["atrasada"] = tarefa.Atrasada(),
         ["relacionadas"] = tarefa.Relacionadas().Select(r => r.Id).Where(visiveis.Contains).ToList(),
+        ["tags"] = string.Join(", ", tarefa.Tags),
+        ["checklist"] = tarefa.Checklist,
     };
 
     /// <summary>Para onde voltar depois de salvar: a tela de onde o modal foi aberto (_voltar, só endereço local), senão a lista.</summary>
-    private string Destino(Entrada entrada) => entrada.Texto("_voltar") is { } voltar && Url.IsLocalUrl(voltar) ? voltar : "/tarefas";
+    private string Destino(Entrada entrada) => entrada.Texto("_voltar") is { } voltar && Url.IsLocalUrl(voltar) ? voltar : "/kanban";
 
     [HttpPost("/tarefas"), Pode("tarefas.criar")]
     public async Task<IActionResult> Salvar()
@@ -88,6 +83,7 @@ public class TarefaController : ControladorBase
         }
 
         var (tituloAntes, statusAntes, prazoAntes, importanteAntes) = (tarefa.Titulo, tarefa.Status, tarefa.Prazo, tarefa.Importante);
+        var (tagsAntes, checklistAntes) = (string.Join(", ", tarefa.Tags), tarefa.Checklist);
         var (responsavelAntes, projetoAntes, triagemAntes, sprintAntes) = (tarefa.ResponsavelId, tarefa.ProjetoId, tarefa.TriagemId, tarefa.SprintId);
         // Com os excluídos: se o responsável, o projeto, a triagem ou a sprint foram excluídos, o registro
         // de alteração ainda mostra de onde a tarefa saiu.
@@ -142,6 +138,15 @@ public class TarefaController : ControladorBase
         {
             Banco.RegistrarEvento(tarefa.Id, $"Prazo: {Data(prazoAntes) ?? "sem prazo"} → {Data(tarefa.Prazo) ?? "sem prazo"}");
         }
+        if (string.Join(", ", tarefa.Tags) is var tags && tags != tagsAntes)
+        {
+            Banco.RegistrarEvento(tarefa.Id, $"Tags: {(tagsAntes == "" ? "nenhuma" : tagsAntes)} → {(tags == "" ? "nenhuma" : tags)}");
+        }
+        if (!tarefa.Checklist.SequenceEqual(checklistAntes))
+        {
+            var antes = new Tarefa { Checklist = checklistAntes }.ResumoDaChecklist() ?? "vazia";
+            Banco.RegistrarEvento(tarefa.Id, $"Checklist: {antes} → {tarefa.ResumoDaChecklist() ?? "vazia"}");
+        }
 
         if (Request.QuerJson())
         {
@@ -167,7 +172,7 @@ public class TarefaController : ControladorBase
         Banco.RegistrarEvento(tarefa.Id, "Tarefa excluída.");
         Banco.Excluir(tarefa);
         Banco.SaveChanges();
-        return Voltar("/tarefas", "Tarefa excluída.");
+        return Voltar("/kanban", "Tarefa excluída.");
     }
 
     private static string? Data(DateOnly? data) => data?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
@@ -194,6 +199,8 @@ public class TarefaController : ControladorBase
             .Campo("triagem_id", Validador.Inteiro, Existe(banco.Triagens))
             .Campo("sprint_id", Validador.Inteiro, Existe(banco.Sprints))
             .Campo("prazo", Validador.Data)
+            .Campo("tags", Validador.ComoTexto, Validador.Max(500))
+            .Lista("checklist", [Validador.MaxItens(MaximoNaChecklist)], [Validador.Max(300)])
             .Validar();
     }
 
@@ -206,6 +213,10 @@ public class TarefaController : ControladorBase
         if (!entrada.Tem("urgente")) return;
 
         var urgente = entrada.Booleano("urgente");
+        if (!urgente && tarefa.UrgentePeloPrazo())
+        {
+            throw ErroDeValidacao.Com("urgente", "O prazo vence hoje ou já venceu: para tirar a urgência, mude o prazo.");
+        }
         if (!urgente && tarefa.TriagemId is null) return;
 
         var triagem = Banco.TriagemPara(urgente, tarefa.TriagemId)
@@ -225,7 +236,21 @@ public class TarefaController : ControladorBase
         if (entrada.Tem("triagem_id")) tarefa.TriagemId = entrada.Inteiro("triagem_id");
         if (entrada.Tem("sprint_id")) tarefa.SprintId = entrada.Inteiro("sprint_id");
         if (entrada.Tem("prazo")) tarefa.Prazo = entrada.Texto("prazo") is { } prazo ? DateOnly.Parse(prazo, CultureInfo.InvariantCulture) : null;
+        // O formulário sempre manda tags (vazio = nenhuma); a checklist, só com o marcador _checklist.
+        if (!parcial || entrada.Tem("tags")) tarefa.Tags = Tags(entrada.Texto("tags"));
+        if (entrada.Tem("_checklist")) tarefa.Checklist = Checklist(entrada.Lista("checklist"));
     }
+
+    public const int MaximoNaChecklist = 50;
+
+    /// <summary>"Infra, rede ,infra" → ["Infra", "rede"]: separadas por vírgula, sem repetir (sem olhar maiúsculas).</summary>
+    public static List<string> Tags(string? texto) => (texto ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+        .Select(t => t.Length > 40 ? t[..40] : t).DistinctBy(t => t.ToLowerInvariant()).ToList();
+
+    /// <summary>Itens vindos do formulário: sem o prefixo vira "a fazer"; item vazio some.</summary>
+    public static List<string> Checklist(IEnumerable<string> itens) => itens
+        .Select(i => i.StartsWith(Tarefa.ItemFeito) || i.StartsWith(Tarefa.ItemAFazer) ? i : Tarefa.ItemAFazer + i)
+        .Where(i => i[Tarefa.ItemFeito.Length..].Trim() != "").ToList();
 
     /// <summary>
     /// Tarefas relacionadas escolhidas no formulário (relacionadas[]). Null quando o formulário não tem o

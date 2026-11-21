@@ -1,4 +1,5 @@
 @model List<TriagemController.Linha>
+@section subabas { @await Html.PartialAsync("~/Views/Configuracoes/_Subabas.cshtml") }
 @{ var acoes = PodeAlgum("triagens.editar", "triagens.excluir"); }
 
 <div class="barra">

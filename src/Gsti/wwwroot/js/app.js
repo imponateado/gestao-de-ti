@@ -294,3 +294,10 @@ document.querySelectorAll('[data-tema-botao]').forEach((botao) => {
   botao.title = texto;
   botao.setAttribute('aria-label', texto);
 });
+
+// Botão "Imprimir / salvar PDF": o PDF sai do diálogo de impressão do navegador. Em Relatórios, o PDF abre a
+// tela com ?imprimir=1, que já chama a impressão.
+document.addEventListener('click', (evento) => {
+  if (evento.target.closest('[data-imprimir]')) window.print();
+});
+if (new URLSearchParams(location.search).get('imprimir') === '1') addEventListener('load', () => window.print());

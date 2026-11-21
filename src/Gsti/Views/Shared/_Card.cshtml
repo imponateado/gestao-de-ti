@@ -17,10 +17,23 @@
   </div>
   @* O título abre a tarefa (o modal com a conversa); o clique vale para o card todo (CSS). *@
   <button class="card-titulo" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(tarefa, Model.Visiveis))">@tarefa.Titulo</button>
+  @if (tarefa.Tags.Count > 0)
+  {
+    <ul class="card-tags" aria-label="Tags">
+      @foreach (var tag in tarefa.Tags)
+      {
+        <li>@tag</li>
+      }
+    </ul>
+  }
   <div class="card-rodape">
     @if (tarefa.Prazo is not null)
     {
       <span class="card-prazo @(prazoVencendo ? "vencendo" : "")" title="Prazo">@tarefa.Prazo.Value.ToString("dd/MM")</span>
+    }
+    @if (tarefa.ResumoDaChecklist() is { } resumo)
+    {
+      <span class="card-conta @(tarefa.ChecklistFeitos() == tarefa.Checklist.Count ? "completa" : "")" title="Checklist: @resumo">☑ @tarefa.ChecklistFeitos()/@tarefa.Checklist.Count</span>
     }
     @if (card.Mensagens > 0)
     {
