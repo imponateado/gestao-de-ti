@@ -109,4 +109,38 @@ public class EnvioPorEmailTest : TesteBase
         Get("/kanban").AssertOk().AssertDontSee("data-enviar-email", false);
         PostJson($"/tarefas/{tarefa.Id}/envios", new { para = "a@b.com" }).AssertForbidden();
     }
+
+    [Fact]
+    public void Envio_com_copias_assunto_mensagem_variaveis_e_anexos_da_tarefa()
+    {
+        var tarefa = TarefaComConexao();
+        Servico<Disco>().Gravar("anexos/relatorio", "conteúdo"u8.ToArray());
+        Banco.Mensagens.Add(new Mensagem
+        {
+            TarefaId = tarefa.Id, Texto = "Toner acabou.",
+            Anexos = [new Anexo { Nome = "relatorio.txt", Caminho = "anexos/relatorio", Tipo = "text/plain", Tamanho = 9 }],
+        });
+        Banco.SaveChanges();
+        Http.Fingir(Gmail + "/messages/send", new { id = "s1", threadId = "t9" });
+
+        PostJson($"/tarefas/{tarefa.Id}/envios", new
+        {
+            para = "joao@cliente.com", cc = "ana@cliente.com", cco = "chefe@cliente.com",
+            assunto = "Sobre {{card.titulo}} ({{card.coluna}})", mensagem = "Oi! {{card.descricao}}", incluir_anexos = true,
+        }).AssertCreated();
+
+        var raw = JsonNode.Parse(Http.Pedidos.Single(p => p.Url == Gmail + "/messages/send").Corpo)!["raw"]!.GetValue<string>();
+        var bruto = Texto.DeBase64Url(raw);
+        var email = new LeitorDeEml().Ler(bruto);
+        Assert.Equal("Sobre Impressora do 2º andar (A fazer)", email.Assunto);
+        Assert.Equal(("joao@cliente.com", "ana@cliente.com"), (email.Para, email.Cc));
+        Assert.StartsWith("Oi! Toner acabou.", email.Corpo);
+        Assert.Equal(["relatorio.txt"], new LeitorDeEml().Arquivos(bruto).Select(a => a.Nome));
+        var mime = MimeKit.MimeMessage.Load(new MemoryStream(bruto));
+        Assert.Equal(["chefe@cliente.com"], mime.Bcc.Mailboxes.Select(m => m.Address));
+
+        var evento = Banco.Mensagens.Single(m => m.TarefaId == tarefa.Id && m.Texto.StartsWith("Enviada por e-mail"));
+        Assert.Equal("Enviada por e-mail para joao@cliente.com, ana@cliente.com, chefe@cliente.com, com 1 anexo(s).", evento.Texto);
+        Assert.Equal(EmailRecebido.ImpressaoDoId(mime.MessageId), evento.Impressao);
+    }
 }

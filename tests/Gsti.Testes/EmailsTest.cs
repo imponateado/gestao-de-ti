@@ -789,4 +789,47 @@ public class EmailsTest : TesteBase
             && m.Texto.StartsWith("Os anexos do e-mail de João Cliente") && m.Texto.EndsWith("não puderam ser baixados."));
         Assert.Equal("Veja o print.", MensagensDa(tarefa).Single(m => m.Tipo == Mensagem.TipoMensagem).Texto.Trim());
     }
+
+    [Fact]
+    public async Task Email_para_o_endereco_de_um_quadro_vira_tarefa_nele_sem_revisao()
+    {
+        var conexao = CriarGmail();
+        var ana = CriarPessoa("Ana", "ana@teste.com");
+        CriarTarefa("Tarefa com tag", extra: t => t.Tags = ["portal"]);
+        var projeto = new Projeto { Nome = "Portal" };
+        Banco.Projetos.Add(projeto);
+        Banco.SaveChanges();
+        var quadro = Quadro.Novo(projeto.Id, "Principal");
+        (quadro.TokenDeEmail, quadro.StatusDoEmail) = ("tok123", "Backlog");
+        Banco.Quadros.Add(quadro);
+        Banco.SaveChanges();
+
+        _brutos["m1"] = Eml("m1@cliente", "RE: Login quebrado #Portal #nova @ana", "Não entra.", to: "eu+TOK123@gmail.com");
+        _brutos["m2"] = Eml("m2@cliente", "Endereço antigo", "Texto.", to: "eu+revogado@gmail.com");
+        FingirGmail([Msg("m1", "t1"), Msg("m2", "t2")]);
+        await Buscar(conexao);
+
+        var tarefa = Banco.Tarefas.Single(t => t.ProjetoId == projeto.Id);
+        Assert.Equal(("Login quebrado #nova", "Backlog", ana.Id), (tarefa.Titulo, tarefa.Status, tarefa.ResponsavelId));
+        Assert.Equal(["portal"], tarefa.Tags);
+        Assert.Contains(MensagensDa(tarefa), m => m.Texto.Trim() == "Não entra.");
+        Assert.Equal(EmailRecebido.Aprovado, Banco.EmailsRecebidos.Single(e => e.IdExterno == "m1").Situacao);
+        Assert.Equal(EmailRecebido.Pendente, Banco.EmailsRecebidos.Single(e => e.IdExterno == "m2").Situacao);
+    }
+
+    [Fact]
+    public async Task Resposta_a_um_envio_do_card_entra_na_tarefa()
+    {
+        var conexao = CriarGmail();
+        var tarefa = CriarTarefa("Impressora");
+        Banco.RegistrarEvento(tarefa.Id, "Enviada por e-mail para joao@cliente.com.").Impressao = EmailRecebido.ImpressaoDoId("envio@gsti");
+        Banco.SaveChanges();
+
+        _brutos["m1"] = Eml("r1@cliente", "Re: [#1] Impressora", "Resolvido aqui.", responde: "envio@gsti");
+        FingirGmail([Msg("m1", "t1")]);
+        await Buscar(conexao);
+
+        Assert.Equal(EmailRecebido.Adicionado, Banco.EmailsRecebidos.Single().Situacao);
+        Assert.Contains(MensagensDa(tarefa), m => m.Texto.Trim() == "Resolvido aqui.");
+    }
 }

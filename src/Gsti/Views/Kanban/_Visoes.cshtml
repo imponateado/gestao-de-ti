@@ -12,40 +12,96 @@
     // ponytail: o Gantt para em 120 dias para não virar uma régua sem fim; paginar por período quando precisar de mais.
     const int DiasNoGantt = 120;
     const int DiasAntesDeHoje = 14;
+
+    static string ClasseDoStatus(string status) => status switch
+    {
+        "Backlog" => "backlog", "Em revisão" => "revisao", "Em andamento" => "andamento", "Pausada" => "pausada", "Concluída" => "concluida", _ => "",
+    };
 }
 
 @switch (Model.Visao)
 {
+  case "eisenhower":
+    @* As tarefas filtradas (sem as concluídas) nos quatro quadrantes; arrastar muda importante/urgente, como em /eisenhower. *@
+    @await Html.PartialAsync("~/Views/Eisenhower/_Matriz.cshtml", (EisenhowerController.Quadrantes(Model.Todos), Model.Visiveis))
+    break;
+
   case "lista":
+    @* Como a lista do ClickUp: um card por projeto (sem projeto por último) e, dentro, um grupo recolhível por status
+       que tem tarefas, com colunas alinhadas e "+ Nova tarefa" já no projeto e no status. *@
+    {
+    var projetos = Model.Todos.Select(c => c.Tarefa.Projeto).OfType<Projeto>().DistinctBy(p => p.Id).ToList().EmOrdemAlfabetica(p => p.Nome)
+        .Cast<Projeto?>().ToList();
+    if (Model.Todos.Any(c => c.Tarefa.Projeto is null)) { projetos.Add(null); }
     <div class="visao-lista">
-      @foreach (var (status, cards) in Model.Colunas.Where(c => c.Value.Count > 0))
+      @foreach (var projeto in projetos)
       {
-        <section>
-          <h3>@status <span class="quadro-contador">@cards.Count</span></h3>
-          <ul>
-            @foreach (var t in cards.Select(c => c.Tarefa))
-            {
-              <li>
-                @CorDaTriagem(t.Triagem)
-                <span class="card-numero">#@t.Numero()</span>
-                <button class="visao-titulo" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@t.Titulo</button>
-                @if (t.Importante) { <span class="card-importante" title="Importante" role="img" aria-label="Importante">@Icone("estrela")</span> }
-                <span class="visao-meta">@(t.Responsavel?.Nome ?? "Sem responsável")</span>
-                <span class="visao-meta @(t.Atrasada() ? "vencendo" : "")">@Data(t.Prazo)</span>
-              </li>
-            }
-          </ul>
+        var doProjeto = Model.Todos.Count(c => c.Tarefa.ProjetoId == projeto?.Id);
+        <section class="lista-projeto" aria-label="@(projeto?.Nome ?? "Sem projeto")">
+          <header>
+            <h3>@(projeto?.Nome ?? "Sem projeto")</h3>
+            <span class="lista-total">@doProjeto @(doProjeto == 1 ? "tarefa" : "tarefas")</span>
+          </header>
+      @foreach (var grupo in Model.Colunas)
+      {
+        var status = grupo.Status;
+        var cards = grupo.Cards.Where(c => c.Tarefa.ProjetoId == projeto?.Id).ToList();
+        if (cards.Count == 0) { continue; }
+        <details class="lista-grupo" open>
+          <summary>
+            <span class="lista-seta" aria-hidden="true">▸</span>
+            <span class="status @ClasseDoStatus(status)">@grupo.Titulo</span>
+            <span class="lista-total">@cards.Count @(cards.Count == 1 ? "tarefa" : "tarefas")</span>
+          </summary>
+          @if (cards.Count > 0)
+          {
+            <div class="lista-cabeca" aria-hidden="true">
+              <span>Nome</span><span>Responsável</span><span>Prazo</span><span>Triagem</span><span>Tags</span>
+            </div>
+            <ul>
+              @foreach (var t in cards.Select(c => c.Tarefa))
+              {
+                <li class="lista-linha">
+                  <span class="lista-nome">
+                    <span class="card-numero">#@t.Numero()</span>
+                    <button class="visao-titulo" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@t.Titulo</button>
+                    @if (t.Importante) { <span class="card-importante" title="Importante" role="img" aria-label="Importante">@Icone("estrela")</span> }
+                    @if (t.ResumoDaChecklist() is { } checklist) { <span class="visao-meta" title="Checklist">☑ @t.ChecklistFeitos()/@t.Checklist.Count</span> }
+                  </span>
+                  <span class="lista-campo" data-rotulo="Responsável">
+                    @if (t.Responsavel is { } r) { @Avatar(r) <span>@r.Nome</span> } else { <span class="visao-meta">—</span> }
+                  </span>
+                  <span class="lista-campo visao-meta @(t.Atrasada() ? "vencendo" : "")" data-rotulo="Prazo">@Data(t.Prazo)</span>
+                  <span class="lista-campo" data-rotulo="Triagem">
+                    @if (t.Triagem is { } tr) { @CorDaTriagem(tr) <span class="visao-meta">@tr.Titulo</span> } else { <span class="visao-meta">—</span> }
+                  </span>
+                  <span class="lista-campo" data-rotulo="Tags">
+                    @if (t.Tags.Count > 0)
+                    {
+                      <ul class="card-tags" aria-label="Tags">@foreach (var tag in t.Tags) { <li>@tag</li> }</ul>
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+          @if (Pode("tarefas.criar"))
+          {
+            <button class="lista-criar" type="button" data-novo data-extra="@ParaJson(new { status, projeto_id = projeto?.Id.ToString() ?? "", quadro_id = Model.Quadro?.Id.ToString() ?? "", coluna_id = grupo.ColunaId?.ToString() ?? "" })">+ Nova tarefa</button>
+          }
+        </details>
+      }
         </section>
       }
-      @if (tarefas.Count == 0) { <p class="quadro-vazio">Nenhuma tarefa com estes filtros.</p> }
+      @if (projetos.Count == 0) { <p class="quadro-vazio">Nenhuma tarefa com estes filtros.</p> }
     </div>
+    }
     break;
 
   case "tabela":
     {
     @* A antiga tela de Tarefas: todas as tarefas (também as concluídas há mais tempo), agrupadas por status e com o filtro. *@
     var tabela = tarefas.OrderBy(t => Array.IndexOf(Tarefa.OrdemNaLista, t.Status)).ThenBy(t => t.Id).ToList();
-    var classeStatus = new Dictionary<string, string> { ["Backlog"] = "backlog", ["A fazer"] = "", ["Em revisão"] = "revisao", ["Em andamento"] = "andamento", ["Pausada"] = "pausada", ["Concluída"] = "concluida" };
     @Filtros("Status")
 
     <div class="rolagem">
@@ -74,7 +130,7 @@
               <td @(Se(tarefa.Triagem is null, "class=\"fraco\"")) data-ordem="@(tarefa.Triagem?.Titulo ?? "—")" data-valores="@(tarefa.Triagem?.Titulo ?? "—")">@if (tarefa.Triagem is not null) {@CorDaTriagem(tarefa.Triagem)} else {<text>—</text>}</td>
               <td class="titulo">@(tarefa.Titulo)@if (relacionadas.Count > 0) {<text> </text><span class="relacoes" title="Relacionada a @(string.Join(", ", relacionadas.Select(r => r.Numero())))">↔ @relacionadas.Count</span>}</td>
               <td data-ordem="@Array.IndexOf(Tarefa.OrdemNaLista, tarefa.Status)" data-valores="@(tarefa.Status + (tarefa.Atrasada() ? "|Atrasada" : ""))">
-                <span class="status @classeStatus.GetValueOrDefault(tarefa.Status)">@tarefa.Status</span>
+                <span class="status @ClasseDoStatus(tarefa.Status)">@tarefa.Status</span>
                 @if (tarefa.Atrasada()) {<span class="status atrasada">Atrasada</span>}
               </td>
               <td @(Se(tarefa.Projeto is null, "class=\"fraco\""))>@(tarefa.Projeto?.Nome ?? "—")</td>

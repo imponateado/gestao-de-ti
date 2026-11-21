@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Globalization;
 using Gsti.Infra;
 
@@ -18,6 +19,74 @@ public class Projeto : Registro, IExclusaoLogica
     public string Nome { get; set; } = "";
     public List<Pessoa> Pessoas { get; set; } = [];
     public List<Tarefa> Tarefas { get; set; } = [];
+    public List<Quadro> Quadros { get; set; } = [];
+    public DateTime? DeletedAt { get; set; }
+    public int? ExcluidoPorId { get; set; }
+}
+
+/// <summary>
+/// Quadro de um projeto: um nome, as colunas e as tarefas dele (tarefas.quadro_id). Cada coluna é livre (título e ordem)
+/// e "conta como" um dos status fixos, que Concluída, atraso, sprint e relatórios usam.
+/// </summary>
+public class Quadro : Registro, IExclusaoLogica
+{
+    public int ProjetoId { get; set; }
+    public Projeto? Projeto { get; set; }
+    public string Nome { get; set; } = "";
+    public List<Coluna> Colunas { get; set; } = [];
+    /// <summary>O que vem depois do "+" no endereço de e-mail do quadro (voce+token@...); null = sem endereço.</summary>
+    public string? TokenDeEmail { get; set; }
+    /// <summary>Em que status (coluna) nasce a tarefa que chega pelo endereço do quadro.</summary>
+    public string StatusDoEmail { get; set; } = "A fazer";
+    public DateTime? DeletedAt { get; set; }
+    public int? ExcluidoPorId { get; set; }
+
+    /// <param name="status">Os status que viram coluna, na ordem; null = os seis.</param>
+    public static Quadro Novo(int projetoId, string nome, IEnumerable<string>? status = null) => new()
+    {
+        ProjetoId = projetoId, Nome = nome,
+        Colunas = (status ?? Tarefa.StatusPossiveis).Select((s, i) => new Coluna { Titulo = s, Status = s, Ordem = i }).ToList(),
+    };
+
+    /// <summary>Onde a tarefa aparece: a coluna dela; sem (ou de outro quadro), a primeira do status dela; senão a primeira.</summary>
+    public Coluna? ColunaDe(Tarefa tarefa)
+    {
+        var colunas = Colunas.OrderBy(c => c.Ordem).ThenBy(c => c.Id).ToList();
+        return colunas.FirstOrDefault(c => c.Id == tarefa.ColunaId) ?? colunas.FirstOrDefault(c => c.Status == tarefa.Status) ?? colunas.FirstOrDefault();
+    }
+
+    /// <summary>O endereço do quadro numa caixa conectada: o "+" chega na mesma caixa (Gmail e Outlook), que o sistema já lê.</summary>
+    public string? Endereco(string? caixa) =>
+        TokenDeEmail is null || caixa?.Split('@') is not [var local, var dominio] ? null : $"{local.Split('+')[0]}+{TokenDeEmail}@{dominio}";
+
+    private static readonly Regex Atalho = new(@"(?<=^|\s)([#@])([\p{L}\p{N}._-]+)");
+
+    /// <summary>"Erro no login #portal @ana" → título sem os atalhos, as #tags e os @apelidos (o que vem antes do @ no e-mail da pessoa).
+    /// Só os que existem saem do título; o resto fica como estava.</summary>
+    public static (string Titulo, List<string> Tags, List<string> Apelidos) LerAtalhos(string assunto, ICollection<string> tags, ICollection<string> apelidos)
+    {
+        var achadas = new List<string>();
+        var pessoas = new List<string>();
+        var titulo = Atalho.Replace(assunto, m =>
+        {
+            var nome = m.Groups[2].Value;
+            var (lista, achados) = m.Groups[1].Value == "#" ? (tags, achadas) : (apelidos, pessoas);
+            if (lista.FirstOrDefault(t => string.Equals(t, nome, StringComparison.OrdinalIgnoreCase)) is not { } existente) return m.Value;
+            achados.Add(existente);
+            return "";
+        });
+        return (Regex.Replace(titulo, @"\s+", " ").Trim(), achadas.Distinct().ToList(), pessoas);
+    }
+}
+
+/// <summary>Coluna de um quadro: título livre, ordem e o status fixo que as tarefas nela têm ("conta como").</summary>
+public class Coluna : Registro, IExclusaoLogica
+{
+    public int QuadroId { get; set; }
+    public Quadro? Quadro { get; set; }
+    public string Titulo { get; set; } = "";
+    public string Status { get; set; } = "";
+    public int Ordem { get; set; }
     public DateTime? DeletedAt { get; set; }
     public int? ExcluidoPorId { get; set; }
 }

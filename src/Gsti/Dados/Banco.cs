@@ -27,6 +27,8 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     public DbSet<Anexo> Anexos => Set<Anexo>();
     public DbSet<Time> Times => Set<Time>();
     public DbSet<Projeto> Projetos => Set<Projeto>();
+    public DbSet<Quadro> Quadros => Set<Quadro>();
+    public DbSet<Coluna> Colunas => Set<Coluna>();
     public DbSet<Triagem> Triagens => Set<Triagem>();
     public DbSet<Sprint> Sprints => Set<Sprint>();
     public DbSet<Diretriz> Diretrizes => Set<Diretriz>();
@@ -90,6 +92,8 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.HasOne(t => t.Triagem).WithMany(t => t.Tarefas).HasForeignKey(t => t.TriagemId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(t => t.Sprint).WithMany(s => s.Tarefas).HasForeignKey(t => t.SprintId).OnDelete(DeleteBehavior.SetNull);
             e.HasMany(t => t.Mensagens).WithOne(m => m.Tarefa).HasForeignKey(m => m.TarefaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Quadro>().WithMany().HasForeignKey(t => t.QuadroId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<Coluna>().WithMany().HasForeignKey(t => t.ColunaId).OnDelete(DeleteBehavior.SetNull);
             e.HasMany(t => t.RelacionadasComoA).WithMany(t => t.RelacionadasComoB).UsingEntity<TarefaRelacionada>(
                 r => r.HasOne<Tarefa>().WithMany().HasForeignKey(x => x.TarefaBId).OnDelete(DeleteBehavior.Cascade),
                 l => l.HasOne<Tarefa>().WithMany().HasForeignKey(x => x.TarefaAId).OnDelete(DeleteBehavior.Cascade),
@@ -128,6 +132,21 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.ToTable("projetos");
             e.HasQueryFilter(p => p.DeletedAt == null);
             e.HasIndex(p => p.Nome).IsUnique().HasFilter("deleted_at is null");
+        });
+
+        modelo.Entity<Quadro>(e =>
+        {
+            e.ToTable("quadros");
+            e.HasQueryFilter(q => q.DeletedAt == null && q.Projeto!.DeletedAt == null);
+            e.HasIndex(q => q.ProjetoId);
+            e.HasIndex(q => q.TokenDeEmail).IsUnique();
+        });
+
+        modelo.Entity<Coluna>(e =>
+        {
+            e.ToTable("colunas");
+            e.HasQueryFilter(c => c.DeletedAt == null && c.Quadro!.DeletedAt == null);
+            e.HasIndex(c => c.QuadroId);
         });
 
         modelo.Entity<Triagem>(e =>
@@ -268,6 +287,11 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     /// <summary>created_at e updated_at, como o Eloquent: created_at já preenchido (data do e-mail) é respeitado.</summary>
     public override int SaveChanges(bool aceitar)
     {
+        foreach (var tarefa in ChangeTracker.Entries<Tarefa>().Where(e => e.State is EntityState.Added or EntityState.Modified).ToList())
+        {
+            EncaixarNoQuadro(tarefa);
+        }
+
         var agora = Relogio.Agora;
         foreach (var entrada in ChangeTracker.Entries<Registro>())
         {
@@ -287,6 +311,55 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
 
     public override Task<int> SaveChangesAsync(bool aceitar, CancellationToken cancelamento = default) =>
         Task.FromResult(SaveChanges(aceitar));
+
+    /// <summary>
+    /// Mantém quadro e coluna coerentes com o projeto e o status: sem projeto, nenhum; quadro de outro projeto (ou nenhum),
+    /// o primeiro quadro do projeto. Mudou só a coluna (arrastou): o status vira o dela. Senão, a coluna segue o status.
+    /// </summary>
+    private void EncaixarNoQuadro(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Tarefa> entrada)
+    {
+        var tarefa = entrada.Entity;
+        if (tarefa.ProjetoId is not { } projetoId)
+        {
+            (tarefa.QuadroId, tarefa.ColunaId) = (null, null);
+            return;
+        }
+
+        var quadros = Quadros.Include(q => q.Colunas).Where(q => q.ProjetoId == projetoId).OrderBy(q => q.Id).ToList();
+        var nova = entrada.State == EntityState.Added;
+        var mudouColuna = nova ? tarefa.ColunaId is not null : entrada.Property(t => t.ColunaId).IsModified;
+        // Arrastou para a coluna de outro quadro do mesmo projeto: muda de quadro.
+        var daColuna = mudouColuna ? quadros.FirstOrDefault(q => q.Colunas.Any(c => c.Id == tarefa.ColunaId)) : null;
+        var quadro = daColuna ?? quadros.FirstOrDefault(q => q.Id == tarefa.QuadroId) ?? quadros.FirstOrDefault();
+        tarefa.QuadroId = quadro?.Id;
+        var coluna = quadro?.Colunas.FirstOrDefault(c => c.Id == tarefa.ColunaId);
+        var mudouStatus = !nova && entrada.Property(t => t.Status).IsModified;
+        if (coluna is not null && mudouColuna && !mudouStatus)
+        {
+            tarefa.Status = coluna.Status;
+        }
+        else if (coluna is null || coluna.Status != tarefa.Status)
+        {
+            tarefa.ColunaId = quadro?.Colunas.OrderBy(c => c.Ordem).ThenBy(c => c.Id).FirstOrDefault(c => c.Status == tarefa.Status)?.Id;
+        }
+    }
+
+    /// <summary>
+    /// Tarefas com projeto e sem quadro vão para o primeiro quadro do projeto, na coluna do status delas. Em SQL, para não
+    /// mexer no updated_at (a coluna Concluída usa a data para mostrar só as recentes).
+    /// </summary>
+    public void EncaixarTarefasSemQuadro(int? projetoId = null)
+    {
+        Database.ExecuteSql($"""
+            update tarefas set quadro_id = (select min(q.id) from quadros q where q.projeto_id = tarefas.projeto_id and q.deleted_at is null)
+            where projeto_id is not null and quadro_id is null and ({projetoId} is null or projeto_id = {projetoId})
+            """);
+        Database.ExecuteSql($"""
+            update tarefas set coluna_id = (select c.id from colunas c where c.quadro_id = tarefas.quadro_id and c.status = tarefas.status
+                and c.deleted_at is null order by c.ordem, c.id limit 1)
+            where quadro_id is not null and coluna_id is null and ({projetoId} is null or projeto_id = {projetoId})
+            """);
+    }
 
     /// <summary>Exclusão lógica: guarda quando e quem. Quem chama salva.</summary>
     public void Excluir(IExclusaoLogica registro)
@@ -492,6 +565,45 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             }
             SaveChanges();
             Database.ExecuteSqlRaw("pragma user_version = 2");
+        }
+
+        // Quadros e colunas por projeto. Projeto sem quadro continua com o quadro de sempre (os seis status).
+        if (!TemTabela("quadros"))
+        {
+            Database.ExecuteSqlRaw("""
+                create table quadros ("id" integer primary key autoincrement not null, "projeto_id" integer not null, "nome" text not null,
+                    "token_de_email" text null, "status_do_email" text not null, "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer,
+                    foreign key ("projeto_id") references projetos ("id") on delete cascade);
+                create index "IX_quadros_projeto_id" on quadros ("projeto_id");
+                create unique index "IX_quadros_token_de_email" on quadros ("token_de_email");
+                create table colunas ("id" integer primary key autoincrement not null, "quadro_id" integer not null, "titulo" text not null,
+                    "status" text not null, "ordem" integer not null, "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer,
+                    foreign key ("quadro_id") references quadros ("id") on delete cascade);
+                create unique index "IX_colunas_quadro_id_status" on colunas ("quadro_id", "status") where deleted_at is null;
+                """);
+        }
+
+        // Cada quadro com as suas tarefas e colunas livres (várias podem contar como o mesmo status).
+        if (!TemColuna("tarefas", "quadro_id"))
+        {
+            Database.ExecuteSqlRaw("""
+                alter table tarefas add column quadro_id integer null references quadros ("id") on delete set null;
+                alter table tarefas add column coluna_id integer null references colunas ("id") on delete set null;
+                create index "IX_tarefas_quadro_id" on tarefas ("quadro_id");
+                create index "IX_tarefas_coluna_id" on tarefas ("coluna_id");
+                drop index if exists "IX_colunas_quadro_id_status";
+                create index if not exists "IX_colunas_quadro_id" on colunas ("quadro_id");
+                """);
+            EncaixarTarefasSemQuadro();
+        }
+
+        // Projeto sem quadro (os de antes dos quadros) ganha o "Principal", com as tarefas dele.
+        var semQuadro = Projetos.Where(p => !Quadros.Any(q => q.ProjetoId == p.Id)).Select(p => p.Id).ToList();
+        if (semQuadro.Count > 0)
+        {
+            Quadros.AddRange(semQuadro.Select(id => Quadro.Novo(id, "Principal")));
+            SaveChanges();
+            EncaixarTarefasSemQuadro();
         }
 
         // "Aberta" deixou de existir: a tarefa ainda não começada é "A fazer".

@@ -347,7 +347,7 @@ document.addEventListener('change', (evento) => {
       if (resposta.ok) {
         ok.textContent = dados.mensagem;
         ok.hidden = false;
-        form.elements.para.value = '';
+        form.reset();
         return;
       }
       erro.textContent = Object.values(dados.errors ?? {}).flat()[0] ?? 'Não foi possível enviar. Tente de novo.';

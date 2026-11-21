@@ -588,6 +588,11 @@ dialog.folha.sem-animacao[open] {
   font-variant-numeric: tabular-nums;
 }
 
+/* "Ocultar sábado e domingo": só os cinco dias úteis, em colunas iguais */
+.sem-fim-de-semana .planner { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.sem-fim-de-semana .planner-dia.fim-de-semana,
+.sem-fim-de-semana .planner-faixa button:nth-child(n + 6) { display: none; }
+
 .planner-dia > header {
   justify-content: flex-start;
 }
@@ -727,6 +732,10 @@ dialog.folha.sem-animacao[open] {
     margin: 0 -16px 12px;
     padding: 8px 16px;
     background: var(--fundo);
+  }
+
+  .sem-fim-de-semana .planner-faixa {
+    grid-template-columns: repeat(5, 1fr);
   }
 
   .planner-faixa button {
@@ -1110,7 +1119,8 @@ main.planejamento table {
 }
 
 /* ------------------------------------------------------------ visões do quadro (abas, lista, calendário, Gantt, atividade) */
-.quadro-topo {
+.quadro-topo,
+.quadro-quadros {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1164,6 +1174,36 @@ main.planejamento table {
   margin: 0;
 }
 
+/* Painel do quadro (nome, colunas, endereço de e-mail): pode ser longo, rola dentro */
+.quadro-quadros .quadro-mais-painel {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+/* Todos os quadros empilhados: cada um com o seu título; rola a tela para ver o próximo */
+.quadro-secao + .quadro-secao { margin-top: 24px; }
+.quadro-secao-topo { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.quadro-secao-topo h3 { margin: 0; font-size: 15px; }
+.quadro-secao-topo a { color: inherit; }
+
+.quadro-status { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; border: 0; }
+.quadro-status legend { padding: 0; margin-bottom: 4px; }
+
+.quadro-colunas-config {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quadro-colunas-config li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 .quadro-visoes a {
   flex: none;
   display: inline-flex;
@@ -1204,27 +1244,90 @@ main.planejamento table {
 
 .visao-meta.vencendo, .visao-tabela .vencendo, .visao-evento.vencendo { color: var(--texto); font-weight: 700; }
 
-.visao-lista section + section { margin-top: 16px; }
-.visao-lista h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; }
+/* Lista no jeito do ClickUp: grupos recolhíveis por status, colunas alinhadas, "+ Nova tarefa" no fim */
+.visao-lista { display: grid; gap: 16px; }
 
-.visao-lista ul {
+.lista-projeto {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--borda-fraca);
+}
+
+.lista-projeto > header { display: flex; align-items: baseline; gap: 10px; }
+.lista-projeto > header h3 { margin: 0; font-size: 15px; }
+
+.lista-grupo > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.lista-grupo > summary::-webkit-details-marker { display: none; }
+
+.lista-seta {
+  display: inline-block;
+  width: 12px;
+  font-size: 11px;
+  color: var(--texto-fraco);
+  transition: transform 0.15s ease;
+}
+
+.lista-grupo[open] .lista-seta { transform: rotate(90deg); }
+.lista-total { font-size: 12px; color: var(--texto-fraco); }
+
+.lista-cabeca,
+.lista-linha {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 170px 100px 150px 170px;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 10px;
+}
+
+.lista-cabeca { font-size: 11px; text-transform: uppercase; color: var(--texto-fraco); }
+
+.lista-grupo > ul {
   margin: 0;
   padding: 0;
   list-style: none;
   border: 1px solid var(--borda-fraca);
 }
 
-.visao-lista li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  padding: 8px 10px;
+.lista-linha + .lista-linha { border-top: 1px solid var(--borda-fraca); }
+.lista-nome { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lista-nome .visao-titulo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista-nome .card-importante { margin-left: 0; }
+.lista-campo { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; }
+.lista-campo .card-tags { margin: 0; }
+
+.lista-criar {
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  color: var(--texto-fraco);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
 }
 
-.visao-lista li + li { border-top: 1px solid var(--borda-fraca); }
-.visao-lista .visao-titulo { flex: 1 1 200px; }
-.visao-lista .card-importante { margin-left: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .lista-linha:hover { background: var(--fundo-alt); }
+  .lista-criar:hover { color: var(--texto); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lista-seta { transition: none; }
+}
+
+@media (max-width: 720px) {
+  .lista-cabeca { display: none; }
+  .lista-linha { grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+  .lista-nome { grid-column: 1 / -1; }
+}
 
 .visao-tabela { font-variant-numeric: tabular-nums; }
 
@@ -1516,8 +1619,16 @@ main.planejamento table {
   .quadro-visoes a[aria-current] { border-bottom-color: var(--accent); color: var(--fg); }
   .visao-meta, .visao-nota, .visao-atividade time, .gantt-cabeca, .gantt-dia, .visao-semana { color: var(--fg-3); }
   .visao-meta.vencendo, .visao-tabela .vencendo, .visao-evento.vencendo { color: var(--er); font-weight: 500; }
-  .visao-lista ul, .visao-atividade { border-color: var(--line); border-radius: var(--r-md); background: var(--surface); }
-  .visao-lista li + li, .visao-atividade li + li { border-top-color: var(--line); }
+  .lista-projeto { border-color: var(--line); border-radius: var(--r-lg, var(--r-md)); background: var(--surface-2); }
+  .lista-projeto > header h3 { font: 600 15px var(--font); color: var(--fg); }
+  .lista-grupo > ul, .visao-atividade { border-color: var(--line); border-radius: var(--r-md); background: var(--surface); overflow: hidden; }
+  .lista-linha + .lista-linha, .visao-atividade li + li { border-top-color: var(--line); }
+  .lista-cabeca, .lista-total, .lista-seta, .lista-criar { color: var(--fg-3); }
+  .lista-cabeca { font: 500 11px var(--font); letter-spacing: 0.02em; }
+  @media (hover: hover) and (pointer: fine) {
+    .lista-linha:hover { background: var(--hover); }
+    .lista-criar:hover { color: var(--fg); }
+  }
   .visao-calendario { border-color: var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
   .visao-semana, .visao-dia { border-color: var(--line); }
   .visao-dia.fora, .gantt-faixa.fim { background: var(--surface-2); }

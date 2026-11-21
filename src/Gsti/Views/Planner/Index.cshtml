@@ -18,8 +18,10 @@
 }
 
 <div class="barra">
-  <h2>Planner@(Model.SoLeitura ? $" de {Model.Dono.Nome}" : "")</h2>
+  <h2>Planner semanal@(Model.SoLeitura ? $" de {Model.Dono.Nome}" : "")</h2>
   <div class="planner-acoes">
+    @* Preferência de quem olha, guardada no navegador (o script no fim da página). *@
+    <label class="quadro-caixa"><input type="checkbox" data-ocultar-fim-de-semana> Ocultar sábado e domingo</label>
     @* As ausências não têm aba no menu: entram por aqui. *@
     @if (Pode("ausencias.ver"))
     {
@@ -232,6 +234,25 @@
     <script src="@Asset("js/arrastar.js")"></script>
   }
   <script>
+    // Ocultar sábado e domingo: fica guardado no navegador. No celular, se o dia mostrado sumir, vai para a segunda.
+    (() => {
+      const caixa = document.querySelector('[data-ocultar-fim-de-semana]');
+      const chave = 'planner.ocultarFimDeSemana';
+      const aplicar = (ocultar) => {
+        document.body.classList.toggle('sem-fim-de-semana', ocultar);
+        const escolhido = document.querySelector('.planner-dia.escolhido.fim-de-semana');
+        if (ocultar && escolhido) document.querySelector('.planner-faixa button')?.click();
+      };
+      let ocultar = false;
+      try { ocultar = localStorage.getItem(chave) === '1'; } catch { }
+      caixa.checked = ocultar;
+      aplicar(ocultar);
+      caixa.addEventListener('change', () => {
+        try { localStorage.setItem(chave, caixa.checked ? '1' : '0'); } catch { }
+        aplicar(caixa.checked);
+      });
+    })();
+
     (() => {
       // Celular: a faixa escolhe o dia mostrado.
       const faixa = document.querySelector('.planner-faixa');

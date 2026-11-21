@@ -2,7 +2,7 @@ namespace Gsti.Testes;
 
 public class PlanejamentoMenuTest : TesteBase
 {
-    private static readonly string[] Ferramentas = ["/kanban", "/eisenhower", "/planner", "/lembretes"];
+    private static readonly string[] Ferramentas = ["/planner", "/kanban", "/lembretes"];
 
     /// <summary>O trecho de um &lt;nav&gt; da página: o menu lateral (sem aria-label) ou a barra inferior.</summary>
     private static string Trecho(string corpo, string abertura)
@@ -20,15 +20,17 @@ public class PlanejamentoMenuTest : TesteBase
     {
         EntrarComo("Ana", "ana@exemplo.com", "Analista", admin: false);
         var menu = Trecho(Get("/kanban?visao=tabela").AssertOk().Corpo, "<nav aria-label=\"Principal\">");
-        Assert.Equal(["/kanban", "/planner", "/lembretes"], Links(menu));
+        Assert.Equal(Ferramentas, Links(menu));
     }
 
     [Fact]
-    public void Gestor_ve_as_quatro_ferramentas()
+    public void Gestor_acha_o_eisenhower_numa_aba_do_kanban_e_nao_no_menu()
     {
         EntrarComo("Gil", "gil@exemplo.com", "Gestor", admin: false);
-        var menu = Trecho(Get("/kanban?visao=tabela").AssertOk().Corpo, "<nav aria-label=\"Principal\">");
-        Assert.Equal(Ferramentas, Links(menu));
+        var corpo = Get("/kanban?visao=tabela").AssertOk().Corpo;
+        Assert.Equal(Ferramentas, Links(Trecho(corpo, "<nav aria-label=\"Principal\">")));
+        Assert.DoesNotContain("href=\"/eisenhower\"", corpo);
+        Assert.Contains("visao=eisenhower", corpo);
     }
 
     [Fact]
@@ -36,7 +38,7 @@ public class PlanejamentoMenuTest : TesteBase
     {
         EntrarComo("Ana", "ana@exemplo.com", "Analista", admin: false);
         var barra = Trecho(Get("/kanban").AssertOk().Corpo, "<nav class=\"barra-inferior\" aria-label=\"Planejamento\"");
-        Assert.Equal(["/kanban", "/planner", "/lembretes"], Links(barra));
+        Assert.Equal(Ferramentas, Links(barra));
         Assert.Contains("href=\"/kanban\" aria-current=\"page\"", barra);
         Assert.DoesNotContain("href=\"/planner\" aria-current", barra);
     }
@@ -57,7 +59,7 @@ public class PlanejamentoMenuTest : TesteBase
         var times = Get("/times").AssertOk().AssertSee("<a href=\"/pessoas\" title=\"Pessoas\" aria-current=\"page\">", false).Corpo;
         Assert.Contains("<a href=\"/times\" aria-current=\"page\">Times</a>", Trecho(times, "<nav class=\"sub\""));
         Assert.DoesNotContain("title=\"Times\"", Trecho(times, "<nav aria-label=\"Principal\">"));
-        Get("/ausencias").AssertSee("<a href=\"/planner\" title=\"Planner\" aria-current=\"page\">", false);
+        Get("/ausencias").AssertSee("<a href=\"/planner\" title=\"Planner semanal\" aria-current=\"page\">", false);
     }
 
     [Fact]

@@ -143,6 +143,8 @@ public class Validador(Entrada entrada)
         ["data"] = "data", ["hora"] = "hora", ["duracao_minutos"] = "duração", ["repetir_semanalmente"] = "repetir toda semana", ["tarefa_id"] = "tarefa", ["ocorrencia"] = "dia de origem",
         ["quando"] = "quando", ["repetir"] = "repetição", ["tocado_ate"] = "toque dispensado", ["adiado_ate"] = "adiamento",
         ["tags"] = "tags", ["checklist"] = "checklist", ["semana"] = "semana", ["para"] = "destinatários", ["na_conversa"] = "aviso por e-mail", ["situacao"] = "status", ["situacao_outro"] = "status", ["checklist.*"] = "item da checklist",
+        ["status_do_email"] = "coluna do e-mail", ["quadro_id"] = "quadro", ["coluna_id"] = "coluna", ["mover_para"] = "coluna de destino", ["ordem"] = "ordem", ["quadro"] = "quadro", ["coluna"] = "coluna",
+        ["cc"] = "cópia", ["cco"] = "cópia oculta", ["assunto"] = "assunto", ["mensagem"] = "mensagem", ["incluir_anexos"] = "anexos da tarefa",
     };
 
     public Entrada Entrada { get; } = entrada;

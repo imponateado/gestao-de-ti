@@ -70,7 +70,8 @@ public class ProjetoController : ControladorBase
     [HttpPost("/projetos"), Pode("projetos.criar")]
     public async Task<IActionResult> Salvar()
     {
-        Banco.Projetos.Add(new Projeto { Nome = await Validar(0) });
+        // Todo projeto nasce com um quadro; projeto antigo sem quadro mostra os seis status até criar o primeiro.
+        Banco.Projetos.Add(new Projeto { Nome = await Validar(0), Quadros = [Quadro.Novo(0, "Principal")] });
         Banco.SaveChanges();
         return Voltar("/projetos", "Projeto adicionado.");
     }

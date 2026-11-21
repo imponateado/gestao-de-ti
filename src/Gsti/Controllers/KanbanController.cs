@@ -20,7 +20,7 @@ public class KanbanController : ControladorBase
     public static readonly OrderedDictionary<string, string> Visoes = new()
     {
         ["quadro"] = "Quadro", ["lista"] = "Lista", ["tabela"] = "Tabela",
-        ["calendario"] = "Calendário", ["gantt"] = "Gantt", ["atividade"] = "Atividade",
+        ["calendario"] = "Calendário", ["gantt"] = "Gantt", ["eisenhower"] = "Eisenhower", ["atividade"] = "Atividade",
     };
 
     /// <summary>Quantos eventos a aba Atividade mostra.</summary>
@@ -29,14 +29,15 @@ public class KanbanController : ControladorBase
     /// <param name="DeEmail">A tarefa veio de um e-mail (tem mensagem com impressão): pode ser avisada na conversa dele.</param>
     public record Card(Tarefa Tarefa, int Mensagens, int Anexos, bool DeEmail = false);
 
-    public record Filtro(int? ProjetoId, int? ResponsavelId, int? SprintId, bool Importantes, string? Tag = null)
+    public record Filtro(int? ProjetoId, int? ResponsavelId, int? SprintId, bool Importantes, string? Tag = null, int? QuadroId = null)
     {
-        public bool Vazio => this == new Filtro(null, null, null, false);
+        public bool Vazio => this with { QuadroId = null } == new Filtro(null, null, null, false);
 
         /// <summary>Os filtros como query string (sem "?"), para as abas, o calendário e a planilha.</summary>
         public string Query() => string.Join("&", new[]
         {
             ProjetoId is { } p ? $"projeto_id={p}" : null,
+            QuadroId is { } q ? $"quadro_id={q}" : null,
             ResponsavelId is { } r ? $"responsavel_id={r}" : null,
             SprintId is { } s ? $"sprint_id={s}" : null,
             Importantes ? "importantes=1" : null,
@@ -51,10 +52,23 @@ public class KanbanController : ControladorBase
     /// uma relacionada que ficasse fora seria desfeita ao salvar.</param>
     /// <param name="Mes">Primeiro dia do mês do calendário.</param>
     /// <param name="Eventos">Só na aba Atividade.</param>
-    public record Tela(Dictionary<string, List<Card>> Colunas, Filtro Filtro, TarefaController.Tela Tarefas, ISet<int> Visiveis,
-        string Visao, DateOnly Mes, List<Mensagem> Eventos, List<string> Tags)
+    /// <summary>Uma coluna da tela: sem quadro, um status (Chave = status); com quadro, uma coluna dele.</summary>
+    public record Grupo(string Chave, string Titulo, string Status, int? ColunaId, List<Card> Cards);
+
+    /// <summary>Um quadro na tela com todos empilhados; Quadro null = as tarefas sem quadro (sem projeto), pelos seis status.</summary>
+    public record Secao(Quadro? Quadro, List<Grupo> Colunas)
     {
-        public IEnumerable<Card> Todos => Colunas.Values.SelectMany(c => c);
+        public int Total => Colunas.Sum(c => c.Cards.Count);
+    }
+
+    /// <param name="Quadro">O quadro aberto pela aba (quadro_id); Colunas são as dele. Sem, Colunas são os seis status.</param>
+    /// <param name="Secoes">Na visão Quadro sem quadro aberto: todos os quadros (do projeto filtrado ou de todos), um embaixo do outro.</param>
+    /// <param name="Quadros">Os quadros do projeto filtrado, para as abas.</param>
+    /// <param name="Caixas">Os e-mails das contas conectadas da pessoa, para mostrar o endereço do quadro.</param>
+    public record Tela(List<Grupo> Colunas, Filtro Filtro, TarefaController.Tela Tarefas, ISet<int> Visiveis,
+        string Visao, DateOnly Mes, List<Mensagem> Eventos, List<string> Tags, Quadro? Quadro = null, List<Quadro>? Quadros = null, List<string>? Caixas = null, List<Secao>? Secoes = null)
+    {
+        public IEnumerable<Card> Todos => Colunas.SelectMany(c => c.Cards);
     }
 
     [HttpGet("/kanban"), Pode("tarefas.ver")]
@@ -62,12 +76,28 @@ public class KanbanController : ControladorBase
     {
         var entrada = await LerEntrada();
         var filtro = LerFiltro(entrada);
-        var visao = entrada.Texto("visao") is { } v && Visoes.ContainsKey(v) ? v : Visoes.GetAt(0).Key;
+        // Os quadros do projeto filtrado (ou de todos). A aba abre um; sem aba, a visão Quadro mostra todos empilhados.
+        var quadros = Banco.Quadros.Where(q => filtro.ProjetoId == null || q.ProjetoId == filtro.ProjetoId)
+            .Include(q => q.Colunas).Include(q => q.Projeto).ToList()
+            .EmOrdemAlfabetica(q => q.Projeto!.Nome + " " + q.Id.ToString("D9"));
+        var quadro = quadros.FirstOrDefault(q => q.Id == filtro.QuadroId);
+        filtro = filtro with { QuadroId = quadro?.Id };
+        var visao = entrada.Texto("visao") is { } v && Visoes.ContainsKey(v) && (v != "eisenhower" || Eu.TemPermissao("eisenhower.ver")) ? v : Visoes.GetAt(0).Key;
         var mes = DateOnly.TryParseExact(entrada.Texto("mes"), "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var m)
             ? m : new DateOnly(Relogio.Hoje.Year, Relogio.Hoje.Month, 1);
 
-        var cards = Ordenar(ComTag(Cards(Consultar(filtro, todas: visao == "tabela")), filtro));
-        var colunas = Tarefa.StatusPossiveis.ToDictionary(s => s, s => cards.Where(c => c.Tarefa.Status == s).ToList());
+        var consulta = Consultar(filtro, todas: visao == "tabela");
+        if (quadro is not null) consulta = consulta.Where(t => t.QuadroId == quadro.Id);
+        var cards = Ordenar(ComTag(Cards(consulta), filtro));
+        // Com quadro, as colunas dele e as tarefas dele; sem, os seis status.
+        var colunas = quadro is null ? PorStatus(cards) : DoQuadro(quadro, cards);
+        List<Secao>? secoes = null;
+        if (quadro is null && visao == "quadro" && quadros.Count > 0)
+        {
+            secoes = quadros.Select(q => new Secao(q, DoQuadro(q, cards.Where(c => c.Tarefa.QuadroId == q.Id).ToList()))).ToList();
+            var soltas = cards.Where(c => !quadros.Any(q => q.Id == c.Tarefa.QuadroId)).ToList();
+            if (soltas.Count > 0) secoes.Add(new Secao(null, PorStatus(soltas)));
+        }
         var ids = cards.Select(c => c.Tarefa.Id).ToList();
         var eventos = visao != "atividade" ? [] : Banco.Mensagens
             .Where(e => e.Tipo == Mensagem.TipoEvento && ids.Contains(e.TarefaId))
@@ -78,8 +108,16 @@ public class KanbanController : ControladorBase
         return View(new Tela(colunas, filtro, TarefaController.MontarTela(Banco, cards.Select(c => c.Tarefa).ToList()),
             Banco.TarefasVisiveisPara(Eu).Select(t => t.Id).ToHashSet(), visao, mes, eventos,
             // As tags de todas as tarefas que a pessoa vê, para o filtro.
-            Banco.TarefasVisiveisPara(Eu).Select(t => t.Tags).ToList().SelectMany(t => t).DistinctBy(t => t.ToLowerInvariant()).ToList().EmOrdemAlfabetica(t => t)));
+            Banco.TarefasVisiveisPara(Eu).Select(t => t.Tags).ToList().SelectMany(t => t).DistinctBy(t => t.ToLowerInvariant()).ToList().EmOrdemAlfabetica(t => t),
+            quadro, quadros, Banco.Conexoes.Where(c => c.PessoaId == Eu.Id && c.Email != null).Select(c => c.Email!).ToList(), secoes));
     }
+
+    private static List<Grupo> PorStatus(List<Card> cards) =>
+        Tarefa.StatusPossiveis.Select(s => new Grupo(s, s, s, null, cards.Where(c => c.Tarefa.Status == s).ToList())).ToList();
+
+    private static List<Grupo> DoQuadro(Quadro quadro, List<Card> cards) => quadro.Colunas.OrderBy(c => c.Ordem).ThenBy(c => c.Id)
+        .Select(col => new Grupo(col.Id.ToString(), col.Titulo, col.Status, col.Id, cards.Where(c => c.Tarefa.QuadroId == quadro.Id && quadro.ColunaDe(c.Tarefa) == col).ToList()))
+        .ToList();
 
     /// <summary>A planilha das tarefas do quadro (com os mesmos filtros), para abrir no Excel ou no Google Planilhas.</summary>
     [HttpGet("/kanban/tarefas.csv"), Pode("tarefas.ver")]
@@ -121,7 +159,7 @@ public class KanbanController : ControladorBase
     }
 
     private static Filtro LerFiltro(Entrada entrada) =>
-        new(entrada.Inteiro("projeto_id"), entrada.Inteiro("responsavel_id"), entrada.Inteiro("sprint_id"), entrada.Booleano("importantes"), entrada.Texto("tag"));
+        new(entrada.Inteiro("projeto_id"), entrada.Inteiro("responsavel_id"), entrada.Inteiro("sprint_id"), entrada.Booleano("importantes"), entrada.Texto("tag"), entrada.Inteiro("quadro_id"));
 
     // shortcut: a tag é filtrada em memória (a coluna é JSON); levar para SQL (json_each) se o quadro ficar lento.
     private static List<Card> ComTag(List<Card> cards, Filtro filtro) => filtro.Tag is not { } tag ? cards

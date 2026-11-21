@@ -16,21 +16,27 @@ public class EisenhowerController : ControladorBase
     [HttpGet("/eisenhower"), Pode("eisenhower.ver")]
     public IActionResult Index()
     {
-        // Só as não concluídas; urgente é pela triagem (Tarefa.Urgente), como no Kanban.
-        var cards = KanbanController.Cards(Banco.TarefasVisiveisPara(Eu).Where(t => t.Status != "Concluída"))
+        var cards = KanbanController.Cards(Banco.TarefasVisiveisPara(Eu).Where(t => t.Status != "Concluída"));
+        return View(new Tela(Quadrantes(cards), TarefaController.MontarTela(Banco, cards.Select(c => c.Tarefa).ToList()),
+            Banco.TarefasVisiveisPara(Eu).Select(t => t.Id).ToHashSet()));
+    }
+
+    /// <summary>Os quatro quadrantes das tarefas não concluídas, por prazo. Também a aba Eisenhower do Kanban.</summary>
+    public static List<Quadrante> Quadrantes(IEnumerable<KanbanController.Card> todos)
+    {
+        // Urgente é pela triagem ou pelo prazo (Tarefa.Urgente), como no Kanban.
+        var cards = todos.Where(c => c.Tarefa.Status != "Concluída")
             .OrderBy(c => c.Tarefa.Prazo ?? DateOnly.MaxValue).ThenBy(c => c.Tarefa.Id)
             .ToList();
 
         List<KanbanController.Card> Em(bool importante, bool urgente) => cards.Where(c => c.Tarefa.Importante == importante && c.Tarefa.Urgente() == urgente).ToList();
 
-        var quadrantes = new List<Quadrante>
-        {
+        return
+        [
             new("fazer-agora", "Fazer agora", true, true, "Importante · urgente", "Faça você mesmo, hoje", "Nada pegando fogo", Em(true, true)),
             new("agendar", "Agendar", true, false, "Importante · não urgente", "Reserve um horário para fazer", "Solte aqui o que merece um horário", Em(true, false)),
             new("delegar", "Delegar", false, true, "Não importante · urgente", "Passe para quem possa fazer", "Nada para repassar agora", Em(false, true)),
             new("eliminar", "Eliminar", false, false, "Não importante · não urgente", "Corte ou deixe para depois", "Nada para cortar agora", Em(false, false)),
-        };
-        return View(new Tela(quadrantes, TarefaController.MontarTela(Banco, cards.Select(c => c.Tarefa).ToList()),
-            Banco.TarefasVisiveisPara(Eu).Select(t => t.Id).ToHashSet()));
+        ];
     }
 }

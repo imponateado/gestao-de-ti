@@ -36,6 +36,8 @@ public class TarefaController : ControladorBase
         ["status"] = tarefa.Status,
         ["responsavel_id"] = tarefa.ResponsavelId,
         ["projeto_id"] = tarefa.ProjetoId,
+        ["quadro_id"] = tarefa.QuadroId,
+        ["coluna_id"] = tarefa.ColunaId,
         ["triagem_id"] = tarefa.TriagemId,
         ["importante"] = tarefa.Importante,
         ["sprint_id"] = tarefa.SprintId,
@@ -196,6 +198,8 @@ public class TarefaController : ControladorBase
             .Campo("urgente", Validador.Booleano)
             .Campo("responsavel_id", Validador.Inteiro, Existe(banco.Pessoas.Where(p => p.Situacao == Pessoa.Ativa)))
             .Campo("projeto_id", Validador.Inteiro, Existe(banco.Projetos))
+            .Campo("quadro_id", Validador.Inteiro, Existe(banco.Quadros))
+            .Campo("coluna_id", Validador.Inteiro, Existe(banco.Colunas))
             .Campo("triagem_id", Validador.Inteiro, Existe(banco.Triagens))
             .Campo("sprint_id", Validador.Inteiro, Existe(banco.Sprints))
             .Campo("prazo", Validador.Data)
@@ -233,6 +237,9 @@ public class TarefaController : ControladorBase
         if (!parcial || entrada.Tem("importante")) tarefa.Importante = entrada.Booleano("importante");
         if (entrada.Tem("responsavel_id")) tarefa.ResponsavelId = entrada.Inteiro("responsavel_id");
         if (entrada.Tem("projeto_id")) tarefa.ProjetoId = entrada.Inteiro("projeto_id");
+        // Quadro e coluna: o Banco.SaveChanges confere com o projeto e, se só a coluna mudou (arrastar), põe o status dela.
+        if (entrada.Tem("quadro_id")) tarefa.QuadroId = entrada.Inteiro("quadro_id");
+        if (entrada.Tem("coluna_id")) tarefa.ColunaId = entrada.Inteiro("coluna_id");
         if (entrada.Tem("triagem_id")) tarefa.TriagemId = entrada.Inteiro("triagem_id");
         if (entrada.Tem("sprint_id")) tarefa.SprintId = entrada.Inteiro("sprint_id");
         if (entrada.Tem("prazo")) tarefa.Prazo = entrada.Texto("prazo") is { } prazo ? DateOnly.Parse(prazo, CultureInfo.InvariantCulture) : null;

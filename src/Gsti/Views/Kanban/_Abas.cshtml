@@ -5,11 +5,11 @@
     var icones = new Dictionary<string, string>
     {
         ["quadro"] = "kanban", ["lista"] = "tarefas", ["tabela"] = "tabela",
-        ["calendario"] = "planner", ["gantt"] = "gantt", ["atividade"] = "atividade",
+        ["calendario"] = "planner", ["gantt"] = "gantt", ["eisenhower"] = "eisenhower", ["atividade"] = "atividade",
     };
 }
 <div class="quadro-visoes" role="navigation" aria-label="Visões">
-  @foreach (var (chave, nome) in KanbanController.Visoes)
+  @foreach (var (chave, nome) in KanbanController.Visoes.Where(v => v.Key != "eisenhower" || Pode("eisenhower.ver")))
   {
     <a @(Se(Model.Atual == chave, "aria-current=\"page\"")) href="@Model.Filtro.Url(chave)">@Icone(icones[chave])@nome</a>
   }

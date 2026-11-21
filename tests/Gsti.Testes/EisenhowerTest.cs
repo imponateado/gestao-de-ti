@@ -109,4 +109,19 @@ public class EisenhowerTest : TesteBase
         EntrarComo();
         Get("/eisenhower").AssertOk();
     }
+
+    [Fact]
+    public void Aba_do_kanban_mostra_a_matriz_com_os_filtros_e_so_para_quem_ve_a_matriz()
+    {
+        EntrarComo();
+        CriarTarefa("Importante do portal", extra: t => t.Importante = true);
+        var feita = CriarTarefa("Já feita", "Concluída", t => t.Importante = true);
+
+        Get("/kanban?visao=eisenhower").AssertOk()
+            .AssertSee("data-quadrante=\"agendar\"", false).AssertSee("Importante do portal").AssertDontSee($"data-url=\"/tarefas/{feita.Id}\"", false)
+            .AssertSee("id=\"mover\"", false);
+
+        EntrarComo("Ana", "ana@exemplo.com", "Analista", admin: false);
+        Get("/kanban?visao=eisenhower").AssertOk().AssertDontSee("data-quadrante", false).AssertDontSee(">Eisenhower</a>", false);
+    }
 }

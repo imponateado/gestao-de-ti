@@ -4,27 +4,22 @@
     var podeCriar = Pode("tarefas.criar");
     var filtro = Model.Filtro;
     var ativos = new object?[] { filtro.ProjetoId, filtro.ResponsavelId, filtro.SprintId, filtro.Importantes ? true : null, filtro.Tag }.Count(f => f is not null);
-    string Ancora(string status) => "coluna-" + Array.IndexOf(Tarefa.StatusPossiveis, status);
-    // Estado vazio: um convite para usar a coluna, não só "nenhum card".
-    var vazio = new Dictionary<string, string>
-    {
-        ["Backlog"] = "Guarde aqui o que ainda não tem vez",
-        ["A fazer"] = "Solte aqui o que é para começar",
-        ["Em andamento"] = "Arraste para cá o que você começou",
-        ["Em revisão"] = "Solte aqui o que espera uma segunda olhada",
-        ["Pausada"] = "Solte aqui o que estiver travado",
-        ["Concluída"] = $"Nada concluído nos últimos {KanbanController.DiasDeConcluidas} dias",
-    };
+    // O "+ Nova tarefa" do topo leva o quadro aberto (na primeira coluna dele).
+    object Extra(KanbanController.Grupo? g) => Model.Quadro is { } q
+        ? new { status = q.Colunas.OrderBy(c => c.Ordem).ThenBy(c => c.Id).First().Status, projeto_id = q.ProjetoId.ToString(), quadro_id = q.Id.ToString(), coluna_id = "" }
+        : new { status = "A fazer" };
 }
 
 <div class="barra">
   <h2>Kanban</h2>
   @if (podeCriar)
   {
-    <button class="botao cheio" type="button" data-novo>+ Nova tarefa</button>
-    @section acao { <button class="botao cheio flutuante" type="button" data-novo title="Nova tarefa" aria-label="Nova tarefa">+</button> }
+    <button class="botao cheio" type="button" data-novo data-extra="@ParaJson(Extra(null))">+ Nova tarefa</button>
+    @section acao { <button class="botao cheio flutuante" type="button" data-novo data-extra="@ParaJson(Extra(null))" title="Nova tarefa" aria-label="Nova tarefa">+</button> }
   }
 </div>
+
+@await Html.PartialAsync("~/Views/Kanban/_Quadro.cshtml", Model)
 
 <div class="quadro-topo nao-imprimir">
 @* As visões são as mesmas tarefas filtradas; cada aba leva os filtros junto. *@
@@ -37,6 +32,7 @@
     @* Filtros no servidor (query string); a legenda mostra o que cada cor de triagem quer dizer. *@
     <form class="quadro-filtros" method="get" action="/kanban">
       <input type="hidden" name="visao" value="@Model.Visao">
+      @if (filtro.QuadroId is { } quadroId) { <input type="hidden" name="quadro_id" value="@quadroId"> }
       <label>Projeto
         <select name="projeto_id">
           <option value="">Todos</option>
@@ -103,40 +99,39 @@
 }
 else
 {
-@* Celular: uma coluna por vez; os chips levam direto a cada uma e acompanham a rolagem. *@
-<nav class="quadro-chips" aria-label="Colunas">
-  @foreach (var (status, cards) in Model.Colunas)
+@if (Model.Secoes is null)
+{
+  @* Celular: uma coluna por vez; os chips levam direto a cada uma e acompanham a rolagem. *@
+  <nav class="quadro-chips" aria-label="Colunas">
+    @foreach (var (g, i) in Model.Colunas.Select((g, i) => (g, i)))
+    {
+      var ancora = $"coluna-{Model.Quadro?.Id ?? 0}-{i}";
+      <a href="#@ancora" data-chip="@ancora">@g.Titulo <span data-contador="@g.Cards.Count" data-de="@ancora">@g.Cards.Count</span></a>
+    }
+  </nav>
+  @await Html.PartialAsync("~/Views/Kanban/_Colunas.cshtml", (Model, Model.Quadro, Model.Colunas))
+}
+else
+{
+  @* Todos os quadros, um embaixo do outro, para comparar rolando a tela; os cards passam de um quadro para outro arrastando. *@
+  @foreach (var secao in Model.Secoes)
   {
-    <a href="#@Ancora(status)" data-chip="@Ancora(status)">@status <span data-contador="@cards.Count" data-de="@Ancora(status)">@cards.Count</span></a>
-  }
-</nav>
-
-<div class="quadro" data-quadro>
-  @foreach (var (status, cards) in Model.Colunas)
-  {
-    var ancora = Ancora(status);
-    <section class="quadro-coluna" id="@ancora" aria-labelledby="titulo-@ancora" data-soltar data-campo="status" data-valor="@status" data-nome="@status">
-      <header>
-        <h3 id="titulo-@ancora">@status</h3>
-        <span class="quadro-contador" data-contador="@cards.Count" data-de="@ancora">@cards.Count</span>
+    var q = secao.Quadro;
+    <section class="quadro-secao" aria-label="@(q is null ? "Sem quadro" : $"{q.Projeto?.Nome} · {q.Nome}")">
+      <header class="quadro-secao-topo">
+        <h3>
+          @if (q is null) { <text>Sem projeto</text> }
+          else { <a href="@((filtro with { ProjetoId = q.ProjetoId, QuadroId = q.Id }).Url("quadro"))">@q.Projeto?.Nome · @q.Nome</a> }
+        </h3>
+        <span class="lista-total">@secao.Total @(secao.Total == 1 ? "tarefa" : "tarefas")</span>
       </header>
-      <ol class="quadro-cards" data-itens>
-        @foreach (var card in cards)
-        {
-          @await Html.PartialAsync("~/Views/Shared/_Card.cshtml", (card, Model.Visiveis))
-        }
-        <li class="quadro-vazio">@vazio[status]</li>
-      </ol>
-      @if (podeCriar)
-      {
-        <button class="quadro-criar" type="button" data-novo data-extra="@ParaJson(new { status })">+ Criar tarefa</button>
-      }
+      @await Html.PartialAsync("~/Views/Kanban/_Colunas.cshtml", (Model, q, secao.Colunas))
     </section>
   }
-</div>
+}
 }
 
-@if (podeEditar && Model.Visao == "quadro")
+@if (podeEditar && Model.Visao is "quadro" or "eisenhower")
 {
   @await Html.PartialAsync("~/Views/Shared/_Mover.cshtml")
 }

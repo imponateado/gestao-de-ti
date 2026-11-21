@@ -9,7 +9,13 @@
       <p class="fraco" data-enviar-email-tarefa></p>
       <label>Para <input name="para" type="text" inputmode="email" autocomplete="email" required maxlength="1000"
                          placeholder="nome@empresa.com, outra@empresa.com"></label>
-      <p class="fraco">Vão os dados da tarefa e todo o histórico (mensagens e mudanças), pela sua conta de e-mail conectada.</p>
+      <label>Cc <input name="cc" type="text" inputmode="email" maxlength="1000"></label>
+      <label>Cco <input name="cco" type="text" inputmode="email" maxlength="1000"></label>
+      <label>Assunto <input name="assunto" type="text" maxlength="250" placeholder="[#número] título da tarefa"></label>
+      <label>Mensagem <textarea name="mensagem" rows="4" maxlength="5000" placeholder="Opcional. Vai antes dos dados da tarefa."></textarea></label>
+      <p class="fraco">No assunto e na mensagem: <code>{{card.titulo}}</code>, <code>{{card.numero}}</code>, <code>{{card.coluna}}</code>, <code>{{card.descricao}}</code>.</p>
+      <label class="quadro-caixa"><input type="checkbox" name="incluir_anexos" value="1"> Incluir os anexos da tarefa (até @EnvioPorEmailController.MaximoDeAnexosEmMb MB juntos)</label>
+      <p class="fraco">Vão os dados da tarefa e todo o histórico (mensagens e mudanças), pela sua conta de e-mail conectada. As respostas voltam para a conversa da tarefa.</p>
       <p class="chat-erro" role="alert" data-enviar-email-erro hidden></p>
       <p role="status" data-enviar-email-ok hidden></p>
     </div>

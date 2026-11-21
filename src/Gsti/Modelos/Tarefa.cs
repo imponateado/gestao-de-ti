@@ -24,6 +24,10 @@ public class Tarefa : Registro, IExclusaoLogica
     public Triagem? Triagem { get; set; }
     public int? SprintId { get; set; }
     public Sprint? Sprint { get; set; }
+    /// <summary>O quadro do projeto em que a tarefa está e a coluna dele. Banco.SaveChanges mantém os dois coerentes
+    /// com o projeto e o status (Banco.EncaixarNoQuadro).</summary>
+    public int? QuadroId { get; set; }
+    public int? ColunaId { get; set; }
 
     /// <summary>Etiquetas livres, digitadas no modal (coluna JSON). Comparadas sem diferenciar maiúsculas.</summary>
     public List<string> Tags { get; set; } = [];

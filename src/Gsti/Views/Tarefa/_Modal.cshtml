@@ -15,7 +15,7 @@
         data-titulo-editar="Tarefa"
         data-usuario="@Eu!.Id"
         data-chat="@Eu.ModoDeChat()"
-        data-padrao="@ParaJson(new { status = "A fazer", importante = false, responsavel_id = "", projeto_id = "", triagem_id = "", sprint_id = "", abertura = Data(Relogio.Hoje), prazo = "" })"
+        data-padrao="@ParaJson(new { status = "A fazer", importante = false, responsavel_id = "", projeto_id = "", quadro_id = "", coluna_id = "", triagem_id = "", sprint_id = "", abertura = Data(Relogio.Hoje), prazo = "" })"
         @Reabrir()>
   <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
   <h2></h2>
@@ -32,6 +32,9 @@
       @* Depois de salvar, volta para a tela que abriu o modal (a lista ou o quadro, com os filtros) *@
       <input type="hidden" name="_voltar" value="@(Context.Request.Path + Context.Request.QueryString)">
       <input type="hidden" name="_id">
+      @* O quadro e a coluna em que a tarefa nasce ou está (o "+ Criar tarefa" de uma coluna preenche) *@
+      <input type="hidden" name="quadro_id">
+      <input type="hidden" name="coluna_id">
 
       @ListaDeErros()
 
