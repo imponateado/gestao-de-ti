@@ -300,4 +300,63 @@ document.querySelectorAll('[data-tema-botao]').forEach((botao) => {
 document.addEventListener('click', (evento) => {
   if (evento.target.closest('[data-imprimir]')) window.print();
 });
+// Status do item da Sprint semanal: escolher com o mouse ou o dedo já salva; pelo teclado (setas num seletor fechado
+// disparam "change" a cada passo) aparece o botão Salvar, para não recarregar a página a cada tecla (WCAG 3.2.2).
+// "Outro…" (valor vazio) abre o campo de escrever.
+document.addEventListener('pointerdown', (evento) => {
+  const status = evento.target.closest('select[data-status]');
+  if (status) status.dataset.ponteiro = '1';
+});
+document.addEventListener('change', (evento) => {
+  const status = evento.target.closest('select[data-status]');
+  if (!status) return;
+  const outro = status.form.elements.situacao_outro;
+  const salvar = status.form.querySelector('[data-status-salvar]');
+  outro.hidden = status.value !== '';
+  if (!status.value) { outro.focus(); return; }
+  if (status.dataset.ponteiro) status.form.requestSubmit();
+  else salvar.hidden = false;
+});
+
+// "Enviar por e-mail" do card: abre a janela com a tarefa e envia em segundo plano (JSON), mostrando o resultado nela.
+(() => {
+  const janela = document.getElementById('enviar-email');
+  if (!janela) return;
+  const form = janela.querySelector('[data-enviar-email-form]');
+  const [qual, erro, ok] = ['tarefa', 'erro', 'ok'].map((n) => janela.querySelector(`[data-enviar-email-${n}]`));
+  const enviar = form.querySelector('[type="submit"]');
+
+  document.addEventListener('click', (evento) => {
+    const botao = evento.target.closest('[data-enviar-email]');
+    if (!botao) return;
+    form.action = `/tarefas/${botao.dataset.enviarEmail}/envios`;
+    qual.textContent = botao.dataset.titulo;
+    erro.hidden = ok.hidden = true;
+    enviar.disabled = false;
+    janela.showModal();
+    form.elements.para.focus();
+  });
+
+  form.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    enviar.disabled = true;
+    erro.hidden = ok.hidden = true;
+    try {
+      const resposta = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+      const dados = await resposta.json().catch(() => ({}));
+      if (resposta.ok) {
+        ok.textContent = dados.mensagem;
+        ok.hidden = false;
+        form.elements.para.value = '';
+        return;
+      }
+      erro.textContent = Object.values(dados.errors ?? {}).flat()[0] ?? 'Não foi possível enviar. Tente de novo.';
+    } catch {
+      erro.textContent = 'Sem conexão com o servidor. Tente de novo.';
+    }
+    erro.hidden = false;
+    enviar.disabled = false;
+  });
+})();
+
 if (new URLSearchParams(location.search).get('imprimir') === '1') addEventListener('load', () => window.print());

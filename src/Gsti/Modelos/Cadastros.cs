@@ -62,8 +62,13 @@ public class PlanoDaSprint : Registro, IExclusaoLogica
     public int PessoaId { get; set; }
     public Pessoa? Pessoa { get; set; }
     public string Texto { get; set; } = "";
-    /// <summary>Item da checklist da pessoa na sprint: marcado quando ela fez.</summary>
-    public bool Feito { get; set; }
+    /// <summary>Os status prontos do item; qualquer outro texto é um status escrito à mão ("Outro…").</summary>
+    public static readonly string[] Status = ["Parado", "Pausado", "Em andamento", "Feito"];
+
+    /// <summary>Item da checklist da pessoa na sprint: um dos Status ou um texto livre.</summary>
+    public string Situacao { get; set; } = "Parado";
+
+    public bool Feito => Situacao == "Feito";
     public DateTime? DeletedAt { get; set; }
     public int? ExcluidoPorId { get; set; }
 }

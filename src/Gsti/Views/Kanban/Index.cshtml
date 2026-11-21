@@ -6,11 +6,6 @@
     var ativos = new object?[] { filtro.ProjetoId, filtro.ResponsavelId, filtro.SprintId, filtro.Importantes ? true : null, filtro.Tag }.Count(f => f is not null);
     string Ancora(string status) => "coluna-" + Array.IndexOf(Tarefa.StatusPossiveis, status);
     // Estado vazio: um convite para usar a coluna, não só "nenhum card".
-    var icones = new Dictionary<string, string>
-    {
-        ["quadro"] = "kanban", ["lista"] = "tarefas", ["tabela"] = "tabela",
-        ["calendario"] = "planner", ["gantt"] = "gantt", ["atividade"] = "atividade",
-    };
     var vazio = new Dictionary<string, string>
     {
         ["Backlog"] = "Guarde aqui o que ainda não tem vez",
@@ -33,12 +28,7 @@
 
 <div class="quadro-topo nao-imprimir">
 @* As visões são as mesmas tarefas filtradas; cada aba leva os filtros junto. *@
-  <div class="quadro-visoes" role="navigation" aria-label="Visões">
-    @foreach (var (chave, nome) in KanbanController.Visoes)
-    {
-      <a @(Se(Model.Visao == chave, "aria-current=\"page\"")) href="@filtro.Url(chave)">@Icone(icones[chave])@nome</a>
-    }
-  </div>
+  @await Html.PartialAsync("~/Views/Kanban/_Abas.cshtml", (Model.Visao, filtro))
 
   @* Filtros e legenda recolhidos num painel: o quadro começa logo abaixo das abas. *@
   <details class="quadro-mais">
@@ -149,6 +139,10 @@ else
 @if (podeEditar && Model.Visao == "quadro")
 {
   @await Html.PartialAsync("~/Views/Shared/_Mover.cshtml")
+}
+@if (Pode("emails.usar"))
+{
+  @await Html.PartialAsync("~/Views/Shared/_EnviarEmail.cshtml")
 }
 
 @await Html.PartialAsync("~/Views/Tarefa/_Modal.cshtml", Model.Tarefas)

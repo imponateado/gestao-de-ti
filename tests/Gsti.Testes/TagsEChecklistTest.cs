@@ -50,7 +50,7 @@ public class TagsEChecklistTest : TesteBase
         CriarTarefa("Servidor novo", extra: t => (t.Tags, t.Checklist) = (["infra"], ["[x] A", "[ ] B"]));
         CriarTarefa("Folha de pagamento", extra: t => t.Tags = ["RH"]);
 
-        Get("/kanban").AssertOk().AssertSee("<li>infra</li>", false).AssertSee("☑ 1/2").AssertSee("Folha de pagamento")
+        Get("/kanban").AssertOk().AssertSee("<li>infra</li>", false).AssertSee("aria-label=\"Checklist: 1 de 2 feitos\"", false).AssertSee("#i-checklist\"/></svg>1/2", false).AssertSee("Folha de pagamento")
             .AssertSee(">RH</option>", false);
         Get("/kanban?tag=INFRA").AssertOk().AssertSee("Servidor novo").AssertDontSee("Folha de pagamento");
         Get("/kanban/tarefas.csv?tag=rh").AssertOk().AssertSee("Folha de pagamento").AssertDontSee("Servidor novo");

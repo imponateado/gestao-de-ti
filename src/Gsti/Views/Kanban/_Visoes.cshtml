@@ -11,6 +11,7 @@
 @functions {
     // ponytail: o Gantt para em 120 dias para não virar uma régua sem fim; paginar por período quando precisar de mais.
     const int DiasNoGantt = 120;
+    const int DiasAntesDeHoje = 14;
 }
 
 @switch (Model.Visao)
@@ -157,28 +158,52 @@
       else
       {
         DateOnly Inicio(Tarefa t) => t.Abertura < t.Prazo!.Value ? t.Abertura : t.Prazo.Value;
-        var de = comPrazo.Min(Inicio);
-        var ate = comPrazo.Max(t => t.Prazo!.Value);
+        // A janela sempre mostra hoje: começa no início mais antigo, mas no máximo 14 dias antes de hoje (tarefa aberta há
+        // meses não empurra o gráfico para o passado), e vai até a última entrega, no máximo DiasNoGantt dias.
+        var hoje = Relogio.Hoje;
+        var de = new[] { comPrazo.Min(Inicio), hoje.AddDays(-DiasAntesDeHoje) }.Max();
+        if (de > hoje) de = hoje;
+        var ate = new[] { comPrazo.Max(t => t.Prazo!.Value), hoje }.Max();
         if (ate.DayNumber - de.DayNumber + 1 > DiasNoGantt) ate = de.AddDays(DiasNoGantt - 1);
         var dias = ate.DayNumber - de.DayNumber + 1;
+        var linhas = comPrazo.OrderBy(Inicio).ThenBy(t => t.Prazo).ToList();
+        int Coluna(DateOnly dia) => dia.DayNumber - de.DayNumber + 2;
+        var ptBr = CultureInfo.GetCultureInfo("pt-BR");
+        @* Cada célula tem linha e coluna explícitas: as faixas de fim de semana e de hoje ocupam a altura toda e
+           empurrariam as barras para outra linha se o navegador as posicionasse sozinho. *@
         <div class="visao-gantt" style="--dias: @dias">
-          <div class="gantt-cabeca">Tarefa</div>
           @for (var dia = de; dia <= ate; dia = dia.AddDays(1))
           {
-            <div class="gantt-dia @(dia == Relogio.Hoje ? "hoje" : "") @(dia.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "fim" : "")" title="@Data(dia)">@dia.Day</div>
+            if (dia.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || dia == hoje)
+            {
+              <div class="gantt-faixa @(dia == hoje ? "hoje" : "fim")" style="grid-column: @Coluna(dia); grid-row: 1 / span @(linhas.Count + 1)" aria-hidden="true"></div>
+            }
           }
-          @foreach (var t in comPrazo.OrderBy(Inicio).ThenBy(t => t.Prazo))
+          <div class="gantt-cabeca" style="grid-row: 1">Tarefa</div>
+          @for (var dia = de; dia <= ate; dia = dia.AddDays(1))
           {
-            var inicio = Inicio(t) < de ? de : Inicio(t);
-            var fim = t.Prazo!.Value > ate ? ate : t.Prazo.Value;
-            if (inicio > ate) { continue; }
-            var coluna = inicio.DayNumber - de.DayNumber + 2;
-            var largura = fim.DayNumber - inicio.DayNumber + 1;
-            <button class="gantt-tarefa" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">#@t.Numero() @t.Titulo</button>
-            <div class="gantt-barra @(t.Atrasada() ? "vencendo" : "") @(t.Status == "Concluída" ? "concluida" : "")" style="grid-column: @coluna / span @largura"
-                 title="@t.Titulo: @Data(t.Abertura) a @Data(t.Prazo) · @t.Status">@CorDaTriagem(t.Triagem)<span>@t.Status</span></div>
+            <div class="gantt-dia @(dia == hoje ? "hoje" : "")" style="grid-column: @Coluna(dia); grid-row: 1" title="@Data(dia)@(dia == hoje ? " (hoje)" : "")">
+              @if (dia == de || dia.Day == 1) { <small>@dia.ToString("MMM", ptBr).TrimEnd('.')</small> }
+              <span>@dia.Day</span>
+            </div>
+          }
+          @for (var i = 0; i < linhas.Count; i++)
+          {
+            var t = linhas[i];
+            var linha = i + 2;
+            var cortaInicio = Inicio(t) < de;
+            var cortaFim = t.Prazo!.Value > ate;
+            var inicio = cortaInicio ? de : Inicio(t);
+            var fim = cortaFim ? ate : t.Prazo.Value;
+            if (fim < inicio) fim = inicio; // venceu antes da janela: fica um toco no primeiro dia, marcado como atrasado
+            <button class="gantt-tarefa" type="button" style="grid-row: @linha" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))"
+                    title="#@t.Numero() @t.Titulo">#@t.Numero() @t.Titulo</button>
+            <div class="gantt-barra @(t.Atrasada() ? "vencendo" : "") @(t.Status == "Concluída" ? "concluida" : "")"
+                 style="grid-row: @linha; grid-column: @Coluna(inicio) / span @(fim.DayNumber - inicio.DayNumber + 1)"
+                 title="@t.Titulo: @Data(t.Abertura) a @Data(t.Prazo) · @t.Status">@if (cortaInicio) {@Icone("antes")}@CorDaTriagem(t.Triagem)<span>@t.Status</span>@if (cortaFim) {<span class="gantt-continua">@Icone("depois")</span>}</div>
           }
         </div>
+        <p class="visao-nota">De @Data(de) a @Data(ate). As setas na barra indicam que a tarefa começa antes ou termina depois do período mostrado.</p>
       }
       if (semPrazo > 0) { <p class="visao-nota">@semPrazo @(semPrazo == 1 ? "tarefa sem prazo fica de fora" : "tarefas sem prazo ficam de fora") do Gantt.</p> }
     }

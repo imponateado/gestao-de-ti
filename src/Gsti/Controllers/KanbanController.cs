@@ -26,7 +26,8 @@ public class KanbanController : ControladorBase
     /// <summary>Quantos eventos a aba Atividade mostra.</summary>
     public const int EventosNaAtividade = 50;
 
-    public record Card(Tarefa Tarefa, int Mensagens, int Anexos);
+    /// <param name="DeEmail">A tarefa veio de um e-mail (tem mensagem com impressão): pode ser avisada na conversa dele.</param>
+    public record Card(Tarefa Tarefa, int Mensagens, int Anexos, bool DeEmail = false);
 
     public record Filtro(int? ProjetoId, int? ResponsavelId, int? SprintId, bool Importantes, string? Tag = null)
     {
@@ -155,6 +156,7 @@ public class KanbanController : ControladorBase
         .Include(t => t.Responsavel).Include(t => t.Triagem).Include(t => t.Projeto).Include(t => t.Sprint)
         .Include(t => t.RelacionadasComoA).Include(t => t.RelacionadasComoB)
         .AsSplitQuery()
-        .Select(t => new Card(t, t.Mensagens.Count(m => m.Tipo == Mensagem.TipoMensagem), t.Mensagens.SelectMany(m => m.Anexos).Count()))
+        .Select(t => new Card(t, t.Mensagens.Count(m => m.Tipo == Mensagem.TipoMensagem), t.Mensagens.SelectMany(m => m.Anexos).Count(),
+            t.Mensagens.Any(m => m.Impressao != null)))
         .ToList();
 }

@@ -35,10 +35,11 @@ public partial class Banco
     }
 
     /// <summary>Grava na conversa da tarefa uma linha automática, assinada por quem está logado (se houver).</summary>
-    public void RegistrarEvento(int tarefaId, string texto)
+    public Mensagem RegistrarEvento(int tarefaId, string texto)
     {
-        Mensagens.Add(new Mensagem { TarefaId = tarefaId, Tipo = Mensagem.TipoEvento, Texto = texto, AutorId = UsuarioAtualId });
+        var evento = Mensagens.Add(new Mensagem { TarefaId = tarefaId, Tipo = Mensagem.TipoEvento, Texto = texto, AutorId = UsuarioAtualId }).Entity;
         SaveChanges();
+        return evento;
     }
 
     /// <summary>

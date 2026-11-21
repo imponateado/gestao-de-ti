@@ -6,7 +6,7 @@
     var podeEditar = Pode("tarefas.editar");
     var prazoVencendo = tarefa.Prazo is { } prazo && tarefa.Status != "Concluída" && prazo <= Relogio.Hoje;
 }
-<li class="card" @(Se(podeEditar, $"data-arrastavel data-url=\"/tarefas/{tarefa.Id}\" draggable=\"true\""))>
+<li class="card" @(Se(podeEditar, $"data-arrastavel data-url=\"/tarefas/{tarefa.Id}\" draggable=\"true\"")) @(Se(card.DeEmail && Pode("emails.usar"), "data-de-email"))>
   <div class="card-topo">
     @CorDaTriagem(tarefa.Triagem)
     <span class="card-numero">#@tarefa.Numero()</span>
@@ -33,7 +33,7 @@
     }
     @if (tarefa.ResumoDaChecklist() is { } resumo)
     {
-      <span class="card-conta @(tarefa.ChecklistFeitos() == tarefa.Checklist.Count ? "completa" : "")" title="Checklist: @resumo">☑ @tarefa.ChecklistFeitos()/@tarefa.Checklist.Count</span>
+      <span class="card-conta @(tarefa.ChecklistFeitos() == tarefa.Checklist.Count ? "completa" : "")" title="Checklist: @resumo" aria-label="Checklist: @resumo">@Icone("checklist")@tarefa.ChecklistFeitos()/@tarefa.Checklist.Count</span>
     }
     @if (card.Mensagens > 0)
     {
@@ -44,6 +44,11 @@
       <span class="card-conta" title="@card.Anexos @(card.Anexos == 1 ? "anexo" : "anexos")">@Icone("anexar")@card.Anexos</span>
     }
     <span class="card-dono" @(Se(tarefa.Responsavel is not null, $"title=\"{HtmlEncoder.Encode(tarefa.Responsavel?.Nome ?? "")}\""))>@Avatar(tarefa.Responsavel)</span>
+    @if (Pode("emails.usar"))
+    {
+      <button class="botao so-icone card-enviar" type="button" data-enviar-email="@tarefa.Id" data-titulo="#@tarefa.Numero() @tarefa.Titulo"
+              title="Enviar por e-mail" aria-label="Enviar por e-mail: #@tarefa.Numero() @tarefa.Titulo">@Icone("emails")</button>
+    }
     @if (podeEditar)
     {
       <button class="botao so-icone mover" type="button" title="Mover para…" aria-label="Mover para…">@Icone("mover")</button>

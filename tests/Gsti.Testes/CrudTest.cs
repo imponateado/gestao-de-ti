@@ -582,6 +582,21 @@ public class CrudTest : TesteBase
     }
 
     [Fact]
+    public void Modal_da_tarefa_fecha_com_cancelar_e_exclui_so_com_permissao()
+    {
+        Get("/kanban").AssertOk()
+            .AssertSee("data-titulo-editar=\"Tarefa\"", false)
+            .AssertSee("<button class=\"botao\" type=\"button\" data-cancelar>Cancelar</button>", false)
+            .AssertSee("form=\"excluir-tarefa\" data-excluir hidden", false)
+            .AssertSee("<form id=\"excluir-tarefa\" method=\"post\" hidden", false);
+
+        Banco.Papeis.Add(new Papel { Nome = "Sem excluir", Permissoes = ["tarefas.ver", "tarefas.editar"] });
+        Banco.SaveChanges();
+        EntrarComo("Sem Excluir", "sem.excluir@exemplo.com", "Sem excluir", admin: false);
+        Get("/kanban").AssertOk().AssertDontSee("excluir-tarefa", false);
+    }
+
+    [Fact]
     public void Tarefa_com_prazo_vencido_aparece_como_atrasada()
     {
         var hoje = Relogio.Hoje.ToString("yyyy-MM-dd");

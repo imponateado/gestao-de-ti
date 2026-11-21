@@ -175,13 +175,35 @@ public class KanbanTest : TesteBase
     public void Gantt_desenha_da_abertura_ao_prazo()
     {
         EntrarComo();
-        CriarTarefa("Migrar wiki", extra: t => (t.Abertura, t.Prazo) = (new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 6)));
+        var hoje = Relogio.Hoje;
+        CriarTarefa("Migrar wiki", extra: t => (t.Abertura, t.Prazo) = (hoje.AddDays(-3), hoje.AddDays(1)));
         CriarTarefa("Sem prazo");
 
-        // Começa no dia 1 da faixa (a primeira abertura) e ocupa 5 dias.
+        // Começa no dia 1 da faixa (a primeira abertura) e ocupa 5 dias, na primeira linha de tarefas.
         Get("/kanban?visao=gantt").AssertOk()
-            .AssertSee("Migrar wiki").AssertSee("grid-column: 2 / span 5", false)
+            .AssertSee("Migrar wiki").AssertSee("grid-row: 2; grid-column: 2 / span 5", false)
+            // Hoje é a quarta coluna de dias: faixa da altura toda (cabeçalho + 1 linha).
+            .AssertSee("class=\"gantt-faixa hoje\" style=\"grid-column: 5; grid-row: 1 / span 2\"", false)
             .AssertSee("1 tarefa sem prazo fica de fora");
+    }
+
+    [Fact]
+    public void Gantt_sempre_mostra_hoje_mesmo_com_tarefa_antiga()
+    {
+        EntrarComo();
+        var hoje = Relogio.Hoje;
+        // Aberta há 90 dias e vencida há 30: antes, a janela começava lá atrás e hoje sumia da tela.
+        CriarTarefa("Antiga atrasada", extra: t => (t.Abertura, t.Prazo) = (hoje.AddDays(-90), hoje.AddDays(-30)));
+        CriarTarefa("Entrega próxima", extra: t => (t.Abertura, t.Prazo) = (hoje, hoje.AddDays(10)));
+
+        var corpo = Get("/kanban?visao=gantt").AssertOk()
+            .AssertSee($"De {hoje.AddDays(-14):dd/MM/yyyy} a {hoje.AddDays(10):dd/MM/yyyy}".Replace('-', '/'))
+            .AssertSee("class=\"gantt-faixa hoje\"", false)
+            // A antiga fica como um toco atrasado no primeiro dia, com a seta de que vem de antes.
+            .AssertSee("grid-row: 2; grid-column: 2 / span 1", false).Corpo;
+        Assert.Matches(@"gantt-barra vencendo[^>]*grid-row: 2; grid-column: 2 / span 1[^>]*><svg class=""icone"" aria-hidden=""true""><use href=""#i-antes""/></svg>", corpo);
+        // A próxima começa hoje (coluna 16) e vai até o fim da janela.
+        Assert.Contains("grid-row: 3; grid-column: 16 / span 11", corpo);
     }
 
     [Fact]

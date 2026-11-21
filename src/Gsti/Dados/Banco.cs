@@ -423,7 +423,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         {
             Database.ExecuteSqlRaw("""
                 create table planos_sprint ("id" integer primary key autoincrement not null, "sprint_id" integer not null,
-                    "pessoa_id" integer not null, "texto" text not null, "feito" integer not null default 0, "created_at" text, "updated_at" text,
+                    "pessoa_id" integer not null, "texto" text not null, "situacao" text not null default 'Parado', "created_at" text, "updated_at" text,
                     "deleted_at" text, "excluido_por_id" integer,
                     foreign key ("sprint_id") references sprints ("id") on delete cascade,
                     foreign key ("pessoa_id") references pessoas ("id") on delete cascade);
@@ -443,9 +443,14 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
                 """);
         }
 
-        if (!TemColuna("planos_sprint", "feito"))
+        // O item da sprint era feito/não feito (coluna feito, de 21/11/2026); virou um status, com texto livre.
+        if (!TemColuna("planos_sprint", "situacao"))
         {
-            Database.ExecuteSqlRaw("alter table planos_sprint add column feito integer not null default 0");
+            Database.ExecuteSqlRaw("alter table planos_sprint add column situacao text not null default 'Parado'");
+            if (TemColuna("planos_sprint", "feito"))
+            {
+                Database.ExecuteSqlRaw("update planos_sprint set situacao = 'Feito' where feito = 1");
+            }
         }
 
         if (!TemColuna("tarefas", "tags"))

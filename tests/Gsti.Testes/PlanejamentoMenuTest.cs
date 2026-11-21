@@ -19,7 +19,7 @@ public class PlanejamentoMenuTest : TesteBase
     public void Menu_planejamento_so_com_permissao()
     {
         EntrarComo("Ana", "ana@exemplo.com", "Analista", admin: false);
-        var menu = Trecho(Get("/kanban?visao=tabela").AssertOk().Corpo, "<nav>");
+        var menu = Trecho(Get("/kanban?visao=tabela").AssertOk().Corpo, "<nav aria-label=\"Principal\">");
         Assert.Equal(["/kanban", "/planner", "/lembretes"], Links(menu));
     }
 
@@ -27,7 +27,7 @@ public class PlanejamentoMenuTest : TesteBase
     public void Gestor_ve_as_quatro_ferramentas()
     {
         EntrarComo("Gil", "gil@exemplo.com", "Gestor", admin: false);
-        var menu = Trecho(Get("/kanban?visao=tabela").AssertOk().Corpo, "<nav>");
+        var menu = Trecho(Get("/kanban?visao=tabela").AssertOk().Corpo, "<nav aria-label=\"Principal\">");
         Assert.Equal(Ferramentas, Links(menu));
     }
 
@@ -46,7 +46,7 @@ public class PlanejamentoMenuTest : TesteBase
     {
         EntrarComo("Ana", "ana@exemplo.com", "Analista", admin: false);
         var corpo = Get("/planner").AssertOk().Corpo;
-        Assert.DoesNotContain("href=\"/ausencias\"", Trecho(corpo, "<nav>"));
+        Assert.DoesNotContain("href=\"/ausencias\"", Trecho(corpo, "<nav aria-label=\"Principal\">"));
         Assert.Contains("<a class=\"botao\" href=\"/ausencias\">Ausências</a>", corpo);
     }
 
@@ -56,7 +56,7 @@ public class PlanejamentoMenuTest : TesteBase
         EntrarComo();
         var times = Get("/times").AssertOk().AssertSee("<a href=\"/pessoas\" title=\"Pessoas\" aria-current=\"page\">", false).Corpo;
         Assert.Contains("<a href=\"/times\" aria-current=\"page\">Times</a>", Trecho(times, "<nav class=\"sub\""));
-        Assert.DoesNotContain("title=\"Times\"", Trecho(times, "<nav>"));
+        Assert.DoesNotContain("title=\"Times\"", Trecho(times, "<nav aria-label=\"Principal\">"));
         Get("/ausencias").AssertSee("<a href=\"/planner\" title=\"Planner\" aria-current=\"page\">", false);
     }
 
@@ -68,8 +68,19 @@ public class PlanejamentoMenuTest : TesteBase
         {
             var corpo = Get(url).AssertOk().AssertSee("<a href=\"/configuracoes\" title=\"Configurações\" aria-current=\"page\">", false).Corpo;
             Assert.Contains($"<a href=\"{url}\" aria-current=\"page\">{nome}</a>", Trecho(corpo, "<nav class=\"sub\""));
-            Assert.DoesNotContain($"title=\"{nome}\"", Trecho(corpo, "<nav>"));
+            Assert.DoesNotContain($"title=\"{nome}\"", Trecho(corpo, "<nav aria-label=\"Principal\">"));
         }
+    }
+
+    [Fact]
+    public void Emails_recebidos_sao_uma_aba_do_kanban_e_nao_do_menu()
+    {
+        EntrarComo();
+        Assert.DoesNotContain("href=\"/emails\"", Trecho(Get("/kanban").Corpo, "<nav aria-label=\"Principal\">"));
+        Get("/kanban").AssertSeeInOrder("Atividade", "Recebidos").AssertSee("href=\"/emails\">", false);
+        // Na revisão, as abas do Kanban continuam no topo e o Kanban fica marcado no menu.
+        Get("/emails").AssertOk().AssertSee("aria-current=\"page\" href=\"/emails\"", false)
+            .AssertSee("<a href=\"/kanban\" title=\"Kanban\" aria-current=\"page\">", false);
     }
 
     [Fact]

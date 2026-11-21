@@ -58,14 +58,14 @@ public class SprintController : ControladorBase
     {
         var (semana, _, pessoas, atual, proxima) = await Ler();
         var csv = new System.Text.StringBuilder();
-        KanbanController.Linha(csv, "Sprint", "Semana", "Pessoa", "O que tem", "Feito");
+        KanbanController.Linha(csv, "Sprint", "Semana", "Pessoa", "O que tem", "Status");
         foreach (var coluna in new[] { atual, proxima })
         {
             foreach (var pessoa in pessoas)
             {
                 foreach (var item in coluna.Tarefas[pessoa.Id])
                 {
-                    KanbanController.Linha(csv, coluna.Titulo, coluna.Segunda.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), pessoa.Nome, item.Texto, item.Feito ? "Sim" : "Não");
+                    KanbanController.Linha(csv, coluna.Titulo, coluna.Segunda.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), pessoa.Nome, item.Texto, item.Situacao);
                 }
             }
         }
@@ -107,8 +107,8 @@ public class SprintController : ControladorBase
     }
 
     /// <summary>
-    /// Editar (quem monta a sprint) ou só marcar/desmarcar como feito (o formulário do ☐ manda apenas "feito"):
-    /// isso também pode a própria pessoa do item, mesmo só com a permissão de ver.
+    /// Editar (quem monta a sprint) ou só trocar o status (o seletor do item manda apenas "situacao"): isso também pode
+    /// a própria pessoa do item, mesmo só com a permissão de ver. "Outro…" vem como situacao vazia + situacao_outro.
     /// </summary>
     [HttpPut("/sprints/tarefas/{id:int}"), Pode("sprints.ver")]
     public async Task<IActionResult> Atualizar(int id)
@@ -116,13 +116,14 @@ public class SprintController : ControladorBase
         if (Banco.PlanosDaSprint.Include(p => p.Sprint).FirstOrDefault(p => p.Id == id) is not { } plano) return NotFound();
         var monta = Eu.TemPermissao("sprints.editar");
         var entrada = await LerEntrada();
-        if (!entrada.Tem("descricao") && entrada.Tem("feito"))
+        if (!entrada.Tem("descricao") && (entrada.Tem("situacao") || entrada.Tem("situacao_outro")))
         {
             if (!monta && plano.PessoaId != Eu.Id) return Proibido();
-            new Validador(entrada).Campo("feito", Validador.Booleano).Validar();
-            plano.Feito = entrada.Booleano("feito");
+            entrada.Mesclar("situacao", entrada.Texto("situacao") ?? entrada.Texto("situacao_outro")?.Trim());
+            new Validador(entrada).Campo("situacao", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(40)).Validar();
+            plano.Situacao = entrada.Texto("situacao")!;
             Banco.SaveChanges();
-            return Voltar(Endereco(plano.Sprint!.Inicio), plano.Feito ? "Marcado como feito." : "Desmarcado.");
+            return Voltar(Endereco(plano.Sprint!.Inicio), $"Status: {plano.Situacao}.");
         }
         if (!monta) return Proibido();
 

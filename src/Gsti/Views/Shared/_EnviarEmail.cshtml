@@ -1,0 +1,21 @@
+@* "Enviar por e-mail" do card (app.js, data-enviar-email): a tarefa e todo o histórico dela, pela caixa conectada da
+   pessoa. Uma janela só para a tela; o app.js troca o endereço do formulário para a tarefa do card. *@
+<dialog id="enviar-email" class="folha" aria-labelledby="enviar-email-titulo">
+  <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+  <h2 id="enviar-email-titulo">Enviar por e-mail</h2>
+  <form method="post" data-enviar-email-form>
+    @Csrf()
+    <div class="campos">
+      <p class="fraco" data-enviar-email-tarefa></p>
+      <label>Para <input name="para" type="text" inputmode="email" autocomplete="email" required maxlength="1000"
+                         placeholder="nome@empresa.com, outra@empresa.com"></label>
+      <p class="fraco">Vão os dados da tarefa e todo o histórico (mensagens e mudanças), pela sua conta de e-mail conectada.</p>
+      <p class="chat-erro" role="alert" data-enviar-email-erro hidden></p>
+      <p role="status" data-enviar-email-ok hidden></p>
+    </div>
+    <div class="modal-acoes">
+      <button class="botao" type="button" data-cancelar>Cancelar</button>
+      <button class="botao cheio" type="submit">Enviar</button>
+    </div>
+  </form>
+</dialog>

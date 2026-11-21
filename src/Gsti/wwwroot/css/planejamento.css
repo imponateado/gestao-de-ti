@@ -278,7 +278,8 @@
 }
 
 /* Acima do clique esticado do título */
-.card .mover {
+.card .mover,
+.card .card-enviar {
   position: relative;
   z-index: 1;
   min-height: 28px;
@@ -288,6 +289,20 @@
 /* ------------------------------------------------------------ folha "Mover para…" */
 dialog.folha {
   width: min(360px, calc(100vw - 32px));
+}
+
+.folha-email {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 16px 0;
+  font-size: 14px;
+}
+
+.folha-email input {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 
 .folha-opcoes {
@@ -405,7 +420,8 @@ dialog.folha {
     font-size: 14px;
   }
 
-  .card .mover {
+  .card .mover,
+  .card .card-enviar {
     width: 44px;
     min-height: 44px;
   }
@@ -1265,7 +1281,8 @@ main.planejamento table {
 .visao-gantt {
   display: grid;
   grid-template-columns: minmax(160px, 240px) repeat(var(--dias), 28px);
-  gap: 4px 0;
+  grid-auto-rows: minmax(30px, auto);
+  align-items: center;
   overflow-x: auto;
   padding-bottom: 8px;
   font-variant-numeric: tabular-nums;
@@ -1280,13 +1297,19 @@ main.planejamento table {
   background: var(--fundo);
 }
 
-.gantt-cabeca { font-size: 12px; font-weight: 700; color: var(--texto-fraco); }
-.gantt-tarefa { overflow: hidden; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
-.gantt-dia { font-size: 11px; text-align: center; color: var(--texto-fraco); }
-.gantt-dia.fim { background: var(--fundo-alt); }
-.gantt-dia.hoje { color: var(--texto); font-weight: 700; box-shadow: inset 0 -2px 0 var(--borda); }
+.gantt-cabeca { align-self: end; z-index: 2; font-size: 12px; font-weight: 700; color: var(--texto-fraco); }
+.gantt-tarefa { z-index: 2; overflow: hidden; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
+.gantt-dia { position: relative; z-index: 1; align-self: end; display: grid; font-size: 12px; line-height: 1.2; text-align: center; color: var(--texto-fraco); }
+.gantt-dia small { font-size: 11px; text-transform: uppercase; white-space: nowrap; }
+.gantt-dia.hoje { color: var(--texto); font-weight: 700; }
+/* Faixas da altura toda, atrás das barras: fim de semana sombreado e o dia de hoje marcado. */
+.gantt-faixa { align-self: stretch; z-index: 0; }
+.gantt-faixa.fim { background: var(--fundo-alt); }
+.gantt-faixa.hoje { box-shadow: inset 2px 0 0 var(--borda); }
 
 .gantt-barra {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -1300,8 +1323,10 @@ main.planejamento table {
 }
 
 .gantt-barra .triagem-cor { flex: none; width: 8px; height: 8px; }
+.gantt-barra .icone { display: block; flex: none; width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .gantt-barra.vencendo { border-style: double; border-width: 3px; font-weight: 700; }
-.gantt-barra.concluida { opacity: .55; }
+.gantt-barra.concluida { color: var(--texto-fraco); border-style: dashed; }
+.gantt-continua { margin-left: auto; }
 
 .visao-atividade {
   margin: 0;
@@ -1414,7 +1439,7 @@ main.planejamento table {
   .planner-periodo { color: var(--fg); font-weight: 600; }
   .planner-data { color: var(--fg); font-weight: 600; letter-spacing: 0; }
   .planner-dia.hoje { box-shadow: inset 0 2px 0 var(--accent); }
-  .planner-dia.hoje h3, .planner-dia.hoje .planner-data { color: var(--accent); }
+  .planner-dia.hoje h3, .planner-dia.hoje .planner-data { color: var(--accent-fg); }
   .planner-progresso { height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; }
   .planner-progresso span { border-radius: 999px; background: var(--accent); }
   .planner-etiqueta { border: 0; border-radius: var(--r-sm); color: var(--fg); font: 500 12px var(--font); }
@@ -1422,7 +1447,7 @@ main.planejamento table {
   .planner-etiqueta.ausencia { background: var(--wa-soft); }
   .bloco-hora { color: var(--fg-2); font-weight: 600; }
   .bloco .card-rodape .botao { color: var(--fg-2); background: transparent; border-color: transparent; }
-  .bloco-feito[aria-pressed="true"] { background: var(--ok-soft); color: var(--ok); }
+  .bloco-feito[aria-pressed="true"] { background: var(--ok-soft); color: var(--ok-fg); }
 
   @media (hover: hover) and (pointer: fine) {
     .bloco .card-rodape .botao:hover { background: var(--hover); color: var(--fg); }
@@ -1464,7 +1489,7 @@ main.planejamento table {
     nav.barra-inferior a { border-radius: var(--r-sm); color: var(--fg-2); font: 500 11px var(--font); }
     nav.barra-inferior a:hover { background: transparent; color: var(--fg-2); }
     nav.barra-inferior a .icone { width: 22px; height: 22px; color: currentColor; }
-    nav.barra-inferior a[aria-current="page"] { background: transparent; color: var(--accent); }
+    nav.barra-inferior a[aria-current="page"] { background: transparent; color: var(--accent-fg); }
     nav.barra-inferior a[aria-current="page"]::after { content: none; }
     nav.barra-inferior a:focus-visible { outline-offset: -2px; }
     .flutuante { padding: 0; border-radius: 999px; box-shadow: var(--shadow-2); font: 400 28px/1 var(--font); }
@@ -1495,13 +1520,15 @@ main.planejamento table {
   .visao-lista li + li, .visao-atividade li + li { border-top-color: var(--line); }
   .visao-calendario { border-color: var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
   .visao-semana, .visao-dia { border-color: var(--line); }
-  .visao-dia.fora, .gantt-dia.fim { background: var(--surface-2); }
+  .visao-dia.fora, .gantt-faixa.fim { background: var(--surface-2); }
   .visao-dia.hoje .visao-dia-numero { outline: 0; border-radius: 999px; background: var(--accent); color: var(--bg); }
   .visao-evento { border: 0; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent-fg); }
   .gantt-cabeca, .gantt-tarefa { background: var(--bg); }
-  .gantt-dia.hoje { color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+  .gantt-dia.hoje { color: var(--accent-fg); }
+  .gantt-faixa.hoje { box-shadow: inset 2px 0 0 var(--accent); }
   .gantt-barra { border: 0; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent-fg); }
   .gantt-barra.vencendo { border: 0; background: var(--er); color: var(--bg); font-weight: 500; }
+  .gantt-barra.concluida { background: var(--surface-2); color: var(--fg-2); }
 }
 
 /* ------------------------------------------------------------ botão dia/noite */
@@ -1570,11 +1597,11 @@ header > #tema { position: absolute; top: 10px; right: 16px; }
 .campos .checklist-lista input[type="checkbox"] { flex: none; width: auto; margin: 0; }
 .checklist-lista li { padding: 4px 0; border-bottom: 1px solid var(--borda); }
 .campos .checklist-lista li.feito label { text-decoration: line-through; color: var(--texto-fraco); }
-.checklist-tirar { font: inherit; color: var(--texto); background: transparent; border: 0; cursor: pointer; padding: 0 6px; }
+.checklist-tirar { min-width: 28px; min-height: 28px; font: inherit; font-size: 16px; color: var(--texto); background: transparent; border: 0; cursor: pointer; padding: 0; }
 
 [data-estilo="devboard"] {
   .card-tags li { border: 0; border-radius: var(--r-sm); background: var(--hover); color: var(--fg-2); }
-  .card-conta.completa { color: var(--ok, var(--accent)); }
+  .card-conta.completa { color: var(--ok-fg); }
   .campos .checklist-lista label { font-size: 14px; color: var(--fg); }
   .checklist-lista li { border-color: var(--line); }
   .campos .checklist-lista li.feito label { color: var(--fg-3); }
@@ -1601,9 +1628,10 @@ header > #tema { position: absolute; top: 10px; right: 16px; }
 .postit-acoes { display: flex; justify-content: flex-end; gap: 4px; }
 
 [data-estilo="devboard"] {
-  .postit { border: 0; border-radius: var(--r-md); box-shadow: var(--shadow-1); color: #1f1f1f; background: #fff3a8; }
-  .postit[data-cor="rosa"] { background: #ffd1dc; }
-  .postit[data-cor="verde"] { background: #c8f2c2; }
-  .postit[data-cor="azul"] { background: #cde4ff; }
-  .postit .botao { color: #1f1f1f; background: transparent; border-color: transparent; }
+  /* A cor do papel misturada com a superfície: pastel cheio no claro, só um tom no escuro (--postit-forca). */
+  .postit { --papel: #fff3a8; border: 0; border-radius: var(--r-md); box-shadow: var(--shadow-1); color: var(--fg); background: color-mix(in srgb, var(--papel) var(--postit-forca), var(--surface)); }
+  .postit[data-cor="rosa"] { --papel: #ffd1dc; }
+  .postit[data-cor="verde"] { --papel: #c8f2c2; }
+  .postit[data-cor="azul"] { --papel: #cde4ff; }
+  .postit .botao { color: var(--fg); background: transparent; border-color: transparent; }
 }

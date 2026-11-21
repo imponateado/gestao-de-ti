@@ -116,7 +116,7 @@ Se o projeto da tarefa tem **diretrizes** (regras de trabalho), elas aparecem no
 
 ### Excluir
 
-Na aba **Tabela** do Kanban, o botão de excluir tira a tarefa da lista, mas **nada se perde**: a conversa e os anexos continuam guardados no banco.
+Abra a tarefa e use o botão da lixeira, ao lado de Salvar (ou o da linha, na aba **Tabela** do Kanban). A tarefa sai do quadro, mas **nada se perde**: a conversa e os anexos continuam guardados no banco.
 
 ### Ordenar e filtrar listas
 
@@ -141,7 +141,7 @@ Vale para todas as tabelas do sistema:
 
 ### Revisar os e-mails
 
-A cada 5 minutos o sistema traz os e-mails novos para a aba **E-mails** (ou clique em **Buscar agora**). Na primeira busca vem tudo o que já está na pasta.
+A cada 5 minutos o sistema traz os e-mails novos para a aba **Recebidos** do Kanban (ao lado de Quadro, Lista, Tabela…) (ou clique em **Buscar agora**). Na primeira busca vem tudo o que já está na pasta.
 
 - Os e-mails aparecem **agrupados por conversa**.
 - Abra uma conversa pendente para **revisar**: ajuste o título, o status, o responsável, o projeto etc. e **aprove**. A conversa vira tarefa, com os anexos. Participantes que o sistema não conhece viram pessoas pendentes de aprovação.
@@ -162,6 +162,19 @@ O **Kanban** mostra as tarefas numa coluna por status.
 - A cor de cada cartão é a da triagem; a legenda abaixo dos filtros explica as cores.
 - Dentro de cada coluna, as urgentes (pela triagem ou pelo prazo vencendo) vêm primeiro.
 
+### Enviar uma tarefa por e-mail
+
+No rodapé de cada cartão, o ícone de envelope abre **Enviar por e-mail**. Escreva os endereços (separados por vírgula, até 10) e clique em **Enviar**. Vão os dados da tarefa e todo o histórico dela (mensagens e mudanças). O e-mail sai pela **sua** conta conectada em **Configurações → Conexões** (sem conta conectada, o sistema avisa) e a conversa da tarefa registra para quem foi enviado.
+
+### Avisar por e-mail ao mover um card que veio de e-mail
+
+Se a tarefa nasceu de um e-mail, mover o card também pode avisar quem estava na conversa:
+
+- **Mover para…**: marque **Avisar por e-mail na conversa** antes de escolher a coluna.
+- **Arrastando**: depois de soltar, o aviso no alto da tela traz o botão **Avisar por e-mail** (fica 12 segundos; passar o mouse ou o teclado nele segura o aviso).
+
+O sistema responde na mesma conversa do e-mail de origem, para todos dela, com o status novo, os dados da tarefa e todas as mensagens, pela caixa que trouxe o e-mail. A conversa da tarefa registra o aviso.
+
 ### Outras visões das mesmas tarefas
 
 As abas acima dos filtros mostram as **mesmas tarefas filtradas** de outros jeitos. Os filtros acompanham a troca de aba.
@@ -174,6 +187,7 @@ As abas acima dos filtros mostram as **mesmas tarefas filtradas** de outros jeit
 | **Calendário** | Cada tarefa no dia do prazo. Use ‹ › para trocar de mês e **Hoje** para voltar. Tarefas sem prazo ficam de fora. |
 | **Gantt** | Uma barra por tarefa, da abertura ao prazo (até 120 dias). Tarefas sem prazo ficam de fora. |
 | **Atividade** | Os 50 eventos mais recentes das tarefas filtradas (quem mudou o quê e quando). |
+| **Recebidos** | Os e-mails que chegaram no marcador escolhido e esperam aprovação para virar card (seção 4). Só para quem usa e-mails. |
 
 Em todas as visões, clicar no título abre a tarefa.
 
@@ -182,7 +196,7 @@ Em todas as visões, clicar no título abre a tarefa.
 **Relatórios**, no menu lateral, é só a tela de exportar:
 
 - **Quadro Kanban**: **CSV** baixa as tarefas do quadro (com tags e checklist), que abre direto no Excel ou no Google Planilhas; **PDF** abre a tabela do Kanban em outra aba já com a janela de impressão: escolha "Salvar como PDF".
-- **Sprint semanal**: escolha um dia da semana em **Semana de** e clique em **CSV** (os itens das duas colunas, com quem e se está feito) ou **PDF** (a tela da sprint pronta para imprimir, só com a sprint da semana).
+- **Sprint semanal**: escolha um dia da semana em **Semana de** e clique em **CSV** (os itens das duas colunas, com quem e o status) ou **PDF** (a semana inteira, com as duas colunas, pronta para imprimir).
 
 Cada bloco aparece para quem pode ver a tela correspondente. Menu e botões não saem no papel.
 
@@ -258,6 +272,7 @@ A **Sprint semanal** é uma tela à parte do Kanban, feita para **apresentar** a
 2. Escolha a **Pessoa** (qualquer pessoa ativa), a **Sprint** (da semana ou próxima) e descreva **o que a pessoa tem**. Salve.
 3. A pessoa vira uma linha da tabela, com duas colunas: **Sprint da semana** e **Próxima sprint**. O **+** de cada célula abre o mesmo modal já com a pessoa e a coluna escolhidas.
 4. Use o lápis para editar (inclusive trocar a pessoa ou a coluna) e a lixeira para tirar da sprint.
+5. Cada item tem um **status**: **Parado** (o padrão), **Pausado**, **Em andamento** ou **Feito**. Escolher no seletor já salva. Para outro status, escolha **Outro…**, escreva (ex.: "Esperando fornecedor") e tecle **Enter**. Quem monta a sprint troca o status de qualquer item; a própria pessoa troca o dos itens dela.
 
 O que vai na sprint é só desta tela: não vira cartão no Kanban.
 
@@ -267,7 +282,7 @@ O que vai na sprint é só desta tela: não vira cartão no Kanban.
 
 **Quem vê**: quem monta a sprint (permissão "Montar a sprint") vê todas as semanas. Quem só tem a permissão de ver enxerga apenas as semanas em que foi mencionado (em qualquer das duas colunas).
 
-**Imprimir / salvar PDF** gera o PDF só da sprint da semana (a próxima sprint e os botões não saem no papel).
+**Imprimir / salvar PDF** gera o PDF da semana inteira: as duas colunas, cada pessoa e o status de cada item (os botões não saem no papel).
 
 ---
 

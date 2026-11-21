@@ -77,7 +77,7 @@
   [data-tipo="no-prazo"] .inicio-nome::before, [data-tipo="plano"] .inicio-nome::before { background: var(--ok); }
   [data-tipo="reunioes"] .inicio-nome::before { background: var(--wa); }
   [data-tipo="wip"] .inicio-nome::before { background: var(--er); }
-  .inicio-indicador.alerta .inicio-detalhe { color: var(--wa); font-weight: 500; }
+  .inicio-indicador.alerta .inicio-detalhe { color: var(--wa-fg); font-weight: 500; }
   .inicio-painel h3 { font: 600 14px var(--font); color: var(--fg); }
   .inicio-barra { border-radius: var(--r-sm) var(--r-sm) 0 0; background: var(--ok); }
   .inicio-barra.horas { background: var(--accent); }

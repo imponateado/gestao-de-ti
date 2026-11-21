@@ -75,7 +75,7 @@ public class SprintTest : TesteBase
     }
 
     [Fact]
-    public void Cada_item_e_uma_checklist_que_a_propria_pessoa_marca()
+    public void Cada_item_tem_status_que_a_propria_pessoa_troca()
     {
         EntrarComo();
         Banco.Papeis.Add(new Papel { Nome = "Leitor", Permissoes = ["sprints.ver"] });
@@ -85,18 +85,32 @@ public class SprintTest : TesteBase
         Incluir(EstaSemana, lia, "Inventário");
         Incluir(EstaSemana, rui, "Backup");
         var (inventario, backup) = (Banco.PlanosDaSprint.Single(p => p.Texto == "Inventário"), Banco.PlanosDaSprint.Single(p => p.Texto == "Backup"));
+        string Status(int id) => Banco.PlanosDaSprint.AsNoTracking().Single(p => p.Id == id).Situacao;
+        Assert.Equal("Parado", Status(inventario.Id));
         Sair();
 
         Entrar(lia);
-        Put($"/sprints/tarefas/{inventario.Id}", new { feito = "1" }).AssertRedirect(SprintController.Endereco(EstaSemana));
-        Assert.True(Banco.PlanosDaSprint.AsNoTracking().Single(p => p.Id == inventario.Id).Feito);
-        // O item do Rui ela só vê; e marcar não deixa editar o texto.
-        Put($"/sprints/tarefas/{backup.Id}", new { feito = "1" }).AssertForbidden();
-        Put($"/sprints/tarefas/{inventario.Id}", new { semana = Iso(EstaSemana), pessoa_id = lia.Id, descricao = "Outro texto" }).AssertForbidden();
-        Get("/sprints").AssertSee("aria-checked=\"true\"", false).AssertSee("aria-label=\"A fazer\"", false).AssertSee("class=\"feito\"", false);
+        Put($"/sprints/tarefas/{inventario.Id}", new { situacao = "Em andamento" }).AssertRedirect(SprintController.Endereco(EstaSemana));
+        Assert.Equal("Em andamento", Status(inventario.Id));
+        // "Outro…": o seletor vem vazio e o texto vem no campo de escrever.
+        Put($"/sprints/tarefas/{inventario.Id}", new { situacao = "", situacao_outro = " Esperando fornecedor " }).AssertSessionHasNoErrors();
+        Assert.Equal("Esperando fornecedor", Status(inventario.Id));
+        Put($"/sprints/tarefas/{inventario.Id}", new { situacao = "", situacao_outro = "" }).AssertSessionHasErrors("situacao");
+        // O status escrito aparece como opção marcada do seletor; o campo de escrever fica escondido, numa linha só dele.
+        Get("/sprints").AssertSee("<option selected>Esperando fornecedor</option>", false).AssertSee("<option value=\"\">Outro…</option>", false)
+            .AssertSee($"form=\"status-{inventario.Id}\" name=\"situacao_outro\"", false)
+            // O item do Rui ela só vê: o status aparece como texto, sem seletor.
+            .AssertSee("<span class=\"status \">Parado</span>", false);
 
-        Put($"/sprints/tarefas/{inventario.Id}", new { feito = "0" });
-        Assert.False(Banco.PlanosDaSprint.AsNoTracking().Single(p => p.Id == inventario.Id).Feito);
+        // O item do Rui ela não troca; e trocar o status não deixa editar o texto.
+        Put($"/sprints/tarefas/{backup.Id}", new { situacao = "Feito" }).AssertForbidden();
+        Put($"/sprints/tarefas/{inventario.Id}", new { semana = Iso(EstaSemana), pessoa_id = lia.Id, descricao = "Outro texto" }).AssertForbidden();
+
+        Put($"/sprints/tarefas/{inventario.Id}", new { situacao = "Feito" });
+        Get("/sprints").AssertSee("class=\"feito\"", false);
+        // Na tela o status do item fica só no seletor: a cópia para o PDF não leva a classe status (que o DevBoard mostraria).
+        Assert.DoesNotMatch(@"class=""status so-impressao", Get("/sprints").Corpo);
+        Assert.Contains("<span class=\"so-impressao\">Feito</span>", Get("/sprints").Corpo);
     }
 
     [Fact]

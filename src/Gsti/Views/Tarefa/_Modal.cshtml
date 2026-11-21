@@ -12,7 +12,7 @@
         data-pode-editar="@(Pode("tarefas.editar") ? "1" : "0")"
         data-pode-comentar="@(Pode("tarefas.comentar") ? "1" : "0")"
         data-titulo-novo="Nova tarefa"
-        data-titulo-editar="Interagir com a tarefa"
+        data-titulo-editar="Tarefa"
         data-usuario="@Eu!.Id"
         data-chat="@Eu.ModoDeChat()"
         data-padrao="@ParaJson(new { status = "A fazer", importante = false, responsavel_id = "", projeto_id = "", triagem_id = "", sprint_id = "", abertura = Data(Relogio.Hoje), prazo = "" })"
@@ -120,12 +120,26 @@
         </fieldset>
       </div>
       <div class="modal-acoes">
-        <button title="Fechar" aria-label="Fechar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
-        @* O endereço é preenchido pelo chat.js com a tarefa aberta *@
+        @* Um só jeito de fechar sem salvar em todas as telas: o texto "Cancelar" (o × do canto também fecha). *@
+        <button class="botao" type="button" data-cancelar>Cancelar</button>
+        @* Os endereços são preenchidos pelo chat.js com a tarefa aberta *@
         <a aria-label="Exportar conversa" title="Exportar conversa" class="botao so-icone" data-exportar hidden>@Icone("baixar")</a>
+        @if (Pode("tarefas.excluir"))
+        {
+          <button aria-label="Excluir tarefa" title="Excluir tarefa" class="botao so-icone" type="submit" form="excluir-tarefa" data-excluir hidden>@Icone("lixeira")</button>
+        }
         <button class="botao cheio" type="submit" data-salvar>Salvar</button>
       </div>
     </form>
+    @if (Pode("tarefas.excluir"))
+    {
+      @* Fora do formulário dos dados (formulários não podem ficar um dentro do outro); o botão acima o envia. *@
+      <form id="excluir-tarefa" method="post" hidden
+            data-confirmar="Excluir esta tarefa? Ela sai do quadro; a conversa e os anexos ficam guardados." data-confirmar-acao="Excluir">
+        @Csrf()
+        @Metodo("DELETE")
+      </form>
+    }
 
     <section class="chat" hidden>
       @* Resumo da tarefa, para não perder o contexto enquanto conversa *@

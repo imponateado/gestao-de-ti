@@ -46,8 +46,8 @@ public class RelatorioTest : TesteBase
         var resposta = Get($"/sprints/semana.csv?semana={Iso(segunda.AddDays(2))}").AssertOk();
         Assert.StartsWith("text/csv", resposta.Cabecalho("Content-Type"));
         var linhas = resposta.Corpo.TrimStart('﻿').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal("Sprint;Semana;Pessoa;O que tem;Feito", linhas[0]);
-        Assert.Equal($"Sprint da semana;{segunda.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)};Ana;Inventário;Não", linhas[1]);
+        Assert.Equal("Sprint;Semana;Pessoa;O que tem;Status", linhas[0]);
+        Assert.Equal($"Sprint da semana;{segunda.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)};Ana;Inventário;Parado", linhas[1]);
         Assert.StartsWith("Próxima sprint;", linhas[2]);
         Assert.Contains("'=Fórmula", linhas[2]);
     }

@@ -50,9 +50,35 @@
   // Itens com um PUT ainda a caminho: um segundo movimento do mesmo item espera a resposta do primeiro.
   const pendentes = new WeakSet();
 
+  // "Avisar por e-mail" de um card que veio de e-mail: responde na conversa dele (POST /tarefas/{id}/envios).
+  async function avisarPorEmail(item) {
+    const corpo = new FormData();
+    corpo.append('na_conversa', '1');
+    try {
+      const resposta = await fetch(`${item.dataset.url}/envios`, { method: 'POST', body: corpo, headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token } });
+      const json = await resposta.json().catch(() => ({}));
+      avisar(resposta.ok ? json.mensagem : (json.message || 'Não foi possível avisar por e-mail.'));
+    } catch {
+      avisar('Sem conexão com o servidor: o e-mail não foi enviado.');
+    }
+  }
+
+  // Depois de arrastar um card que veio de e-mail: o aviso oferece mandar a mudança na conversa dele.
+  function oferecerAviso(item, zona) {
+    avisar(`Movido para ${zona.dataset.nome}.`);
+    const aviso = document.querySelector('main > .aviso');
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'botao';
+    botao.textContent = 'Avisar por e-mail';
+    botao.addEventListener('click', (evento) => { evento.stopPropagation(); aviso.remove(); avisarPorEmail(item); });
+    aviso.append(' ', botao);
+  }
+
+  // Devolve se moveu (o servidor aceitou).
   async function mover(item, zona) {
     const origem = item.closest('[data-soltar]');
-    if (zona === origem || pendentes.has(item)) return;
+    if (zona === origem || pendentes.has(item)) return false;
     pendentes.add(item);
 
     const lugarDeOrigem = item.parentElement;
@@ -83,11 +109,13 @@
         for (const chave of Object.keys(campos)) if (chave in json) campos[chave] = json[chave];
         item.dataset.campos = JSON.stringify(campos);
       }
+      return true;
     } catch (erro) {
       lugarDeOrigem.insertBefore(item, depoisDe);
       contar(origem);
       contar(zona);
       avisar(erro instanceof TypeError ? 'Sem conexão com o servidor: nada mudou.' : erro.message);
+      return false;
     } finally {
       pendentes.delete(item);
     }
@@ -137,13 +165,15 @@
     evento.preventDefault();
     const item = arrastado;
     marcar(null);
-    mover(item, zona);
+    mover(item, zona).then((moveu) => { if (moveu && item.hasAttribute('data-de-email')) oferecerAviso(item, zona); });
   });
 
   // ---------- "Mover para…" ----------
   const folha = document.getElementById('mover');
   if (!folha) return;
   const opcoes = folha.querySelector('[data-mover-opcoes]');
+  const campoEmail = folha.querySelector('[data-mover-email]');
+  const avisarEmail = folha.querySelector('[data-avisar-email]');
   let botaoQueAbriu = null;
 
   document.addEventListener('click', (evento) => {
@@ -152,6 +182,8 @@
     if (!item) return;
 
     botaoQueAbriu = botao;
+    campoEmail.hidden = !item.hasAttribute('data-de-email');
+    avisarEmail.checked = false;
     const atual = item.closest('[data-soltar]');
     opcoes.replaceChildren(...[...document.querySelectorAll('[data-soltar]')].map((zona) => {
       const opcao = document.createElement('button');
@@ -159,9 +191,10 @@
       opcao.className = 'folha-opcao';
       opcao.textContent = zona.dataset.nome;
       if (zona === atual) opcao.setAttribute('aria-current', 'true');
-      opcao.addEventListener('click', () => {
+      opcao.addEventListener('click', async () => {
+        const comEmail = !campoEmail.hidden && avisarEmail.checked;
         folha.close();
-        mover(item, zona);
+        if (await mover(item, zona) && comEmail) avisarPorEmail(item);
       });
       const li = document.createElement('li');
       li.append(opcao);

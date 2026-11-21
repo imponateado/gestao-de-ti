@@ -42,6 +42,9 @@
   --ok: var(--ok-700); --ok-soft: var(--ok-100);
   --er: var(--er-500); --er-soft: var(--er-100);
   --wa: var(--wa-700); --wa-soft: var(--wa-100);
+  /* Texto nas cores de status: --ok/--wa são para fundos e ícones (3:1); em letra no claro não passam 4,5:1. */
+  --ok-fg: var(--ok-800); --wa-fg: #7a6200;
+  --postit-forca: 100%;
   --avatar-papel: var(--p-200);
   --avatar-traco: var(--p-800);
   --shadow-1: 0 1px 2px rgba(14, 27, 37, 0.06), 0 1px 1px rgba(14, 27, 37, 0.04);
@@ -83,6 +86,8 @@
     --btn: var(--p-600); --btn-hover: var(--p-700); --btn-press: var(--p-700);
     --ok: #7bd25a; --ok-soft: rgba(80, 228, 27, 0.12); --er: #e07070; --er-soft: rgba(196, 59, 59, 0.16);
     --wa: #e6c24a; --wa-soft: rgba(255, 204, 0, 0.12);
+    --ok-fg: var(--ok); --wa-fg: var(--wa);
+    --postit-forca: 22%;
     --avatar-papel: var(--p-700); --avatar-traco: var(--p-100);
     --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4); --shadow-2: 0 8px 20px -6px rgba(0, 0, 0, 0.5); --shadow-3: 0 24px 48px -12px rgba(0, 0, 0, 0.7);
     --shadow-card: 0 1px 2px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .06);
@@ -98,6 +103,8 @@
   --btn: var(--p-600); --btn-hover: var(--p-700); --btn-press: var(--p-700);
   --ok: #7bd25a; --ok-soft: rgba(80, 228, 27, 0.12); --er: #e07070; --er-soft: rgba(196, 59, 59, 0.16);
   --wa: #e6c24a; --wa-soft: rgba(255, 204, 0, 0.12);
+  --ok-fg: var(--ok); --wa-fg: var(--wa);
+  --postit-forca: 22%;
   --avatar-papel: var(--p-700); --avatar-traco: var(--p-100);
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4); --shadow-2: 0 8px 20px -6px rgba(0, 0, 0, 0.5); --shadow-3: 0 24px 48px -12px rgba(0, 0, 0, 0.7);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .06);
@@ -426,7 +433,7 @@
   .barra.filtros select:hover,
   .barra.filtros input[type="search"]:hover { background: var(--active); }
   .barra.filtros select:focus,
-  .barra.filtros input[type="search"]:focus { outline: none; background: var(--surface); border-color: var(--accent); }
+  .barra.filtros input[type="search"]:focus { outline: none; background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
   .barra.filtros input[type="search"]::placeholder { color: var(--fg-3); }
 
   /* Valores da coluna: controle segmentado */
@@ -525,7 +532,7 @@
   .campos select:focus,
   .chat-envio select:focus,
   .chat-envio textarea:focus, .campos textarea:focus,
-  .campo-solto:focus { outline: none; background: var(--surface); border-color: var(--accent); }
+  .campo-solto:focus { outline: none; background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
   .campos input:disabled,
   .chat-envio textarea:disabled { background: transparent; color: var(--fg-3); border-color: var(--line); border-style: dashed; }
   .campos input::placeholder, .chat-envio textarea::placeholder, .campo-solto::placeholder { color: var(--fg-3); }

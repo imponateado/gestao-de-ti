@@ -41,6 +41,10 @@
 {
   @await Html.PartialAsync("~/Views/Shared/_Mover.cshtml")
 }
+@if (Pode("emails.usar"))
+{
+  @await Html.PartialAsync("~/Views/Shared/_EnviarEmail.cshtml")
+}
 
 @await Html.PartialAsync("~/Views/Tarefa/_Modal.cshtml", Model.Tarefas)
 

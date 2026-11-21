@@ -30,7 +30,12 @@
     tirar.className = 'checklist-tirar';
     tirar.textContent = '×';
     tirar.title = tirar.ariaLabel = `Tirar «${texto}» da checklist (vale ao salvar)`;
-    tirar.addEventListener('click', () => li.remove());
+    // O foco não pode cair no <body> com o item que sumiu: vai para o próximo × (ou para o campo de novo item).
+    tirar.addEventListener('click', () => {
+      const proximo = li.nextElementSibling ?? li.previousElementSibling;
+      li.remove();
+      (proximo?.querySelector('.checklist-tirar') ?? novo).focus();
+    });
 
     li.append(rotulo, tirar, oculto);
     lista.append(li);

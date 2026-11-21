@@ -15,7 +15,7 @@
     <p class="fraco">As tarefas do quadro (as concluídas dos últimos 14 dias), com tags e checklist.</p>
     <div class="barra-acoes">
       <a class="botao" href="/kanban/tarefas.csv" download>@Icone("baixar") CSV</a>
-      <a class="botao" href="/kanban?visao=tabela&amp;imprimir=1" target="_blank">PDF</a>
+      <a class="botao" href="/kanban?visao=tabela&amp;imprimir=1" target="_blank" title="Abre em uma nova aba, já com a impressão do navegador: escolha Salvar como PDF">PDF (nova aba)</a>
     </div>
   </section>
 }
@@ -24,11 +24,11 @@
 {
   <section class="relatorio-secao">
     <h3>Sprint semanal</h3>
-    <p class="fraco">A sprint da semana e a próxima. Escolha qualquer dia da semana que quer exportar.</p>
+    <p class="fraco">A semana inteira: a sprint da semana e a próxima, com cada pessoa e o status. Escolha qualquer dia da semana que quer exportar.</p>
     <form class="barra-acoes" method="get" action="/sprints/semana.csv">
       <label>Semana de <input type="date" name="semana" value="@semana" required></label>
       <button class="botao" type="submit">@Icone("baixar") CSV</button>
-      <button class="botao" type="submit" formaction="/sprints" formtarget="_blank" name="imprimir" value="1">PDF</button>
+      <button class="botao" type="submit" formaction="/sprints" formtarget="_blank" name="imprimir" value="1" title="Abre em uma nova aba, já com a impressão do navegador: escolha Salvar como PDF">PDF (nova aba)</button>
     </form>
   </section>
 }
