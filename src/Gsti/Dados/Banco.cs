@@ -606,6 +606,18 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             EncaixarTarefasSemQuadro();
         }
 
+        // Urgente virou um campo da tarefa. As que a matriz já tratava como urgentes (triagem urgente ou prazo vencido)
+        // começam marcadas; em SQL para não mexer no updated_at.
+        if (!TemColuna("tarefas", "urgente"))
+        {
+            Database.ExecuteSqlRaw("""
+                alter table tarefas add column urgente integer not null default 0;
+                update tarefas set urgente = 1
+                where triagem_id in (select id from triagens where urgente = 1)
+                   or (prazo is not null and status <> 'Concluída' and substr(prazo, 1, 10) <= date('now', 'localtime'));
+                """);
+        }
+
         // "Aberta" deixou de existir: a tarefa ainda não começada é "A fazer".
         Database.ExecuteSqlRaw("update tarefas set status = 'A fazer' where status = 'Aberta'");
     }

@@ -31,7 +31,7 @@ public class KanbanController : ControladorBase
 
     public record Filtro(int? ProjetoId, int? ResponsavelId, int? SprintId, bool Importantes, string? Tag = null, int? QuadroId = null)
     {
-        public bool Vazio => this with { QuadroId = null } == new Filtro(null, null, null, false);
+        public bool Vazio => this == new Filtro(null, null, null, false);
 
         /// <summary>Os filtros como query string (sem "?"), para as abas, o calendário e a planilha.</summary>
         public string Query() => string.Join("&", new[]
@@ -62,7 +62,8 @@ public class KanbanController : ControladorBase
     }
 
     /// <param name="Quadro">O quadro aberto pela aba (quadro_id); Colunas são as dele. Sem, Colunas são os seis status.</param>
-    /// <param name="Secoes">Na visão Quadro sem quadro aberto: todos os quadros (do projeto filtrado ou de todos), um embaixo do outro.</param>
+    /// <param name="Secoes">Sem quadro aberto: todos os quadros (do projeto filtrado ou de todos), cada um com as suas colunas e
+    /// tarefas, mais "Sem projeto". A visão Quadro os empilha; Lista e Gantt agrupam por eles.</param>
     /// <param name="Quadros">Os quadros do projeto filtrado, para as abas.</param>
     /// <param name="Caixas">Os e-mails das contas conectadas da pessoa, para mostrar o endereço do quadro.</param>
     public record Tela(List<Grupo> Colunas, Filtro Filtro, TarefaController.Tela Tarefas, ISet<int> Visiveis,
@@ -86,13 +87,11 @@ public class KanbanController : ControladorBase
         var mes = DateOnly.TryParseExact(entrada.Texto("mes"), "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var m)
             ? m : new DateOnly(Relogio.Hoje.Year, Relogio.Hoje.Month, 1);
 
-        var consulta = Consultar(filtro, todas: visao == "tabela");
-        if (quadro is not null) consulta = consulta.Where(t => t.QuadroId == quadro.Id);
-        var cards = Ordenar(ComTag(Cards(consulta), filtro));
+        var cards = Ordenar(ComTag(Cards(Consultar(filtro, todas: visao == "tabela")), filtro));
         // Com quadro, as colunas dele e as tarefas dele; sem, os seis status.
         var colunas = quadro is null ? PorStatus(cards) : DoQuadro(quadro, cards);
         List<Secao>? secoes = null;
-        if (quadro is null && visao == "quadro" && quadros.Count > 0)
+        if (quadro is null && quadros.Count > 0)
         {
             secoes = quadros.Select(q => new Secao(q, DoQuadro(q, cards.Where(c => c.Tarefa.QuadroId == q.Id).ToList()))).ToList();
             var soltas = cards.Where(c => !quadros.Any(q => q.Id == c.Tarefa.QuadroId)).ToList();
@@ -171,6 +170,7 @@ public class KanbanController : ControladorBase
     {
         var consulta = Banco.TarefasVisiveisPara(Eu);
         if (filtro.ProjetoId is { } projeto) consulta = consulta.Where(t => t.ProjetoId == projeto);
+        if (filtro.QuadroId is { } quadro) consulta = consulta.Where(t => t.QuadroId == quadro);
         if (filtro.ResponsavelId is { } responsavel) consulta = consulta.Where(t => t.ResponsavelId == responsavel);
         if (filtro.SprintId is { } sprint) consulta = consulta.Where(t => t.SprintId == sprint);
         if (filtro.Importantes) consulta = consulta.Where(t => t.Importante);
@@ -184,9 +184,9 @@ public class KanbanController : ControladorBase
                 ?? t.UpdatedAt) >= limite);
     }
 
-    /// <summary>Urgente pela triagem primeiro, depois o prazo mais perto (sem prazo no fim), depois o número.</summary>
+    /// <summary>Urgentes primeiro, depois o prazo mais perto (sem prazo no fim), depois o número.</summary>
     private static List<Card> Ordenar(List<Card> cards) => cards
-        .OrderByDescending(c => c.Tarefa.Urgente()).ThenBy(c => c.Tarefa.Prazo ?? DateOnly.MaxValue).ThenBy(c => c.Tarefa.Id)
+        .OrderByDescending(c => c.Tarefa.Urgente).ThenBy(c => c.Tarefa.Prazo ?? DateOnly.MaxValue).ThenBy(c => c.Tarefa.Id)
         .ToList();
 
     /// <summary>Os cards (tarefa, mensagens, anexos) de uma consulta de tarefas, com o que o card mostra. Também usado pela matriz.</summary>

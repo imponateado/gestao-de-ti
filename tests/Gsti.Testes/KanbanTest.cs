@@ -165,8 +165,9 @@ public class KanbanTest : TesteBase
         CriarTarefa("Backup mensal");
 
         var corpo = Get("/kanban?visao=calendario&mes=2026-11").AssertOk()
-            .AssertSee("Novembro de 2026").AssertSee("1 tarefa sem prazo fica de fora").Corpo;
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(corpo, "class=\"visao-evento"));
+            .AssertSee("Novembro de 2026").AssertSeeInOrder("Renovar SSL", "Sem prazo:", "Backup mensal").Corpo;
+        // Uma no dia do prazo e a sem prazo na linha embaixo do mês.
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(corpo, "class=\"visao-evento").Count);
         var dia24 = corpo.IndexOf("data-dia=\"2026-11-24\"");
         Assert.InRange(corpo.IndexOf("Renovar SSL"), dia24, corpo.IndexOf("data-dia=\"2026-11-25\""));
     }
@@ -182,9 +183,10 @@ public class KanbanTest : TesteBase
         // Começa no dia 1 da faixa (a primeira abertura) e ocupa 5 dias, na primeira linha de tarefas.
         Get("/kanban?visao=gantt").AssertOk()
             .AssertSee("Migrar wiki").AssertSee("grid-row: 2; grid-column: 2 / span 5", false)
-            // Hoje é a quarta coluna de dias: faixa da altura toda (cabeçalho + 1 linha).
-            .AssertSee("class=\"gantt-faixa hoje\" style=\"grid-column: 5; grid-row: 1 / span 2\"", false)
-            .AssertSee("1 tarefa sem prazo fica de fora");
+            // Hoje é a quarta coluna de dias: faixa da altura toda (cabeçalho + 2 linhas).
+            .AssertSee("class=\"gantt-faixa hoje\" style=\"grid-column: 5; grid-row: 1 / span 3\"", false)
+            // A sem prazo também aparece, tracejada, da abertura até hoje.
+            .AssertSee("Sem prazo").AssertSee("sem-prazo", false).AssertSee("· sem prazo");
     }
 
     [Fact]
@@ -197,12 +199,13 @@ public class KanbanTest : TesteBase
         CriarTarefa("Entrega próxima", extra: t => (t.Abertura, t.Prazo) = (hoje, hoje.AddDays(10)));
 
         var corpo = Get("/kanban?visao=gantt").AssertOk()
-            .AssertSee($"De {hoje.AddDays(-14):dd/MM/yyyy} a {hoje.AddDays(10):dd/MM/yyyy}".Replace('-', '/'))
+            // Vai até a entrega, mas mostra no mínimo as próximas duas semanas.
+            .AssertSee($"De {hoje.AddDays(-14):dd/MM/yyyy} a {hoje.AddDays(13):dd/MM/yyyy}".Replace('-', '/'))
             .AssertSee("class=\"gantt-faixa hoje\"", false)
             // A antiga fica como um toco atrasado no primeiro dia, com a seta de que vem de antes.
             .AssertSee("grid-row: 2; grid-column: 2 / span 1", false).Corpo;
         Assert.Matches(@"gantt-barra vencendo[^>]*grid-row: 2; grid-column: 2 / span 1[^>]*><svg class=""icone"" aria-hidden=""true""><use href=""#i-antes""/></svg>", corpo);
-        // A próxima começa hoje (coluna 16) e vai até o fim da janela.
+        // A próxima começa hoje (coluna 16) e vai até a entrega, 10 dias depois.
         Assert.Contains("grid-row: 3; grid-column: 16 / span 11", corpo);
     }
 

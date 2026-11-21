@@ -1,5 +1,4 @@
-@* Os quadros (abas: os do projeto filtrado ou, sem filtro, todos com o nome do projeto), "+ Novo quadro" para qualquer
-   projeto e, com um quadro aberto, "+ Nova coluna" e o painel do quadro: nome, colunas (título, ordem, excluir movendo
+@* "+ Novo quadro" para qualquer projeto e, com um quadro escolhido no filtro, "+ Nova coluna" e o painel do quadro: nome, colunas (título, ordem, excluir movendo
    as tarefas) e o endereço de e-mail que cria tarefas nele. Formulários simples, sem JS. *@
 @model KanbanController.Tela
 @{
@@ -14,16 +13,6 @@
 }
 
 <div class="quadro-quadros nao-imprimir">
-  <nav class="quadro-visoes" aria-label="Quadros">
-    @if (quadros.Count > 0)
-    {
-      <a @(Se(quadro is null, "aria-current=\"page\"")) href="@((Model.Filtro with { QuadroId = null }).Url(Model.Visao))">Todos os quadros</a>
-    }
-    @foreach (var q in quadros)
-    {
-      <a @(Se(q.Id == quadro?.Id, "aria-current=\"page\"")) href="@((Model.Filtro with { ProjetoId = q.ProjetoId, QuadroId = q.Id }).Url(Model.Visao))">@(projetoId is null ? $"{q.Projeto?.Nome} · {q.Nome}" : q.Nome)</a>
-    }
-  </nav>
   @if (podeEditar && Model.Tarefas.Projetos.Count > 0)
   {
     <details class="quadro-mais">
@@ -141,7 +130,7 @@
 
         @if (quadros.Count(q => q.ProjetoId == quadro.ProjetoId) > 1 && Model.Todos.Any())
         {
-          <p class="fraco">Para excluir o quadro, esvazie-o antes (arraste os cards para outro quadro em "Todos os quadros").</p>
+          <p class="fraco">Para excluir o quadro, esvazie-o antes (arraste os cards para outro quadro, com o filtro de quadro em "Todos").</p>
         }
         else if (quadros.Count(q => q.ProjetoId == quadro.ProjetoId) > 1)
         {

@@ -40,6 +40,7 @@ public class TarefaController : ControladorBase
         ["coluna_id"] = tarefa.ColunaId,
         ["triagem_id"] = tarefa.TriagemId,
         ["importante"] = tarefa.Importante,
+        ["urgente"] = tarefa.Urgente,
         ["sprint_id"] = tarefa.SprintId,
         ["abertura"] = Data(tarefa.Abertura),
         ["prazo"] = Data(tarefa.Prazo),
@@ -57,6 +58,7 @@ public class TarefaController : ControladorBase
     {
         var entrada = await LerEntrada();
         ValidarCampos(Banco, entrada);
+        ValidarColuna(entrada, null);
         var relacionadas = RelacionadasDoFormulario(entrada);
 
         using var transacao = Banco.Database.BeginTransaction();
@@ -84,7 +86,7 @@ public class TarefaController : ControladorBase
             return Proibido();
         }
 
-        var (tituloAntes, statusAntes, prazoAntes, importanteAntes) = (tarefa.Titulo, tarefa.Status, tarefa.Prazo, tarefa.Importante);
+        var (tituloAntes, statusAntes, prazoAntes, importanteAntes, urgenteAntes) = (tarefa.Titulo, tarefa.Status, tarefa.Prazo, tarefa.Importante, tarefa.Urgente);
         var (tagsAntes, checklistAntes) = (string.Join(", ", tarefa.Tags), tarefa.Checklist);
         var (responsavelAntes, projetoAntes, triagemAntes, sprintAntes) = (tarefa.ResponsavelId, tarefa.ProjetoId, tarefa.TriagemId, tarefa.SprintId);
         // Com os excluídos: se o responsável, o projeto, a triagem ou a sprint foram excluídos, o registro
@@ -98,7 +100,7 @@ public class TarefaController : ControladorBase
         var parcial = Request.HasJsonContentType();
         var entrada = await LerEntrada();
         ValidarCampos(Banco, entrada, parcial);
-        ResolverUrgente(tarefa, entrada);
+        ValidarColuna(entrada, tarefa.ProjetoId);
         var relacionadas = RelacionadasDoFormulario(entrada);
         PreencherCampos(tarefa, entrada, parcial);
         Banco.SaveChanges();
@@ -119,6 +121,10 @@ public class TarefaController : ControladorBase
         if (tarefa.Importante != importanteAntes)
         {
             Banco.RegistrarEvento(tarefa.Id, $"Importante: {(importanteAntes ? "sim" : "não")} → {(tarefa.Importante ? "sim" : "não")}");
+        }
+        if (tarefa.Urgente != urgenteAntes)
+        {
+            Banco.RegistrarEvento(tarefa.Id, $"Urgente: {(urgenteAntes ? "sim" : "não")} → {(tarefa.Urgente ? "sim" : "não")}");
         }
         if (tarefa.ResponsavelId != responsavelAntes)
         {
@@ -183,6 +189,18 @@ public class TarefaController : ControladorBase
     /// Regras dos campos da tarefa. Valem também ao aprovar um e-mail, que cria a tarefa por outra tela.
     /// O prazo chega em dd/mm/aaaa e é convertido aqui.
     /// </summary>
+    /// <summary>A coluna (do arrastar ou do "+ Criar tarefa") tem de ser de um quadro do projeto da tarefa; senão o Banco a
+    /// descartaria em silêncio e o card voltaria ao recarregar.</summary>
+    private void ValidarColuna(Entrada entrada, int? projetoAtual)
+    {
+        if (entrada.Inteiro("coluna_id") is not { } colunaId) return;
+        var projeto = entrada.Tem("projeto_id") ? entrada.Inteiro("projeto_id") : projetoAtual;
+        if (!Banco.Colunas.Any(c => c.Id == colunaId && c.Quadro!.ProjetoId == projeto))
+        {
+            throw ErroDeValidacao.Com("coluna_id", "Esta coluna é de um quadro de outro projeto. Mude o projeto da tarefa antes.");
+        }
+    }
+
     public static void ValidarCampos(Banco banco, Entrada entrada, bool parcial = false)
     {
         entrada.DatasParaOBanco("prazo");
@@ -208,26 +226,6 @@ public class TarefaController : ControladorBase
             .Validar();
     }
 
-    /// <summary>
-    /// Campo virtual "urgente" (a matriz de Eisenhower): vira o triagem_id da triagem urgente (ou não urgente).
-    /// Já tem a urgência pedida, ou não tem triagem e pede não urgente: não muda. Sem triagem do tipo: 422.
-    /// </summary>
-    private void ResolverUrgente(Tarefa tarefa, Entrada entrada)
-    {
-        if (!entrada.Tem("urgente")) return;
-
-        var urgente = entrada.Booleano("urgente");
-        if (!urgente && tarefa.UrgentePeloPrazo())
-        {
-            throw ErroDeValidacao.Com("urgente", "O prazo vence hoje ou já venceu: para tirar a urgência, mude o prazo.");
-        }
-        if (!urgente && tarefa.TriagemId is null) return;
-
-        var triagem = Banco.TriagemPara(urgente, tarefa.TriagemId)
-            ?? throw ErroDeValidacao.Com("urgente", $"Não há nenhuma triagem {(urgente ? "urgente" : "não urgente")} cadastrada.");
-        entrada.Mesclar("triagem_id", triagem.Id.ToString());
-    }
-
     /// <summary>Grava os campos validados. Campo que não veio fica como está (como o update() do Laravel); vazio vira nulo.</summary>
     public static void PreencherCampos(Tarefa tarefa, Entrada entrada, bool parcial = false)
     {
@@ -235,6 +233,7 @@ public class TarefaController : ControladorBase
         if (!parcial || entrada.Tem("status")) tarefa.Status = entrada.Texto("status")!;
         // Caixa de seleção desmarcada não vem no formulário: ausente é "não". No JSON parcial, ausente é "não mexer".
         if (!parcial || entrada.Tem("importante")) tarefa.Importante = entrada.Booleano("importante");
+        if (!parcial || entrada.Tem("urgente")) tarefa.Urgente = entrada.Booleano("urgente");
         if (entrada.Tem("responsavel_id")) tarefa.ResponsavelId = entrada.Inteiro("responsavel_id");
         if (entrada.Tem("projeto_id")) tarefa.ProjetoId = entrada.Inteiro("projeto_id");
         // Quadro e coluna: o Banco.SaveChanges confere com o projeto e, se só a coluna mudou (arrastar), põe o status dela.

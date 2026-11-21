@@ -179,7 +179,7 @@ public class QuadroTest : TesteBase
         CriarTarefa("Do principal", extra: t => t.ProjetoId = principal.ProjetoId);
         CriarTarefa("Sem projeto");
 
-        Get("/kanban").AssertOk().AssertSee("Todos os quadros")
+        Get("/kanban").AssertOk().AssertSee("<select name=\"quadro_id\">", false).AssertDontSee("Todos os quadros")
             .AssertSeeInOrder("Portal · Principal", "Do principal", "Portal · Infra", "Sem projeto");
 
         // Arrastar para uma coluna do outro quadro muda o quadro da tarefa.
@@ -188,5 +188,76 @@ public class QuadroTest : TesteBase
         PutJson($"/tarefas/{tarefa.Id}", new { coluna_id = destino.Id }).AssertOk();
         var depois = Banco.Tarefas.AsNoTracking().Single(t => t.Id == tarefa.Id);
         Assert.Equal((infra.Id, destino.Id, "Em revisão"), (depois.QuadroId, depois.ColunaId, depois.Status));
+    }
+
+    [Fact]
+    public void Lista_gantt_e_tabela_tambem_separam_os_quadros()
+    {
+        var principal = CriarQuadro();
+        Post("/quadros", new { projeto_id = principal.ProjetoId, nome = "Infra" });
+        var infra = Banco.Quadros.Single(q => q.Nome == "Infra");
+        Post("/quadros", new { projeto_id = principal.ProjetoId, nome = "Vazio" });
+        var prazo = Gsti.Infra.Relogio.Hoje;
+        CriarTarefa("Do principal", extra: t => (t.ProjetoId, t.Prazo) = (principal.ProjetoId, prazo));
+        CriarTarefa("Do infra", extra: t => (t.ProjetoId, t.QuadroId, t.Prazo) = (principal.ProjetoId, infra.Id, prazo));
+
+        Get("/kanban?visao=lista").AssertSeeInOrder("Portal · Principal", "Do principal", "Portal · Infra", "Do infra");
+        // Todos os quadros aparecem, um card por quadro, inclusive o vazio.
+        foreach (var visao in new[] { "lista", "gantt", "calendario", "tabela" })
+        {
+            Get($"/kanban?visao={visao}").AssertSeeInOrder("Portal · Principal", "Do principal", "Portal · Infra", "Do infra", "Portal · Vazio");
+        }
+        Get("/kanban?visao=tabela").AssertSee("<th>Quadro</th>", false);
+        // Com a aba de um quadro, todas as visões mostram só as tarefas dele.
+        Get($"/kanban?visao=lista&projeto_id={principal.ProjetoId}&quadro_id={infra.Id}").AssertSee("Do infra").AssertDontSee("Do principal");
+        Get($"/kanban?visao=gantt&projeto_id={principal.ProjetoId}&quadro_id={infra.Id}").AssertSee("Do infra").AssertDontSee("Do principal");
+    }
+
+    [Fact]
+    public void Planilha_respeita_o_filtro_de_quadro()
+    {
+        var principal = CriarQuadro();
+        Post("/quadros", new { projeto_id = principal.ProjetoId, nome = "Infra" });
+        var infra = Banco.Quadros.Single(q => q.Nome == "Infra");
+        CriarTarefa("Do principal", extra: t => t.ProjetoId = principal.ProjetoId);
+        CriarTarefa("Do infra", extra: t => (t.ProjetoId, t.QuadroId) = (principal.ProjetoId, infra.Id));
+
+        var csv = Get($"/kanban/tarefas.csv?quadro_id={infra.Id}").AssertOk().Corpo;
+        Assert.Contains("Do infra", csv);
+        Assert.DoesNotContain("Do principal", csv);
+    }
+
+    [Fact]
+    public void Soltar_na_coluna_de_um_quadro_de_outro_projeto_e_recusado()
+    {
+        var portal = CriarQuadro("Portal");
+        Post("/projetos", new { nome = "Rede" });
+        var rede = Banco.Quadros.Include(q => q.Colunas).Single(q => q.Projeto!.Nome == "Rede");
+        var tarefa = CriarTarefa("Do portal", extra: t => t.ProjetoId = portal.ProjetoId);
+        var colunaDaRede = rede.Colunas.First(c => c.Status == "Em revisão");
+
+        PutJson($"/tarefas/{tarefa.Id}", new { coluna_id = colunaDaRede.Id }).AssertUnprocessable().AssertJsonValidationErrors("coluna_id");
+        var depois = Banco.Tarefas.AsNoTracking().Single(t => t.Id == tarefa.Id);
+        Assert.Equal((portal.Id, "A fazer"), (depois.QuadroId!.Value, depois.Status));
+    }
+
+    [Fact]
+    public void Calendario_muda_de_mes_so_no_quadro_escolhido()
+    {
+        var principal = CriarQuadro();
+        Post("/quadros", new { projeto_id = principal.ProjetoId, nome = "Infra" });
+        var infra = Banco.Quadros.Single(q => q.Nome == "Infra");
+        var ptBR = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+        string Nome(DateOnly d) { var n = d.ToString("MMMM 'de' yyyy", ptBR); return char.ToUpper(n[0]) + n[1..]; }
+        var hoje = Gsti.Infra.Relogio.Hoje;
+        var esteMes = new DateOnly(hoje.Year, hoje.Month, 1);
+        var proximo = esteMes.AddMonths(1);
+
+        // O Infra foi para o próximo mês; o Principal continua neste.
+        var corpo = Get($"/kanban?visao=calendario&mes_{infra.Id}={proximo:yyyy-MM}").AssertOk()
+            .AssertSeeInOrder("Portal · Principal", Nome(esteMes), "Portal · Infra", Nome(proximo)).Corpo;
+        // A seta do Principal muda só o mês dele e mantém o do Infra.
+        Assert.Contains($"mes_{principal.Id}={esteMes.AddMonths(1):yyyy-MM}", corpo);
+        Assert.Contains($"mes_{infra.Id}={proximo:yyyy-MM}", corpo);
     }
 }

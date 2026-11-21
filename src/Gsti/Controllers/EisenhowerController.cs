@@ -24,12 +24,12 @@ public class EisenhowerController : ControladorBase
     /// <summary>Os quatro quadrantes das tarefas não concluídas, por prazo. Também a aba Eisenhower do Kanban.</summary>
     public static List<Quadrante> Quadrantes(IEnumerable<KanbanController.Card> todos)
     {
-        // Urgente é pela triagem ou pelo prazo (Tarefa.Urgente), como no Kanban.
+        // Importante e Urgente são as duas caixas do modal da tarefa.
         var cards = todos.Where(c => c.Tarefa.Status != "Concluída")
             .OrderBy(c => c.Tarefa.Prazo ?? DateOnly.MaxValue).ThenBy(c => c.Tarefa.Id)
             .ToList();
 
-        List<KanbanController.Card> Em(bool importante, bool urgente) => cards.Where(c => c.Tarefa.Importante == importante && c.Tarefa.Urgente() == urgente).ToList();
+        List<KanbanController.Card> Em(bool importante, bool urgente) => cards.Where(c => c.Tarefa.Importante == importante && c.Tarefa.Urgente == urgente).ToList();
 
         return
         [

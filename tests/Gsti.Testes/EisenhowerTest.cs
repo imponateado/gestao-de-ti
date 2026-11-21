@@ -9,14 +9,14 @@ public class EisenhowerTest : TesteBase
     private int Triagem(string titulo) => Banco.Triagens.Single(t => t.Titulo == titulo).Id;
 
     [Fact]
-    public void Quadrantes_pela_importancia_e_pela_triagem()
+    public void Quadrantes_pelas_caixas_importante_e_urgente()
     {
         EntrarComo();
-        CriarTarefa("Tarefa-agora", extra: t => (t.Importante, t.TriagemId) = (true, Triagem("Emergência")));
-        CriarTarefa("Tarefa-agendar", extra: t => (t.Importante, t.TriagemId) = (true, Triagem("Não urgente")));
-        CriarTarefa("Tarefa-delegar", extra: t => t.TriagemId = Triagem("Urgente"));
+        CriarTarefa("Tarefa-agora", extra: t => (t.Importante, t.Urgente) = (true, true));
+        CriarTarefa("Tarefa-agendar", extra: t => t.Importante = true);
+        CriarTarefa("Tarefa-delegar", extra: t => t.Urgente = true);
         CriarTarefa("Tarefa-eliminar");
-        CriarTarefa("Tarefa-concluida", "Concluída", t => (t.Importante, t.TriagemId) = (true, Triagem("Emergência")));
+        CriarTarefa("Tarefa-concluida", "Concluída", t => (t.Importante, t.Urgente) = (true, true));
 
         Get("/eisenhower").AssertOk()
             .AssertSeeInOrder("Fazer agora", "Tarefa-agora", "Agendar", "Tarefa-agendar", "Delegar", "Tarefa-delegar", "Eliminar", "Tarefa-eliminar")
@@ -25,25 +25,20 @@ public class EisenhowerTest : TesteBase
     }
 
     [Fact]
-    public void Prazo_vencendo_hoje_ou_vencido_e_urgente_seja_qual_for_a_triagem()
+    public void Modal_tem_as_caixas_e_salvar_registra_a_mudanca()
     {
         EntrarComo();
-        CriarTarefa("Vence-hoje", extra: t => (t.Importante, t.TriagemId, t.Prazo) = (true, Triagem("Não urgente"), Relogio.Hoje));
-        CriarTarefa("Venceu-ontem", extra: t => t.Prazo = Relogio.Hoje.AddDays(-1));
-        CriarTarefa("Vence-amanha", extra: t => t.Prazo = Relogio.Hoje.AddDays(1));
+        var tarefa = CriarTarefa("Servidor lento");
+        Get("/kanban").AssertSee("name=\"urgente\"", false).AssertSee("name=\"importante\"", false);
 
-        Get("/eisenhower").AssertOk()
-            .AssertSeeInOrder("Fazer agora", "Vence-hoje", "Agendar", "Delegar", "Venceu-ontem", "Eliminar", "Vence-amanha");
-    }
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Servidor lento", status = "A fazer", importante = 1, urgente = 1 }).AssertSessionHasNoErrors();
+        var depois = Banco.Tarefas.AsNoTracking().Single();
+        Assert.Equal((true, true), (depois.Importante, depois.Urgente));
+        GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertJsonFragment("texto", "Urgente: não → sim");
 
-    [Fact]
-    public void Nao_tira_a_urgencia_de_prazo_vencido_arrastando()
-    {
-        EntrarComo();
-        var tarefa = CriarTarefa("Venceu", extra: t => t.Prazo = Relogio.Hoje.AddDays(-1));
-
-        PutJson($"/tarefas/{tarefa.Id}", new { importante = true, urgente = false }).AssertUnprocessable().AssertJsonValidationErrors("urgente");
-        Assert.False(Banco.Tarefas.AsNoTracking().Single(t => t.Id == tarefa.Id).Importante);
+        // Formulário sem a caixa marcada = não urgente; a triagem não interfere.
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Servidor lento", status = "A fazer", importante = 1, triagem_id = Triagem("Emergência") });
+        Assert.False(Banco.Tarefas.AsNoTracking().Single().Urgente);
     }
 
     [Fact]
@@ -58,46 +53,19 @@ public class EisenhowerTest : TesteBase
     }
 
     [Fact]
-    public void Arrastar_para_agendar_muda_importante_e_triagem()
+    public void Arrastar_entre_quadrantes_muda_as_duas_caixas_e_nao_a_triagem()
     {
         EntrarComo();
-        var tarefa = CriarTarefa("Ligar para o fornecedor", extra: t => t.TriagemId = Triagem("Urgente"));
+        var urgente = Triagem("Urgente");
+        var tarefa = CriarTarefa("Ligar para o fornecedor", extra: t => (t.TriagemId, t.Urgente) = (urgente, true));
 
         PutJson($"/tarefas/{tarefa.Id}", new { importante = true, urgente = false }).AssertOk().AssertJsonPath("importante", true);
 
         var depois = Banco.Tarefas.AsNoTracking().Single();
-        Assert.True(depois.Importante);
-        Assert.Equal(Triagem("Não urgente"), depois.TriagemId);
+        Assert.Equal((true, false, (int?)urgente), (depois.Importante, depois.Urgente, depois.TriagemId));
         GetJson($"/tarefas/{tarefa.Id}/mensagens")
             .AssertJsonFragment("texto", "Importante: não → sim")
-            .AssertJsonFragment("texto", "Triagem: Urgente → Não urgente");
-    }
-
-    [Fact]
-    public void Ja_urgente_mantem_a_triagem()
-    {
-        EntrarComo();
-        var emergencia = Triagem("Emergência");
-        var tarefa = CriarTarefa("Servidor fora do ar", extra: t => t.TriagemId = emergencia);
-
-        PutJson($"/tarefas/{tarefa.Id}", new { importante = true, urgente = true }).AssertOk();
-
-        Assert.Equal(emergencia, Banco.Tarefas.AsNoTracking().Single().TriagemId);
-    }
-
-    [Fact]
-    public void Sem_triagem_do_tipo_responde_422()
-    {
-        EntrarComo();
-        var tarefa = CriarTarefa("Sem triagem urgente");
-        Banco.Triagens.Where(t => t.Urgente).ToList().ForEach(t => Banco.Excluir(t));
-        Banco.SaveChanges();
-
-        PutJson($"/tarefas/{tarefa.Id}", new { importante = true, urgente = true }).AssertUnprocessable().AssertJsonValidationErrors("urgente");
-
-        var depois = Banco.Tarefas.AsNoTracking().Single();
-        Assert.False(depois.Importante);
-        Assert.Null(depois.TriagemId);
+            .AssertJsonFragment("texto", "Urgente: sim → não");
     }
 
     [Fact]

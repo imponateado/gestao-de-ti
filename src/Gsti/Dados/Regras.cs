@@ -22,18 +22,6 @@ public partial class Banco
         || tarefa.ResponsavelId == pessoa.Id
         || Mensagens.Any(m => m.TarefaId == tarefa.Id && m.AutorId == pessoa.Id);
 
-    /// <summary>
-    /// A triagem para uma tarefa ficar urgente (ou não): a atual, se já tem a urgência pedida; senão a de título
-    /// "Urgente"/"Não urgente"; senão a de menor id com a flag. Null quando não há nenhuma.
-    /// </summary>
-    public Triagem? TriagemPara(bool urgente, int? atual)
-    {
-        var candidatas = Triagens.Where(t => t.Urgente == urgente).OrderBy(t => t.Id).ToList();
-        return candidatas.FirstOrDefault(t => t.Id == atual)
-            ?? candidatas.FirstOrDefault(t => t.Titulo == (urgente ? "Urgente" : "Não urgente"))
-            ?? candidatas.FirstOrDefault();
-    }
-
     /// <summary>Grava na conversa da tarefa uma linha automática, assinada por quem está logado (se houver).</summary>
     public Mensagem RegistrarEvento(int tarefaId, string texto)
     {

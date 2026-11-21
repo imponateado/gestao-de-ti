@@ -1429,6 +1429,10 @@ main.planejamento table {
 .gantt-barra .icone { display: block; flex: none; width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .gantt-barra.vencendo { border-style: double; border-width: 3px; font-weight: 700; }
 .gantt-barra.concluida { color: var(--texto-fraco); border-style: dashed; }
+.gantt-barra.sem-prazo { border-style: dashed; background: transparent; }
+/* Calendário: as tarefas sem prazo, numa linha embaixo do mês */
+.visao-sem-prazo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.visao-sem-prazo .visao-evento { width: auto; }
 .gantt-continua { margin-left: auto; }
 
 .visao-atividade {
@@ -1620,6 +1624,8 @@ main.planejamento table {
   .visao-meta, .visao-nota, .visao-atividade time, .gantt-cabeca, .gantt-dia, .visao-semana { color: var(--fg-3); }
   .visao-meta.vencendo, .visao-tabela .vencendo, .visao-evento.vencendo { color: var(--er); font-weight: 500; }
   .lista-projeto { border-color: var(--line); border-radius: var(--r-lg, var(--r-md)); background: var(--surface-2); }
+  /* Gantt dentro do card do quadro: a coluna fixa dos nomes com o fundo do card */
+  .lista-projeto :is(.gantt-cabeca, .gantt-tarefa) { background: var(--surface-2); }
   .lista-projeto > header h3 { font: 600 15px var(--font); color: var(--fg); }
   .lista-grupo > ul, .visao-atividade { border-color: var(--line); border-radius: var(--r-md); background: var(--surface); overflow: hidden; }
   .lista-linha + .lista-linha, .visao-atividade li + li { border-top-color: var(--line); }

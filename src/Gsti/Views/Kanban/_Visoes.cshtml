@@ -9,9 +9,10 @@
 }
 
 @functions {
-    // ponytail: o Gantt para em 120 dias para não virar uma régua sem fim; paginar por período quando precisar de mais.
+    // shortcut: o Gantt para em 120 dias para não virar uma régua sem fim; paginar por período quando precisar de mais.
     const int DiasNoGantt = 120;
     const int DiasAntesDeHoje = 14;
+    const int DiasMinimosAFrente = 13;
 
     static string ClasseDoStatus(string status) => status switch
     {
@@ -19,6 +20,29 @@
     };
 }
 
+@if (Model.Secoes is { } secoesDaTela && Model.Visao is "calendario" or "gantt" or "tabela")
+{
+  @* Um card por quadro ("Projeto · Quadro"; sem projeto por último), como a Lista e o Quadro; rola a tela para comparar. *@
+  <div class="visao-lista">
+    @foreach (var secao in secoesDaTela)
+    {
+      var nomeDaSecao = secao.Quadro is { } qs ? $"{qs.Projeto?.Nome} · {qs.Nome}" : "Sem projeto";
+      // Calendário: cada quadro tem o seu mês na URL (mes_<id do quadro>; 0 = sem projeto), para navegar só nele.
+      var chaveDoMes = $"mes_{secao.Quadro?.Id ?? 0}";
+      var mesDaSecao = DateOnly.TryParseExact(Context.Request.Query[chaveDoMes].ToString(), "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var lido) ? lido : Model.Mes;
+      <section class="lista-projeto" id="secao-@(secao.Quadro?.Id ?? 0)" aria-label="@nomeDaSecao">
+        <header>
+          <h3>@nomeDaSecao</h3>
+          <span class="lista-total">@secao.Total @(secao.Total == 1 ? "tarefa" : "tarefas")</span>
+        </header>
+        @await Html.PartialAsync("~/Views/Kanban/_Visoes.cshtml", Model with { Colunas = secao.Colunas, Secoes = null, Quadro = secao.Quadro, Mes = mesDaSecao },
+            new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { ["ChaveDoMes"] = chaveDoMes })
+      </section>
+    }
+  </div>
+}
+else
+{
 @switch (Model.Visao)
 {
   case "eisenhower":
@@ -27,25 +51,25 @@
     break;
 
   case "lista":
-    @* Como a lista do ClickUp: um card por projeto (sem projeto por último) e, dentro, um grupo recolhível por status
-       que tem tarefas, com colunas alinhadas e "+ Nova tarefa" já no projeto e no status. *@
+    @* Como a lista do ClickUp: um card por quadro ("Projeto · Quadro"; sem projeto por último) e, dentro, um grupo
+       recolhível por coluna que tem tarefas, com colunas alinhadas e "+ Nova tarefa" já no quadro e na coluna. *@
     {
-    var projetos = Model.Todos.Select(c => c.Tarefa.Projeto).OfType<Projeto>().DistinctBy(p => p.Id).ToList().EmOrdemAlfabetica(p => p.Nome)
-        .Cast<Projeto?>().ToList();
-    if (Model.Todos.Any(c => c.Tarefa.Projeto is null)) { projetos.Add(null); }
+    var secoes = Model.Secoes ?? [new KanbanController.Secao(Model.Quadro, Model.Colunas)];
     <div class="visao-lista">
-      @foreach (var projeto in projetos)
+      @foreach (var secao in secoes)
       {
-        var doProjeto = Model.Todos.Count(c => c.Tarefa.ProjetoId == projeto?.Id);
-        <section class="lista-projeto" aria-label="@(projeto?.Nome ?? "Sem projeto")">
+        var q = secao.Quadro;
+        var nome = q is not null ? $"{q.Projeto?.Nome} · {q.Nome}" : Model.Secoes is null ? "Tarefas" : "Sem projeto";
+        <section class="lista-projeto" aria-label="@nome">
           <header>
-            <h3>@(projeto?.Nome ?? "Sem projeto")</h3>
-            <span class="lista-total">@doProjeto @(doProjeto == 1 ? "tarefa" : "tarefas")</span>
+            <h3>@nome</h3>
+            <span class="lista-total">@secao.Total @(secao.Total == 1 ? "tarefa" : "tarefas")</span>
           </header>
-      @foreach (var grupo in Model.Colunas)
+          @if (secao.Total == 0) { <p class="quadro-vazio">Nenhuma tarefa neste quadro com estes filtros.</p> }
+      @foreach (var grupo in secao.Colunas)
       {
         var status = grupo.Status;
-        var cards = grupo.Cards.Where(c => c.Tarefa.ProjetoId == projeto?.Id).ToList();
+        var cards = grupo.Cards;
         if (cards.Count == 0) { continue; }
         <details class="lista-grupo" open>
           <summary>
@@ -87,13 +111,13 @@
           }
           @if (Pode("tarefas.criar"))
           {
-            <button class="lista-criar" type="button" data-novo data-extra="@ParaJson(new { status, projeto_id = projeto?.Id.ToString() ?? "", quadro_id = Model.Quadro?.Id.ToString() ?? "", coluna_id = grupo.ColunaId?.ToString() ?? "" })">+ Nova tarefa</button>
+            <button class="lista-criar" type="button" data-novo data-extra="@ParaJson(new { status, projeto_id = q?.ProjetoId.ToString() ?? "", quadro_id = q?.Id.ToString() ?? "", coluna_id = grupo.ColunaId?.ToString() ?? "" })">+ Nova tarefa</button>
           }
         </details>
       }
         </section>
       }
-      @if (projetos.Count == 0) { <p class="quadro-vazio">Nenhuma tarefa com estes filtros.</p> }
+      @if (Model.Todos.Count() == 0 && Model.Secoes is null) { <p class="quadro-vazio">Nenhuma tarefa com estes filtros.</p> }
     </div>
     }
     break;
@@ -113,6 +137,7 @@
             <th data-sem-filtro>Título</th>
             <th data-abas="@(string.Join("|", Tarefa.OrdemNaLista))">Status</th>
             <th>Projeto</th>
+            <th>Quadro</th>
             <th>Sprint</th>
             <th>Responsável</th>
             <th>Abertura</th>
@@ -134,6 +159,8 @@
                 @if (tarefa.Atrasada()) {<span class="status atrasada">Atrasada</span>}
               </td>
               <td @(Se(tarefa.Projeto is null, "class=\"fraco\""))>@(tarefa.Projeto?.Nome ?? "—")</td>
+              @{ var quadroDaTarefa = Model.Quadros?.FirstOrDefault(q => q.Id == tarefa.QuadroId)?.Nome; }
+              <td @(Se(quadroDaTarefa is null, "class=\"fraco\""))>@(quadroDaTarefa ?? "—")</td>
               <td @(Se(tarefa.Sprint is null, "class=\"fraco\"")) @(Se(tarefa.Sprint is not null, $"title=\"{tarefa.Sprint?.Periodo()}\""))>@(tarefa.Sprint?.Nome ?? "—")</td>
               <td @(Se(tarefa.Responsavel is null, "class=\"fraco\"")) data-valores="@(tarefa.Responsavel?.Nome ?? "—")">@Avatar(tarefa.Responsavel) @(tarefa.Responsavel?.Nome ?? "—")</td>
               <td class="fraco">@Data(tarefa.Abertura)</td>
@@ -154,7 +181,7 @@
           }
           @if (tabela.Count == 0)
           {
-            <tr><td class="vazio" colspan="10">Nenhuma tarefa</td></tr>
+            <tr><td class="vazio" colspan="11">Nenhuma tarefa</td></tr>
           }
         </tbody>
       </table>
@@ -171,12 +198,17 @@
       var ultimoDoMes = mes.AddMonths(1).AddDays(-1);
       var ultimo = ultimoDoMes.AddDays((7 - (int)ultimoDoMes.DayOfWeek) % 7);
       var porDia = tarefas.Where(t => t.Prazo is not null).GroupBy(t => t.Prazo!.Value).ToDictionary(g => g.Key, g => g.ToList());
+      // Com vários quadros, as setas mudam só o mês deste (a sua chave) e mantêm os dos outros; a página volta nele.
+      var chave = ViewData["ChaveDoMes"] as string ?? "mes";
+      var outros = string.Join("&", Context.Request.Query.Where(q => q.Key.StartsWith("mes_") && q.Key != chave).Select(q => $"{q.Key}={Uri.EscapeDataString(q.Value.ToString())}"));
+      var ancora = chave == "mes" ? "" : "#secao-" + chave[4..];
+      string IrPara(DateOnly? novo) => Model.Filtro.Url("calendario", string.Join("&", new[] { outros, novo is { } m ? $"{chave}={m:yyyy-MM}" : "" }.Where(p => p != ""))) + ancora;
       <div class="visao-calendario-topo">
-        <a class="botao so-icone" href="@Model.Filtro.Url("calendario", $"mes={mes.AddMonths(-1):yyyy-MM}")" title="Mês anterior" aria-label="Mês anterior">‹</a>
+        <a class="botao so-icone" href="@IrPara(mes.AddMonths(-1))" title="Mês anterior" aria-label="Mês anterior">‹</a>
         @{ var nomeDoMes = mes.ToString("MMMM 'de' yyyy", ptBR); }
         <h3>@(char.ToUpper(nomeDoMes[0]) + nomeDoMes[1..])</h3>
-        <a class="botao so-icone" href="@Model.Filtro.Url("calendario", $"mes={mes.AddMonths(1):yyyy-MM}")" title="Próximo mês" aria-label="Próximo mês">›</a>
-        <a class="botao" href="@Model.Filtro.Url("calendario")">Hoje</a>
+        <a class="botao so-icone" href="@IrPara(mes.AddMonths(1))" title="Próximo mês" aria-label="Próximo mês">›</a>
+        <a class="botao" href="@IrPara(null)">Hoje</a>
       </div>
       <div class="visao-calendario" role="grid" aria-label="Prazos do mês">
         @foreach (var dia in new[] { "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom" })
@@ -198,70 +230,79 @@
           </div>
         }
       </div>
-      var semPrazo = tarefas.Count(t => t.Prazo is null);
-      if (semPrazo > 0) { <p class="visao-nota">@semPrazo @(semPrazo == 1 ? "tarefa sem prazo fica de fora" : "tarefas sem prazo ficam de fora") do calendário.</p> }
+      var semPrazo = tarefas.Where(t => t.Prazo is null).ToList();
+      if (semPrazo.Count > 0)
+      {
+        <div class="visao-sem-prazo">
+          <span class="visao-nota">Sem prazo:</span>
+          @foreach (var t in semPrazo)
+          {
+            <button class="visao-evento" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@CorDaTriagem(t.Triagem) @t.Titulo</button>
+          }
+        </div>
+      }
     }
     break;
 
   case "gantt":
     {
-      var comPrazo = tarefas.Where(t => t.Prazo is not null).ToList();
-      var semPrazo = tarefas.Count - comPrazo.Count;
-      if (comPrazo.Count == 0)
+      // Sem prazo também entra: barra tracejada da abertura até hoje, para o quadro não parecer vazio.
+      if (tarefas.Count == 0)
       {
-        <p class="quadro-vazio">Nenhuma tarefa com prazo para desenhar. Dê um prazo às tarefas para vê-las no Gantt.</p>
+        <p class="quadro-vazio">Nenhuma tarefa neste quadro com estes filtros.</p>
       }
       else
       {
-        DateOnly Inicio(Tarefa t) => t.Abertura < t.Prazo!.Value ? t.Abertura : t.Prazo.Value;
+        DateOnly Fim(Tarefa t) => t.Prazo ?? (Relogio.Hoje > t.Abertura ? Relogio.Hoje : t.Abertura);
+        DateOnly Inicio(Tarefa t) => t.Abertura < Fim(t) ? t.Abertura : Fim(t);
         // A janela sempre mostra hoje: começa no início mais antigo, mas no máximo 14 dias antes de hoje (tarefa aberta há
         // meses não empurra o gráfico para o passado), e vai até a última entrega, no máximo DiasNoGantt dias.
         var hoje = Relogio.Hoje;
-        var de = new[] { comPrazo.Min(Inicio), hoje.AddDays(-DiasAntesDeHoje) }.Max();
+        var de = new[] { tarefas.Min(Inicio), hoje.AddDays(-DiasAntesDeHoje) }.Max();
         if (de > hoje) de = hoje;
-        var ate = new[] { comPrazo.Max(t => t.Prazo!.Value), hoje }.Max();
+        // Pelo menos as próximas duas semanas: um quadro com poucas tarefas não vira uma grade de um dia só.
+        var ate = new[] { tarefas.Max(Fim), hoje.AddDays(DiasMinimosAFrente) }.Max();
         if (ate.DayNumber - de.DayNumber + 1 > DiasNoGantt) ate = de.AddDays(DiasNoGantt - 1);
         var dias = ate.DayNumber - de.DayNumber + 1;
-        var linhas = comPrazo.OrderBy(Inicio).ThenBy(t => t.Prazo).ToList();
+        var linhas = tarefas.OrderBy(Inicio).ThenBy(Fim).ToList();
         int Coluna(DateOnly dia) => dia.DayNumber - de.DayNumber + 2;
         var ptBr = CultureInfo.GetCultureInfo("pt-BR");
-        @* Cada célula tem linha e coluna explícitas: as faixas de fim de semana e de hoje ocupam a altura toda e
-           empurrariam as barras para outra linha se o navegador as posicionasse sozinho. *@
-        <div class="visao-gantt" style="--dias: @dias">
-          @for (var dia = de; dia <= ate; dia = dia.AddDays(1))
-          {
-            if (dia.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || dia == hoje)
+          @* Cada célula tem linha e coluna explícitas: as faixas de fim de semana e de hoje ocupam a altura toda e
+             empurrariam as barras para outra linha se o navegador as posicionasse sozinho. *@
+          <div class="visao-gantt" style="--dias: @dias">
+            @for (var dia = de; dia <= ate; dia = dia.AddDays(1))
             {
-              <div class="gantt-faixa @(dia == hoje ? "hoje" : "fim")" style="grid-column: @Coluna(dia); grid-row: 1 / span @(linhas.Count + 1)" aria-hidden="true"></div>
+              if (dia.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || dia == hoje)
+              {
+                <div class="gantt-faixa @(dia == hoje ? "hoje" : "fim")" style="grid-column: @Coluna(dia); grid-row: 1 / span @(linhas.Count + 1)" aria-hidden="true"></div>
+              }
             }
-          }
-          <div class="gantt-cabeca" style="grid-row: 1">Tarefa</div>
-          @for (var dia = de; dia <= ate; dia = dia.AddDays(1))
-          {
-            <div class="gantt-dia @(dia == hoje ? "hoje" : "")" style="grid-column: @Coluna(dia); grid-row: 1" title="@Data(dia)@(dia == hoje ? " (hoje)" : "")">
-              @if (dia == de || dia.Day == 1) { <small>@dia.ToString("MMM", ptBr).TrimEnd('.')</small> }
-              <span>@dia.Day</span>
-            </div>
-          }
-          @for (var i = 0; i < linhas.Count; i++)
-          {
-            var t = linhas[i];
-            var linha = i + 2;
-            var cortaInicio = Inicio(t) < de;
-            var cortaFim = t.Prazo!.Value > ate;
-            var inicio = cortaInicio ? de : Inicio(t);
-            var fim = cortaFim ? ate : t.Prazo.Value;
-            if (fim < inicio) fim = inicio; // venceu antes da janela: fica um toco no primeiro dia, marcado como atrasado
-            <button class="gantt-tarefa" type="button" style="grid-row: @linha" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))"
-                    title="#@t.Numero() @t.Titulo">#@t.Numero() @t.Titulo</button>
-            <div class="gantt-barra @(t.Atrasada() ? "vencendo" : "") @(t.Status == "Concluída" ? "concluida" : "")"
-                 style="grid-row: @linha; grid-column: @Coluna(inicio) / span @(fim.DayNumber - inicio.DayNumber + 1)"
-                 title="@t.Titulo: @Data(t.Abertura) a @Data(t.Prazo) · @t.Status">@if (cortaInicio) {@Icone("antes")}@CorDaTriagem(t.Triagem)<span>@t.Status</span>@if (cortaFim) {<span class="gantt-continua">@Icone("depois")</span>}</div>
-          }
-        </div>
-        <p class="visao-nota">De @Data(de) a @Data(ate). As setas na barra indicam que a tarefa começa antes ou termina depois do período mostrado.</p>
+            <div class="gantt-cabeca" style="grid-row: 1">Tarefa</div>
+            @for (var dia = de; dia <= ate; dia = dia.AddDays(1))
+            {
+              <div class="gantt-dia @(dia == hoje ? "hoje" : "")" style="grid-column: @Coluna(dia); grid-row: 1" title="@Data(dia)@(dia == hoje ? " (hoje)" : "")">
+                @if (dia == de || dia.Day == 1) { <small>@dia.ToString("MMM", ptBr).TrimEnd('.')</small> }
+                <span>@dia.Day</span>
+              </div>
+            }
+            @for (var i = 0; i < linhas.Count; i++)
+            {
+              var t = linhas[i];
+              var linha = i + 2;
+              var cortaInicio = Inicio(t) < de;
+              var cortaFim = Fim(t) > ate;
+              var inicio = cortaInicio ? de : Inicio(t);
+              var fim = cortaFim ? ate : Fim(t);
+              if (fim < inicio) fim = inicio; // venceu antes da janela: fica um toco no primeiro dia, marcado como atrasado
+              <button class="gantt-tarefa" type="button" style="grid-row: @linha" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))"
+                      title="#@t.Numero() @t.Titulo">#@t.Numero() @t.Titulo</button>
+              <div class="gantt-barra @(t.Atrasada() ? "vencendo" : "") @(t.Status == "Concluída" ? "concluida" : "") @(t.Prazo is null ? "sem-prazo" : "")"
+                   style="grid-row: @linha; grid-column: @Coluna(inicio) / span @(fim.DayNumber - inicio.DayNumber + 1)"
+                   title="@t.Titulo: @Data(t.Abertura) a @(t.Prazo is null ? "sem prazo" : Data(t.Prazo)) · @t.Status">@if (cortaInicio) {@Icone("antes")}@CorDaTriagem(t.Triagem)<span>@t.Status@(t.Prazo is null ? " · sem prazo" : "")</span>@if (cortaFim) {<span class="gantt-continua">@Icone("depois")</span>}</div>
+            }
+          </div>
+        <p class="visao-nota">De @Data(de) a @Data(ate). As setas na barra indicam que a tarefa começa antes ou termina depois do período mostrado; tracejada é tarefa sem prazo (vai até hoje).</p>
       }
-      if (semPrazo > 0) { <p class="visao-nota">@semPrazo @(semPrazo == 1 ? "tarefa sem prazo fica de fora" : "tarefas sem prazo ficam de fora") do Gantt.</p> }
     }
     break;
 
@@ -286,4 +327,5 @@
       <p class="visao-nota">Os @KanbanController.EventosNaAtividade eventos mais recentes das tarefas destes filtros.</p>
     }
     break;
+}
 }

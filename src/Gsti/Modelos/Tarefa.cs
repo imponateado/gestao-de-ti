@@ -14,6 +14,8 @@ public class Tarefa : Registro, IExclusaoLogica
     public string Titulo { get; set; } = "";
     public string Status { get; set; } = "A fazer";
     public bool Importante { get; set; }
+    /// <summary>Marcado no modal. Com Importante, decide o quadrante da matriz de Eisenhower.</summary>
+    public bool Urgente { get; set; }
     public int? ResponsavelId { get; set; }
     public Pessoa? Responsavel { get; set; }
     public DateOnly Abertura { get; set; }
@@ -60,11 +62,6 @@ public class Tarefa : Registro, IExclusaoLogica
     /// </summary>
     public bool Atrasada() => Prazo is not null && Status != "Concluída" && Prazo < Relogio.Hoje;
 
-    /// <summary>Urgente pela triagem escolhida (Triagem.Urgente) ou pelo prazo (ver UrgentePeloPrazo).</summary>
-    public bool Urgente() => Triagem?.Urgente == true || UrgentePeloPrazo();
-
-    /// <summary>Vence hoje ou já venceu, e não está concluída: urgente seja qual for a triagem.</summary>
-    public bool UrgentePeloPrazo() => Prazo is not null && Status != "Concluída" && Prazo <= Relogio.Hoje;
 
     public string Numero() => Texto.Numero(Id);
 }

@@ -3,7 +3,7 @@
     var podeEditar = Pode("tarefas.editar");
     var podeCriar = Pode("tarefas.criar");
     var filtro = Model.Filtro;
-    var ativos = new object?[] { filtro.ProjetoId, filtro.ResponsavelId, filtro.SprintId, filtro.Importantes ? true : null, filtro.Tag }.Count(f => f is not null);
+    var ativos = new object?[] { filtro.ProjetoId, filtro.QuadroId, filtro.ResponsavelId, filtro.SprintId, filtro.Importantes ? true : null, filtro.Tag }.Count(f => f is not null);
     // O "+ Nova tarefa" do topo leva o quadro aberto (na primeira coluna dele).
     object Extra(KanbanController.Grupo? g) => Model.Quadro is { } q
         ? new { status = q.Colunas.OrderBy(c => c.Ordem).ThenBy(c => c.Id).First().Status, projeto_id = q.ProjetoId.ToString(), quadro_id = q.Id.ToString(), coluna_id = "" }
@@ -32,7 +32,6 @@
     @* Filtros no servidor (query string); a legenda mostra o que cada cor de triagem quer dizer. *@
     <form class="quadro-filtros" method="get" action="/kanban">
       <input type="hidden" name="visao" value="@Model.Visao">
-      @if (filtro.QuadroId is { } quadroId) { <input type="hidden" name="quadro_id" value="@quadroId"> }
       <label>Projeto
         <select name="projeto_id">
           <option value="">Todos</option>
@@ -42,6 +41,19 @@
           }
         </select>
       </label>
+      @if (Model.Quadros is { Count: > 0 } quadros)
+      {
+        @* Sem quadro escolhido, todos aparecem (um embaixo do outro no Quadro; separados na Lista e no Gantt). *@
+        <label>Quadro
+          <select name="quadro_id">
+            <option value="">Todos</option>
+            @foreach (var q in quadros)
+            {
+              <option value="@q.Id" @(Se(filtro.QuadroId == q.Id, "selected"))>@(filtro.ProjetoId is null ? $"{q.Projeto?.Nome} · {q.Nome}" : q.Nome)</option>
+            }
+          </select>
+        </label>
+      }
       <label>Responsável
         <select name="responsavel_id">
           <option value="">Todos</option>
