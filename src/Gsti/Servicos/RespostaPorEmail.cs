@@ -18,28 +18,24 @@ public class RespostaPorEmail(Banco banco, Disco disco, ContasOAuth contas, Rece
     /// <summary>Falso só quando tentou e não conseguiu (fica uma linha automática na tarefa).</summary>
     public async Task<bool> Enviar(Mensagem mensagem)
     {
-        var ultimo = banco.EmailsRecebidos.Include(e => e.Conexao).Where(e => e.TarefaId == mensagem.TarefaId)
-            .OrderByDescending(e => e.RecebidoEm).ThenByDescending(e => e.Id).FirstOrDefault();
+        var ultimo = UltimoEmail(mensagem.TarefaId);
         var conexao = ultimo?.Conexao;
         if (conexao is null || !conexao.ResponderPorEmail || !conexao.PodeUsarEmail())
         {
             return true;
         }
 
-        // shortcut: todos vão no Para (não separa Para de Cc), melhorar se alguém reclamar.
-        var proprioEmail = (conexao.Email ?? "").ToLowerInvariant();
-        var para = ultimo!.Participantes().Keys.Where(e => e != proprioEmail).ToList();
+        var para = Destinatarios(ultimo!, conexao);
         if (para.Count == 0)
         {
             return true;
         }
 
         string? messageId;
-        var proprio = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16)) + "@" + proprioEmail[(proprioEmail.IndexOf('@') + 1)..];
+        var proprio = NovoMessageId(conexao);
         try
         {
-            var token = await contas.TokenDeAcesso(conexao) ?? throw new InvalidOperationException("Acesso à conta vencido.");
-            messageId = await recebimento.Caixa(conexao).Enviar(token, Mime(mensagem, ultimo, conexao, para, proprio), ultimo.ThreadId);
+            messageId = await EnviarNaConversa(ultimo!, conexao, Mime(ultimo!, conexao, para, proprio, Corpo(mensagem)));
         }
         catch (Exception erro)
         {
@@ -61,35 +57,19 @@ public class RespostaPorEmail(Banco banco, Disco disco, ContasOAuth contas, Rece
     /// </summary>
     public async Task<(List<string>? Para, string? Erro)> EnviarResumo(Tarefa tarefa, string remetente)
     {
-        var ultimo = banco.EmailsRecebidos.Include(e => e.Conexao).Where(e => e.TarefaId == tarefa.Id)
-            .OrderByDescending(e => e.RecebidoEm).ThenByDescending(e => e.Id).FirstOrDefault();
+        var ultimo = UltimoEmail(tarefa.Id);
         if (ultimo?.Conexao is not { } conexao) return (null, "Esta tarefa não veio de um e-mail: use o envelope do card para escolher os destinatários.");
         if (!conexao.PodeUsarEmail()) return (null, "A caixa de e-mail desta tarefa está desconectada. Entre de novo em Configurações → Conexões.");
 
-        var proprioEmail = (conexao.Email ?? "").ToLowerInvariant();
-        var para = ultimo.Participantes().Keys.Where(e => e != proprioEmail).ToList();
+        var para = Destinatarios(ultimo, conexao);
         if (para.Count == 0) return (null, "Não há ninguém na conversa do e-mail para avisar.");
 
         var (texto, html) = ResumoDaTarefa.Montar(banco, tarefa, remetente);
-        var assunto = ultimo.Assunto ?? tarefa.Titulo;
-        var proprio = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16)) + "@" + proprioEmail[(proprioEmail.IndexOf('@') + 1)..];
-        var email = new MimeMessage { Subject = Regex.IsMatch(assunto, @"^\s*re\s*:", RegexOptions.IgnoreCase) ? assunto : "Re: " + assunto, MessageId = proprio };
-        email.From.Add(new MailboxAddress(conexao.Nome ?? "", conexao.Email ?? ""));
-        email.To.AddRange(para.Select(e => MailboxAddress.Parse(e)));
-        if (!string.IsNullOrEmpty(ultimo.MessageId))
-        {
-            email.InReplyTo = ultimo.MessageId;
-            email.References.Add(ultimo.MessageId);
-        }
-        email.Body = new BodyBuilder { TextBody = texto, HtmlBody = html }.ToMessageBody();
-        using var saida = new MemoryStream();
-        email.WriteTo(saida);
-
         string? messageId;
+        var proprio = NovoMessageId(conexao);
         try
         {
-            var token = await contas.TokenDeAcesso(conexao) ?? throw new InvalidOperationException("Acesso à conta vencido.");
-            messageId = await recebimento.Caixa(conexao).Enviar(token, saida.ToArray(), ultimo.ThreadId);
+            messageId = await EnviarNaConversa(ultimo, conexao, Mime(ultimo, conexao, para, proprio, new BodyBuilder { TextBody = texto, HtmlBody = html }));
         }
         catch (Exception erro)
         {
@@ -104,19 +84,36 @@ public class RespostaPorEmail(Banco banco, Disco disco, ContasOAuth contas, Rece
         return (para, null);
     }
 
-    private byte[] Mime(Mensagem mensagem, EmailRecebido ultimo, Conexao conexao, List<string> para, string messageId)
+    /// <summary>O último e-mail da tarefa, com a caixa que o trouxe: é a conversa em que se responde.</summary>
+    private EmailRecebido? UltimoEmail(int tarefaId) => banco.EmailsRecebidos.Include(e => e.Conexao).Where(e => e.TarefaId == tarefaId)
+        .OrderByDescending(e => e.RecebidoEm).ThenByDescending(e => e.Id).FirstOrDefault();
+
+    /// <summary>Todos da conversa menos a própria caixa.</summary>
+    // shortcut: todos vão no Para (não separa Para de Cc), melhorar se alguém reclamar.
+    private static List<string> Destinatarios(EmailRecebido ultimo, Conexao conexao)
     {
-        var assunto = ultimo.Assunto ?? "";
+        var proprioEmail = (conexao.Email ?? "").ToLowerInvariant();
+        return ultimo.Participantes().Keys.Where(e => e != proprioEmail).ToList();
+    }
+
+    /// <summary>Message-ID novo, no domínio da caixa (vale se o provedor não devolver outro).</summary>
+    private static string NovoMessageId(Conexao conexao)
+    {
+        var proprioEmail = (conexao.Email ?? "").ToLowerInvariant();
+        return Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16)) + "@" + proprioEmail[(proprioEmail.IndexOf('@') + 1)..];
+    }
+
+    /// <summary>Envia o MIME pela caixa, na conversa do provedor. Devolve o Message-ID com que saiu, se o provedor souber.</summary>
+    private async Task<string?> EnviarNaConversa(EmailRecebido ultimo, Conexao conexao, byte[] mime)
+    {
+        var token = await contas.TokenDeAcesso(conexao) ?? throw new InvalidOperationException("Acesso à conta vencido.");
+        return await recebimento.Caixa(conexao).Enviar(token, mime, ultimo.ThreadId);
+    }
+
+    /// <summary>O que foi escrito na conversa, com a assinatura de quem escreveu e os anexos.</summary>
+    private BodyBuilder Corpo(Mensagem mensagem)
+    {
         var autor = mensagem.Autor?.Nome ?? "";
-        var email = new MimeMessage { Subject = Regex.IsMatch(assunto, @"^\s*re\s*:", RegexOptions.IgnoreCase) ? assunto : "Re: " + assunto };
-        email.From.Add(new MailboxAddress(conexao.Nome ?? "", conexao.Email ?? ""));
-        email.To.AddRange(para.Select(e => MailboxAddress.Parse(e)));
-        email.MessageId = messageId;
-        if (!string.IsNullOrEmpty(ultimo.MessageId))
-        {
-            email.InReplyTo = ultimo.MessageId;
-            email.References.Add(ultimo.MessageId);
-        }
 
         // O remetente é sempre a caixa conectada: quem escreveu assina embaixo. Markdown e HTML seguem
         // formatados também, ao lado da versão em texto.
@@ -131,6 +128,23 @@ public class RespostaPorEmail(Banco banco, Disco disco, ContasOAuth contas, Rece
         foreach (var anexo in mensagem.Anexos)
         {
             corpo.Attachments.Add(anexo.Nome, disco.Ler(anexo.Caminho), ContentType.Parse(anexo.Tipo));
+        }
+
+        return corpo;
+    }
+
+    /// <summary>Resposta a todos na conversa do último e-mail: "Re: assunto", da caixa conectada, com In-Reply-To e References.</summary>
+    private static byte[] Mime(EmailRecebido ultimo, Conexao conexao, List<string> para, string messageId, BodyBuilder corpo)
+    {
+        var assunto = ultimo.Assunto ?? "";
+        var email = new MimeMessage { Subject = Regex.IsMatch(assunto, @"^\s*re\s*:", RegexOptions.IgnoreCase) ? assunto : "Re: " + assunto };
+        email.From.Add(new MailboxAddress(conexao.Nome ?? "", conexao.Email ?? ""));
+        email.To.AddRange(para.Select(e => MailboxAddress.Parse(e)));
+        email.MessageId = messageId;
+        if (!string.IsNullOrEmpty(ultimo.MessageId))
+        {
+            email.InReplyTo = ultimo.MessageId;
+            email.References.Add(ultimo.MessageId);
         }
         email.Body = corpo.ToMessageBody();
 
