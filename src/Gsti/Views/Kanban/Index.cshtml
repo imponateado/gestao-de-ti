@@ -1,0 +1,180 @@
+@model KanbanController.Tela
+@{
+    var podeEditar = Pode("tarefas.editar");
+    var podeCriar = Pode("tarefas.criar");
+    var filtro = Model.Filtro;
+    var ativos = new object?[] { filtro.ProjetoId, filtro.QuadroId, filtro.ResponsavelId, filtro.SprintId, filtro.Importantes ? true : null, filtro.Tag }.Count(f => f is not null);
+    // O "+ Nova tarefa" do topo leva o quadro aberto (na primeira coluna dele).
+    object Extra(KanbanController.Grupo? g) => Model.Quadro is { } q
+        ? new { status = q.Colunas.OrderBy(c => c.Ordem).ThenBy(c => c.Id).First().Status, projeto_id = q.ProjetoId.ToString(), quadro_id = q.Id.ToString(), coluna_id = "" }
+        : new { status = "A fazer" };
+}
+
+<div class="barra">
+  <h2>Kanban</h2>
+  @if (podeCriar)
+  {
+    <button class="botao cheio" type="button" data-novo data-extra="@ParaJson(Extra(null))">+ Nova tarefa</button>
+    @section acao { <button class="botao cheio flutuante" type="button" data-novo data-extra="@ParaJson(Extra(null))" title="Nova tarefa" aria-label="Nova tarefa">+</button> }
+  }
+</div>
+
+@await Html.PartialAsync("~/Views/Kanban/_Quadro.cshtml", Model)
+
+<div class="quadro-topo nao-imprimir">
+@* As visões são as mesmas tarefas filtradas; cada aba leva os filtros junto. *@
+  @await Html.PartialAsync("~/Views/Kanban/_Abas.cshtml", (Model.Visao, filtro))
+
+  @* Filtros e legenda recolhidos num painel: o quadro começa logo abaixo das abas. *@
+  <details class="quadro-mais">
+    <summary class="botao">@Icone("filtro")Filtros@(ativos > 0 ? $" ({ativos})" : "")</summary>
+    <div class="quadro-mais-painel">
+    @* Filtros no servidor (query string); a legenda mostra o que cada cor de triagem quer dizer. *@
+    <form class="quadro-filtros" method="get" action="/kanban">
+      <input type="hidden" name="visao" value="@Model.Visao">
+      <label>Projeto
+        <select name="projeto_id">
+          <option value="">Todos</option>
+          @foreach (var projeto in Model.Tarefas.Projetos)
+          {
+            <option value="@projeto.Id" @(Se(filtro.ProjetoId == projeto.Id, "selected"))>@projeto.Nome</option>
+          }
+        </select>
+      </label>
+      @if (Model.Quadros is { Count: > 0 } quadros)
+      {
+        @* Sem quadro escolhido, todos aparecem (um embaixo do outro no Quadro; separados na Lista e no Gantt). *@
+        <label>Quadro
+          <select name="quadro_id">
+            <option value="">Todos</option>
+            @foreach (var q in quadros)
+            {
+              <option value="@q.Id" @(Se(filtro.QuadroId == q.Id, "selected"))>@(filtro.ProjetoId is null ? $"{q.Projeto?.Nome} · {q.Nome}" : q.Nome)</option>
+            }
+          </select>
+        </label>
+      }
+      <label>Responsável
+        <select name="responsavel_id">
+          <option value="">Todos</option>
+          @foreach (var pessoa in Model.Tarefas.Pessoas)
+          {
+            <option value="@pessoa.Id" @(Se(filtro.ResponsavelId == pessoa.Id, "selected"))>@pessoa.Nome</option>
+          }
+        </select>
+      </label>
+      <label>Sprint
+        <select name="sprint_id">
+          <option value="">Todas</option>
+          @foreach (var linha in Model.Tarefas.Sprints)
+          {
+            <option value="@linha.Sprint.Id" @(Se(filtro.SprintId == linha.Sprint.Id, "selected"))>@linha.Sprint.Nome</option>
+          }
+        </select>
+      </label>
+      @if (Model.Tags.Count > 0)
+      {
+        <label>Tag
+          <select name="tag">
+            <option value="">Todas</option>
+            @foreach (var tag in Model.Tags)
+            {
+              <option @(Se(string.Equals(filtro.Tag, tag, StringComparison.OrdinalIgnoreCase), "selected"))>@tag</option>
+            }
+          </select>
+        </label>
+      }
+      <label class="quadro-caixa"><input type="checkbox" name="importantes" value="1" @(Se(filtro.Importantes, "checked"))> Só importantes</label>
+      <button class="botao" type="submit">Filtrar</button>
+      @if (!filtro.Vazio)
+      {
+        <a class="filtro-limpar" href="/kanban?visao=@Model.Visao">Limpar</a>
+      }
+    </form>
+    
+    @if (Model.Tarefas.Triagens.Count > 0)
+    {
+      <ul class="quadro-legenda" aria-label="Triagens">
+        @foreach (var triagem in Model.Tarefas.Triagens)
+        {
+          <li>@CorDaTriagem(triagem) @triagem.Titulo</li>
+        }
+      </ul>
+    }
+    </div>
+  </details>
+</div>
+
+@if (Model.Visao != "quadro")
+{
+  @await Html.PartialAsync("~/Views/Kanban/_Visoes.cshtml", Model)
+}
+else
+{
+@if (Model.Secoes is null)
+{
+  @* Celular: uma coluna por vez; os chips levam direto a cada uma e acompanham a rolagem. *@
+  <nav class="quadro-chips" aria-label="Colunas">
+    @foreach (var (g, i) in Model.Colunas.Select((g, i) => (g, i)))
+    {
+      var ancora = $"coluna-{Model.Quadro?.Id ?? 0}-{i}";
+      <a href="#@ancora" data-chip="@ancora">@g.Titulo <span data-contador="@g.Cards.Count" data-de="@ancora">@g.Cards.Count</span></a>
+    }
+  </nav>
+  @await Html.PartialAsync("~/Views/Kanban/_Colunas.cshtml", (Model, Model.Quadro, Model.Colunas))
+}
+else
+{
+  @* Todos os quadros, um embaixo do outro, para comparar rolando a tela; os cards passam de um quadro para outro arrastando. *@
+  @foreach (var secao in Model.Secoes)
+  {
+    var q = secao.Quadro;
+    <section class="quadro-secao" aria-label="@(q is null ? "Sem quadro" : $"{q.Projeto?.Nome} · {q.Nome}")">
+      <header class="quadro-secao-topo">
+        <h3>
+          @if (q is null) { <text>Sem projeto</text> }
+          else { <a href="@((filtro with { ProjetoId = q.ProjetoId, QuadroId = q.Id }).Url("quadro"))">@q.Projeto?.Nome · @q.Nome</a> }
+        </h3>
+        <span class="lista-total">@secao.Total @(secao.Total == 1 ? "tarefa" : "tarefas")</span>
+      </header>
+      @await Html.PartialAsync("~/Views/Kanban/_Colunas.cshtml", (Model, q, secao.Colunas))
+    </section>
+  }
+}
+}
+
+@if (podeEditar && Model.Visao is "quadro" or "eisenhower")
+{
+  @await Html.PartialAsync("~/Views/Shared/_Mover.cshtml")
+}
+@if (Pode("emails.usar"))
+{
+  @await Html.PartialAsync("~/Views/Shared/_EnviarEmail.cshtml")
+}
+
+@await Html.PartialAsync("~/Views/Tarefa/_Modal.cshtml", Model.Tarefas)
+
+@section scripts {
+  <script src="@Asset("js/chat.js")"></script>
+  <script src="@Asset("js/relacionadas.js")"></script>
+  <script src="@Asset("js/checklist.js")"></script>
+  <script src="@Asset("js/arrastar.js")"></script>
+  <script>
+    // Celular: o chip da coluna que está na tela fica marcado enquanto se rola o quadro para o lado.
+    (() => {
+      if (!window.matchMedia('(max-width: 720px)').matches) return;
+      const chips = document.querySelectorAll('[data-chip]');
+      const observador = new IntersectionObserver((entradas) => {
+        for (const entrada of entradas) {
+          if (!entrada.isIntersecting) continue;
+          for (const chip of chips) {
+            const atual = chip.dataset.chip === entrada.target.id;
+            chip.toggleAttribute('aria-current', atual);
+            if (atual) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          }
+        }
+      }, { root: document.querySelector('[data-quadro]'), threshold: 0.6 });
+      for (const coluna of document.querySelectorAll('[data-quadro] [data-soltar]')) observador.observe(coluna);
+    })();
+  </script>
+}

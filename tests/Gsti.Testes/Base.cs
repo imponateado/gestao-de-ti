@@ -439,7 +439,7 @@ public abstract class TesteBase : IDisposable
         return pessoa;
     }
 
-    protected Tarefa CriarTarefa(string titulo, string status = "Aberta", Action<Tarefa>? extra = null)
+    protected Tarefa CriarTarefa(string titulo, string status = "A fazer", Action<Tarefa>? extra = null)
     {
         var tarefa = new Tarefa { Titulo = titulo, Status = status, Abertura = Relogio.Hoje };
         extra?.Invoke(tarefa);
@@ -477,6 +477,9 @@ public abstract class TesteBase : IDisposable
 
     public Resposta PostJson(string url, object? corpo = null) =>
         Enviar(HttpMethod.Post, url, new StringContent(JsonSerializer.Serialize(corpo ?? new { }), Encoding.UTF8, "application/json"), "application/json");
+
+    public Resposta PutJson(string url, object corpo) =>
+        Enviar(HttpMethod.Put, url, new StringContent(JsonSerializer.Serialize(corpo), Encoding.UTF8, "application/json"), "application/json");
 
     public Resposta PostMultipart(string url, object? campos, IEnumerable<(string Campo, string Nome, byte[] Conteudo)> arquivos)
     {

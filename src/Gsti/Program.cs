@@ -159,6 +159,20 @@ app.Use(async (contexto, proximo) =>
 app.UseHttpMethodOverride(new HttpMethodOverrideOptions { FormFieldName = "_method" });
 app.UseRouting();
 app.UseAuthentication();
+if (app.Environment.IsDevelopment())
+{
+    // Desenvolvimento, nesta máquina: entra sozinho como o primeiro administrador ativo, sem passkey.
+    app.Use(async (contexto, proximo) =>
+    {
+        if (contexto.User.Identity?.IsAuthenticated != true && Autenticacao.PedidoLocal(contexto))
+        {
+            var admin = contexto.RequestServices.GetRequiredService<Banco>().Pessoas
+                .Where(p => p.Admin && p.Situacao == Gsti.Modelos.Pessoa.Ativa).OrderBy(p => p.Id).FirstOrDefault();
+            if (admin is not null) await Autenticacao.Entrar(contexto, admin, lembrar: true);
+        }
+        await proximo();
+    });
+}
 app.Use(async (contexto, proximo) =>
 {
     await Autenticacao.CarregarUsuario(contexto);

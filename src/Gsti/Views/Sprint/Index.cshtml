@@ -1,113 +1,215 @@
-@model List<SprintController.Linha>
+@model SprintController.Tela
+@using System.Globalization
 @{
-    var acoes = PodeAlgum("sprints.editar", "sprints.excluir");
-    var classeSituacao = new Dictionary<string, string> { ["Planejada"] = "", ["Em andamento"] = "andamento", ["Encerrada"] = "concluida" };
-    var ordemSituacao = classeSituacao.Keys.ToList();
-    string Data(DateOnly data) => data.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+    string Br(DateOnly d) => d.ToString("dd/MM", CultureInfo.InvariantCulture);
+    string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    string Periodo(DateOnly segunda) => $"{Br(segunda)} a {segunda.AddDays(6).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}";
+    var podeEditar = Pode("sprints.editar");
+    var estaSemana = SprintController.Segunda(Relogio.Hoje);
+    var colunas = new[] { ("atual", Model.Atual), ("proxima", Model.Proxima) };
+    string ClasseDoStatus(string s) => s switch { "Feito" => "concluida", "Em andamento" => "andamento", "Pausado" => "pausada", _ => "" };
 }
 
 <div class="barra">
-  <h2>Sprints</h2>
-  @if (Pode("sprints.criar"))
-  {
-    <button class="botao" type="button" data-novo>+ Adicionar sprint</button>
-  }
+  <h2>Sprint semanal</h2>
+  <div class="barra-acoes nao-imprimir">
+    @if (podeEditar)
+    {
+      <button class="botao cheio" type="button" data-novo>+ Adicionar à sprint</button>
+      @section acao { <button class="botao cheio flutuante" type="button" data-novo title="Adicionar à sprint" aria-label="Adicionar à sprint">+</button> }
+    }
+    @* O PDF leva a semana inteira (as duas colunas); os botões não saem na impressão. *@
+    <button class="botao" type="button" data-imprimir>Imprimir / salvar PDF</button>
+  </div>
 </div>
 
-@Filtros("Situação")
+<div class="planner-topo nao-imprimir">
+  <div class="planner-semanas" role="navigation" aria-label="Semanas">
+    <a class="botao so-icone" href="@SprintController.Endereco(Model.Semana.AddDays(-7))" title="Semana anterior" aria-label="Semana anterior">‹</a>
+    <a class="botao" href="/sprints">Esta semana</a>
+    <a class="botao so-icone" href="@SprintController.Endereco(Model.Semana.AddDays(7))" title="Próxima semana" aria-label="Próxima semana">›</a>
+  </div>
+  @* Qualquer data serve: a tela abre na semana (segunda a domingo) que a contém. *@
+  <form class="quadro-filtros" method="get" action="/sprints">
+    <label>Semana de <input type="date" name="semana" value="@Iso(Model.Semana)"></label>
+    <button class="botao" type="submit">Ver</button>
+  </form>
+</div>
+<p class="fraco">Semana de @Periodo(Model.Semana)@(Model.Semana == estaSemana ? " (esta semana)" : Model.Semana < estaSemana ? " (já passou)" : " (futura)")</p>
 
-<div class="rolagem">
-  <table>
-    <thead>
-      <tr>
-        <th>#</th>
-        <th data-sem-filtro>Nome</th>
-        <th data-sem-filtro>Objetivo</th>
-        <th data-sem-filtro>Início</th>
-        <th data-sem-filtro>Fim</th>
-        <th data-abas="Planejada|Em andamento|Encerrada">Situação</th>
-        <th data-sem-filtro>Tarefas</th>
-        @if (acoes) {<th>Ações</th>}
-      </tr>
-    </thead>
-    <tbody>
-      @foreach (var (sprint, tarefas, concluidas) in Model)
-      {
-        var situacao = sprint.Situacao();
+@if (!Model.PodeVer)
+{
+  <p class="quadro-vazio">Você não está na sprint desta semana.</p>
+}
+else if (Model.Pessoas.Count == 0)
+{
+  <p class="quadro-vazio">Ninguém na sprint ainda.@(podeEditar ? " Clique em + Adicionar à sprint, escolha a pessoa e descreva o que ela tem." : "")</p>
+}
+else
+{
+  <div class="rolagem">
+    <table class="sprint-semanal">
+      <thead>
         <tr>
-          <td class="fraco">@Texto.Numero(sprint.Id)</td>
-          <td class="titulo">@sprint.Nome</td>
-          <td class="@(sprint.Objetivo is null ? "objetivo fraco" : "objetivo")">@(sprint.Objetivo ?? "—")</td>
-          <td>@Data(sprint.Inicio)</td>
-          <td>@Data(sprint.Fim)</td>
-          <td data-ordem="@ordemSituacao.IndexOf(situacao)">
-            <span class="status @classeSituacao[situacao]">@situacao</span>
-          </td>
-          @* Concluídas de quantas: dá a medida de como a sprint está andando *@
-          <td data-ordem="@tarefas" @(Se(tarefas == 0, "class=\"fraco\""))>
-            @(tarefas > 0 ? $"{concluidas} de {tarefas} concluídas" : "nenhuma")
-          </td>
-          @if (acoes)
+          <th>Pessoa</th>
+          @foreach (var (chave, coluna) in colunas)
           {
-            <td>
-              @if (Pode("sprints.editar"))
-              {
-                <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = sprint.Id, nome = sprint.Nome, objetivo = sprint.Objetivo, inicio = Data(sprint.Inicio), fim = Data(sprint.Fim) })">@Icone("lapis")</button>
-              }
-              @if (Pode("sprints.excluir"))
-              {
-                <form class="em-linha" method="post" action="/sprints/@sprint.Id"
-                      data-confirmar="Excluir a sprint @(sprint.Nome)?@(tarefas > 0 ? $" {tarefas}{(tarefas == 1 ? " tarefa fica" : " tarefas ficam")} sem sprint." : "")" data-confirmar-acao="Excluir">
-                  @Csrf()
-                  @Metodo("DELETE")
-                  <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
-                </form>
-              }
-            </td>
+            <th class="sprint-@chave">@coluna.Titulo <span class="fraco">@Periodo(coluna.Segunda)</span></th>
           }
         </tr>
-      }
-      @if (Model.Count == 0)
-      {
-        <tr><td class="vazio" colspan="@(acoes ? 8 : 7)">Nenhuma sprint cadastrada</td></tr>
-      }
-    </tbody>
-  </table>
-</div>
+      </thead>
+      <tbody>
+        @foreach (var pessoa in Model.Pessoas)
+        {
+          <tr>
+            <td data-rotulo="Pessoa" class="titulo">@Avatar(pessoa) @pessoa.Nome</td>
+            @foreach (var (chave, coluna) in colunas)
+            {
+              <td data-rotulo="@coluna.Titulo" class="sprint-@chave">
+                @if (coluna.Tarefas[pessoa.Id].Any())
+                {
+                  <ul class="sprint-tarefas">
+                    @foreach (var t in coluna.Tarefas[pessoa.Id])
+                    {
+                      var podeMarcar = podeEditar || t.PessoaId == Eu!.Id;
+                      var proprio = !PlanoDaSprint.Status.Contains(t.Situacao);
+                      <li class="@(t.Feito ? "feito" : "")">
+                        <span class="sprint-texto">@t.Texto</span>
+                        @if (podeMarcar)
+                        {
+                          @* Escolher um status já salva (app.js, data-status). Um status escrito à mão aparece como opção do próprio
+                             seletor; "Outro…" abre o campo de escrever numa linha embaixo do item (form=), e o Enter salva. *@
+                          <form id="status-@t.Id" class="sprint-status nao-imprimir" method="post" action="/sprints/tarefas/@t.Id">
+                            @Csrf()
+                            @Metodo("PUT")
+                            <select name="situacao" data-status class="status @ClasseDoStatus(t.Situacao)" aria-label="Status de: @t.Texto">
+                              @foreach (var s in PlanoDaSprint.Status)
+                              {
+                                <option @(Se(s == t.Situacao, "selected"))>@s</option>
+                              }
+                              @if (proprio)
+                              {
+                                <option selected>@t.Situacao</option>
+                              }
+                              <option value="">Outro…</option>
+                            </select>
+                            <button class="botao" type="submit" data-status-salvar hidden>Salvar</button>
+                            <noscript><button class="botao" type="submit">Salvar</button></noscript>
+                          </form>
+                          <span class="so-impressao">@t.Situacao</span>
+                        }
+                        else
+                        {
+                          <span class="status @ClasseDoStatus(t.Situacao)">@t.Situacao</span>
+                        }
+                        @if (podeEditar)
+                        {
+                          <span class="sprint-acoes nao-imprimir">
+                            <button title="Editar" aria-label="Editar" class="botao so-icone" type="button"
+                                    data-editar="@ParaJson(new { id = t.Id, pessoa_id = t.PessoaId.ToString(), semana = Iso(coluna.Segunda), descricao = t.Texto })">@Icone("lapis")</button>
+                            <form class="em-linha" method="post" action="/sprints/tarefas/@t.Id" data-confirmar="Tirar isto da sprint de @pessoa.Nome?" data-confirmar-acao="Tirar">
+                              @Csrf()
+                              @Metodo("DELETE")
+                              <button title="Tirar da sprint" aria-label="Tirar da sprint" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+                            </form>
+                          </span>
+                        }
+                        @if (podeMarcar)
+                        {
+                          <input class="campo-solto sprint-outro nao-imprimir" form="status-@t.Id" name="situacao_outro" maxlength="40"
+                                 placeholder="Escreva o status e tecle Enter" aria-label="Outro status de: @t.Texto" hidden>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+                else
+                {
+                  <span class="fraco">—</span>
+                }
+                @if (podeEditar)
+                {
+                  @* Já abre o modal com a pessoa e a coluna desta célula. Dentro de um div: botão solto na última
+                     célula é tratado como coluna de ações (estreita) pelo devboard.css. *@
+                  <div class="sprint-mais nao-imprimir">
+                    <button class="botao so-icone" type="button" data-novo
+                            data-extra="@ParaJson(new { pessoa_id = pessoa.Id.ToString(), semana = Iso(coluna.Segunda) })"
+                            title="Descrever o que @pessoa.Nome tem (@coluna.Titulo)" aria-label="Descrever o que @pessoa.Nome tem (@coluna.Titulo)">+</button>
+                  </div>
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
 
-<p class="rodape">
-  @Model.Count @(Model.Count == 1 ? "sprint" : "sprints")
-</p>
-
-@if (PodeAlgum("sprints.criar", "sprints.editar"))
+@if (podeEditar)
 {
-  @* Modal único: serve para adicionar e editar *@
+  @* Modal único: escolher a pessoa e a coluna (sprint da semana ou próxima) e descrever o que ela tem. *@
   <dialog id="modal"
-          data-url="/sprints"
-          data-titulo-novo="Adicionar sprint"
-          data-titulo-editar="Editar sprint"
-          data-padrao="@ParaJson(new { nome = "", objetivo = "", inicio = Data(Relogio.Hoje), fim = Data(Relogio.Hoje.AddDays(13)) })"
+          data-url="/sprints/tarefas"
+          data-titulo-novo="Adicionar à sprint"
+          data-titulo-editar="Editar na sprint"
+          data-padrao="@ParaJson(new { pessoa_id = "", semana = Iso(Model.Atual.Segunda), descricao = "" })"
           @Reabrir()>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
     <form method="post">
       @Csrf()
       <input type="hidden" name="_method" value="POST">
       <input type="hidden" name="_id">
+      <input type="hidden" name="numero">
       <h2></h2>
 
       @ListaDeErros()
 
       <div class="campos">
-        <label># <input name="numero" disabled></label>
-        <label>Nome <input name="nome" required maxlength="60" autocomplete="off" placeholder="Ex.: Sprint 12"></label>
-        <label>Objetivo (opcional) <input name="objetivo" maxlength="500" autocomplete="off" placeholder="O que se quer entregar neste período"></label>
-        <label>Início @CampoData("inicio", obrigatorio: true)</label>
-        <label>Fim @CampoData("fim", obrigatorio: true)</label>
+        <label>Pessoa
+          <select name="pessoa_id" required>
+            <option value="">— escolha a pessoa —</option>
+            @foreach (var pessoa in Model.Escolhiveis)
+            {
+              <option value="@pessoa.Id">@pessoa.Nome</option>
+            }
+          </select>
+        </label>
+        <label>Sprint
+          <select name="semana">
+            @foreach (var (_, coluna) in colunas)
+            {
+              <option value="@Iso(coluna.Segunda)">@coluna.Titulo (@Periodo(coluna.Segunda))</option>
+            }
+          </select>
+        </label>
+        <label>O que a pessoa tem <textarea name="descricao" required maxlength="2000" rows="5"></textarea></label>
       </div>
       <div class="modal-acoes">
-        <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
-        <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit">@Icone("salvar")</button>
+        <button class="botao" type="button" data-cancelar>Cancelar</button>
+        <button class="botao cheio" type="submit">Salvar</button>
       </div>
     </form>
   </dialog>
 }
+
+<section class="relatorio-secao nao-imprimir">
+  <h3>Semanas anteriores</h3>
+  @if (Model.Historico.Count == 0)
+  {
+    <p class="quadro-vazio">Nenhuma semana anterior com sprint@(podeEditar ? "" : " em que você esteja").</p>
+  }
+  else
+  {
+    <ul class="sprint-historico">
+      @foreach (var segunda in Model.Historico)
+      {
+        <li><a class="botao" href="@SprintController.Endereco(segunda)">@Periodo(segunda)</a></li>
+      }
+    </ul>
+    @if (Model.Historico.Count == SprintController.SemanasNoHistorico)
+    {
+      <p class="fraco">Mostrando as @SprintController.SemanasNoHistorico mais recentes; para ir mais longe, escolha a data em "Semana de".</p>
+    }
+  }
+</section>

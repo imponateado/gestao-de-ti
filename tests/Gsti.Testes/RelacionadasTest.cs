@@ -20,9 +20,9 @@ public class RelacionadasTest : TesteBase
 
         Put($"/tarefas/{a.Id}", new
         {
-            titulo = "Nota de maio", status = "Aberta", _relacionadas = "1",
+            titulo = "Nota de maio", status = "A fazer", _relacionadas = "1",
             relacionadas = new[] { b.Id, c.Id, a.Id, b.Id }, // a própria tarefa e repetidas são ignoradas
-        }).AssertRedirect("/tarefas").AssertSessionHasNoErrors();
+        }).AssertRedirect("/kanban").AssertSessionHasNoErrors();
 
         Assert.Equal([b.Id, c.Id], Relacionadas(a));
         Assert.Equal([a.Id], Relacionadas(b));
@@ -30,13 +30,13 @@ public class RelacionadasTest : TesteBase
         Assert.Equal(["Relacionada à tarefa 0001"], Eventos(b));
 
         // Na lista, a linha mostra quantas, e o botão leva as relacionadas para o modal.
-        Get("/tarefas").AssertOk()
+        Get("/kanban?visao=tabela").AssertOk()
             .AssertSee("title=\"Relacionada a 0002, 0003\">↔ 2", false)
             .AssertSee($"&quot;relacionadas&quot;:[{b.Id},{c.Id}]", false)
             .AssertSee("<option value=\"#0003 · Nota de julho\">", false);
 
         // Tirar uma desfaz a relação, de novo nas duas pontas.
-        Put($"/tarefas/{a.Id}", new { titulo = "Nota de maio", status = "Aberta", _relacionadas = "1", relacionadas = new[] { c.Id } });
+        Put($"/tarefas/{a.Id}", new { titulo = "Nota de maio", status = "A fazer", _relacionadas = "1", relacionadas = new[] { c.Id } });
         Assert.Equal([c.Id], Relacionadas(a));
         Assert.Empty(Relacionadas(b));
         Assert.Contains("Relação com a tarefa 0002 desfeita", Eventos(a));
@@ -54,9 +54,9 @@ public class RelacionadasTest : TesteBase
     {
         var a = Tarefa("Nota de maio");
 
-        Cliente.DefaultRequestHeaders.Referrer = new Uri("http://localhost/tarefas");
-        Put($"/tarefas/{a.Id}", new { titulo = "Outro título", status = "Aberta", _relacionadas = "1", relacionadas = new[] { 999 } })
-            .AssertRedirect("/tarefas").AssertSessionHasErrors("relacionadas.0");
+        Cliente.DefaultRequestHeaders.Referrer = new Uri("http://localhost/kanban");
+        Put($"/tarefas/{a.Id}", new { titulo = "Outro título", status = "A fazer", _relacionadas = "1", relacionadas = new[] { 999 } })
+            .AssertRedirect("/kanban").AssertSessionHasErrors("relacionadas.0");
 
         Assert.Equal("Nota de maio", Banco.Tarefas.Single(t => t.Id == a.Id).Titulo);
     }
@@ -66,8 +66,8 @@ public class RelacionadasTest : TesteBase
     {
         var a = Tarefa("Nota de maio");
 
-        Post("/tarefas", new { titulo = "Nota de junho", status = "Aberta", _relacionadas = "1", relacionadas = new[] { a.Id } })
-            .AssertRedirect("/tarefas").AssertSessionHasNoErrors();
+        Post("/tarefas", new { titulo = "Nota de junho", status = "A fazer", _relacionadas = "1", relacionadas = new[] { a.Id } })
+            .AssertRedirect("/kanban").AssertSessionHasNoErrors();
 
         var nova = Banco.Tarefas.Single(t => t.Titulo == "Nota de junho");
         Assert.Equal([a.Id], Relacionadas(nova));
@@ -99,9 +99,9 @@ public class RelacionadasTest : TesteBase
         var (a, b) = (Tarefa("Nota de maio"), Tarefa("Nota de junho"));
         Banco.Relacionar(a, b);
 
-        Delete($"/tarefas/{b.Id}").AssertRedirect("/tarefas");
+        Delete($"/tarefas/{b.Id}").AssertRedirect("/kanban");
 
         Assert.Empty(Relacionadas(a));
-        Get("/tarefas").AssertOk().AssertDontSee("↔");
+        Get("/kanban?visao=tabela").AssertOk().AssertDontSee("↔");
     }
 }

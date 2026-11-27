@@ -10,8 +10,13 @@
     var situacoes = EmailRecebido.Situacoes.Keys.ToList();
 }
 
+@* Parte do Kanban: a aba "Recebidos" das visões (os e-mails que esperam virar card). *@
+<div class="quadro-topo">
+  @await Html.PartialAsync("~/Views/Kanban/_Abas.cshtml", ("recebidos", new KanbanController.Filtro(null, null, null, false)))
+</div>
+
 <div class="barra">
-  <h2>E-mails</h2>
+  <h2>E-mails recebidos</h2>
   @if (buscando.Count > 0)
   {
     <form class="em-linha" method="post" action="/emails/buscar">
@@ -78,7 +83,7 @@ else
             @if (conversa.Situacao == EmailRecebido.Pendente && !Pode("tarefas.criar"))
             {
               @* Aprovar cria uma tarefa: sem tarefas.criar, a conversa só pode ser vista aqui. *@
-              <span class="fraco" title="O seu papel não permite criar tarefas">sem permissão para aprovar</span>
+              <span class="fraco" title="O seu perfil não permite criar tarefas">sem permissão para aprovar</span>
             }
             else if (conversa.Situacao == EmailRecebido.Pendente)
             {
@@ -86,7 +91,7 @@ else
               {
                   ["id"] = email.Id,
                   ["titulo"] = conversa.Titulo,
-                  ["status"] = "Aberta",
+                  ["status"] = "A fazer",
                   ["responsavel_id"] = "",
                   ["triagem_id"] = "",
                   ["projeto_id"] = "",
@@ -201,10 +206,10 @@ else
       </section>
     </div>
     <div class="modal-acoes">
-      <button title="Fechar" aria-label="Fechar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
+      <button class="botao" type="button" data-cancelar>Cancelar</button>
       @* Envia o formulário de reprovar, logo abaixo (formulários não podem ficar um dentro do outro) *@
-      <button aria-label="Reprovar" title="Reprovar" class="botao so-icone" type="submit" form="reprovar-conversa">@Icone("recusar")</button>
-      <button aria-label="Aprovar e criar tarefa" title="Aprovar e criar tarefa" class="botao so-icone cheio" type="submit">@Icone("aprovar")</button>
+      <button class="botao" type="submit" form="reprovar-conversa">Reprovar</button>
+      <button class="botao cheio" type="submit">Aprovar e criar tarefa</button>
     </div>
   </form>
   @* O endereço e o texto da confirmação são preenchidos pelo emails.js ao abrir o modal *@

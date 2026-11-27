@@ -13,6 +13,7 @@ The owner writes in Brazilian Portuguese: identifiers, comments, UI text, valida
 ```sh
 cd src/Gsti
 dotnet run                                    # http://localhost:8000 (launchSettings); open via localhost, not 127.0.0.1 (passkeys)
+                                              # Development + request from this machine (Autenticacao.PedidoLocal) = auto-login as the first active admin, no passkey
 dotnet run -- gsti:admin email@exemplo.com    # create/promote an admin and print a one-time access link (also the lock-out escape hatch)
 dotnet run -- gsti:buscar-emails              # fetch mail now (the site already does it every 5 min)
 
@@ -20,7 +21,7 @@ cd ../..
 dotnet build
 dotnet test                                                       # whole suite (in-memory SQLite, fake external HTTP)
 dotnet test --filter "FullyQualifiedName~Gsti.Testes.CrudTest"   # one class
-dotnet test --filter "FullyQualifiedName~Raiz_redireciona_para_tarefas"   # one test
+dotnet test --filter "FullyQualifiedName~Raiz_redireciona_para_o_relatorio_do_dia"   # one test
 ```
 
 Run the app from `src/Gsti`: the content root is where `.env`, `database/database.sqlite` and `storage/app/private` are resolved (all gitignored). Without `APP_KEY` one is generated and appended to `.env` on first run. Config keys: `APP_KEY`, `APP_URL`, `APP_TIMEZONE`, `GSTI_ESTILO`, `PASSKEYS_ENDERECOS_EXTRAS`, `GOOGLE_CLIENT_ID/SECRET`, `MICROSOFT_CLIENT_ID/SECRET/TENANT`, `DB_DATABASE`, `STORAGE_PATH`; real environment variables override `.env`. Most of `.env.example` is Laravel leftovers that nothing reads.
@@ -65,6 +66,9 @@ The port re-creates Laravel idioms by hand instead of using ASP.NET's equivalent
 
 - `Pessoa` is the user. `situacao` is `ativa` or `pendente` (access request); `Admin` passes every permission. `pessoas.papel` stores the role **name**, not an FK; `PapelCadastrado` is filled by `Banco.CarregarPapeis()`.
 - `Tarefa` + `Mensagem` (the conversation; `tipo` `mensagem` or `evento`). `TarefaController.Atualizar` records an event per changed field; keep doing that when adding task fields. "Atrasada" and sprint situação are computed, never stored. `Mensagem.ParaHtml()` renders Markdown (Markdig) / HTML and sanitizes it (HtmlSanitizer, formatting tags only); it is the only HTML the chat injects.
+- `Projeto` has `Quadro`s (boards); each board has its own free `Coluna`s (any number, any title) and its own tasks (`tarefas.quadro_id` / `coluna_id`). Each column "counts as" one of the six fixed `Tarefa.StatusPossiveis` (several columns may share one), because Concluída, Atrasada, sprint and reports depend on the status. `Banco.SaveChanges` → `EncaixarNoQuadro` keeps them coherent for every save path: no project = no board; board of another project (or none) = the project's first board; only `coluna_id` changed (drag sends `{coluna_id}`, also onto another board of the same project) = the task moves to that column's board and takes its status; otherwise the column follows the status (first column of that status). `Quadro.ColunaDe(tarefa)` is where a task shows. `EncaixarTarefasSemQuadro` (raw SQL, so `updated_at` is untouched) puts board-less project tasks on the first board (migration and a project's first board). There are no board tabs: "Quadro" is a filter (`quadro_id`) in the Filtros panel. With one chosen, every view shows only that board (and its settings panel appears); without, the Quadro view stacks every board (of the filtered project, or all) one below the other (`Secoes`, `Views/Kanban/_Colunas.cshtml`) plus a "Sem projeto" section, Lista and Gantt show one card per board, and Tabela has a Quadro column. "+ Novo quadro" (`POST /quadros`, `projeto_id` + `status[]` = initial columns) and "+ Nova coluna" sit in the Kanban top bar. Every project has a "Principal" board (new projects at creation; older ones in `AtualizarBancoExistente`) and keeps at least one. Boards and columns can only be deleted when empty (counting old completed tasks too); the delete button only shows then. `QuadroController` is guarded by `projetos.editar`; the panel is `Views/Kanban/_Quadro.cshtml`. `tarefas.urgente` and `importante` are two checkboxes in the task modal and alone decide the Eisenhower quadrant (triagem no longer does; the migration marked as urgent what had an urgent triagem or an overdue deadline). The Eisenhower matrix is a Kanban tab (`visao=eisenhower`, shared `Views/Eisenhower/_Matriz.cshtml`), no longer in the side menu.
+- The side menu's Planejamento group starts with "Planner semanal" (`/planner`); its "Ocultar sábado e domingo" is a per-browser preference (`localStorage`, `body.sem-fim-de-semana`).
+- Configurações → Backup (`BackupController`, `Pode("administrar")`) downloads the SQLite database via `vacuum into` (consistent while in use). Attachments under `storage/app/private` are not included.
 - `Anexo` files live under `storage/app/private/anexos/{tarefa_id}/` and are served only by `MensagemController` (`/anexos/{id}`) to people who can see the task.
 
 ### Permissions
@@ -82,6 +86,8 @@ No passwords. `Servicos/Passkeys.cs` implements WebAuthn with Fido2 against `www
 
 - `Conexao` = an OAuth2-linked Google/Microsoft mailbox per person (hand-written OAuth in `ContasOAuth`, no login). Provider clients `Gmail`/`Outlook` implement `ICaixaDeEmail` (`Servicos/Email/CaixaDeEmail.cs`) over the named `HttpClient` `Provedores.ClienteHttp` and return raw MIME parsed by `LeitorDeEml` (MimeKit).
 - `BuscaAgendada` (hosted service, not in tests) runs `gsti:buscar-emails` every 5 min → `RecebimentoDeEmails.Buscar()`: messages are identified by sha256 of the Message-ID (`impressao`), routed to an existing task (same thread / references), rejected, or left `pendente` for review in the E-mails tab (`EmailRecebidoController`). Approving creates the task, pulls attachments from the MIME and turns unknown participants into pending `Pessoa`s.
+- **Board address**: a `Quadro` with `token_de_email` receives mail at the connected mailbox's plus-address (`voce+token@gmail.com`, see `Quadro.Endereco`); no own domain or inbound webhook. In `Destinar`, a new message whose To/Cc contains `+token@` is approved straight into that board's project and `status_do_email`, skipping review. Subject shortcuts (`Quadro.LerAtalhos`): `#tag` only if the tag already exists on some task, `@apelido` = local part of an active person's e-mail (unique), else the mailbox owner is responsável.
+- `EnvioPorEmailController` (card → e-mail) takes Para/Cc/Cco, optional assunto/mensagem with `{{card.titulo}}`, `{{card.numero}}`, `{{card.coluna}}`, `{{card.descricao}}` (first chat message), and `incluir_anexos` (all task attachments, capped at `MaximoDeAnexosEmMb`). The "Enviada por e-mail" event stores the sent Message-ID's `impressao`, so replies route back to the task like any thread.
 - `RespostaPorEmail` sends chat messages back as reply-all when the connection has `responder_por_email`. There is deliberately no LLM. The Gmail/Graph clients have never been run against the live APIs.
 
 ### Front-end conventions

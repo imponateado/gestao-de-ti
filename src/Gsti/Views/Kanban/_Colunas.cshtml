@@ -1,0 +1,46 @@
+@* As colunas de um quadro (ou, sem quadro, dos seis status) com os cards. Usado pelo quadro aberto e por cada quadro
+   da tela com todos os quadros empilhados. *@
+@model (KanbanController.Tela Tela, Quadro? Quadro, List<KanbanController.Grupo> Grupos)
+@{
+    var podeCriar = Pode("tarefas.criar");
+    var prefixo = "coluna-" + (Model.Quadro?.Id ?? 0) + "-";
+    string Ancora(KanbanController.Grupo g) => prefixo + Model.Grupos.IndexOf(g);
+    // O "+ Criar tarefa" leva o quadro e a coluna em que a tarefa nasce.
+    object Extra(KanbanController.Grupo g) => Model.Quadro is { } q
+        ? new { status = g.Status, projeto_id = q.ProjetoId.ToString(), quadro_id = q.Id.ToString(), coluna_id = g.ColunaId?.ToString() ?? "" }
+        : new { status = g.Status };
+    // Estado vazio: um convite para usar a coluna, não só "nenhum card".
+    var vazio = new Dictionary<string, string>
+    {
+        ["Backlog"] = "Guarde aqui o que ainda não tem vez",
+        ["A fazer"] = "Solte aqui o que é para começar",
+        ["Em andamento"] = "Arraste para cá o que você começou",
+        ["Em revisão"] = "Solte aqui o que espera uma segunda olhada",
+        ["Pausada"] = "Solte aqui o que estiver travado",
+        ["Concluída"] = $"Nada concluído nos últimos {KanbanController.DiasDeConcluidas} dias",
+    };
+}
+<div class="quadro" data-quadro>
+  @foreach (var g in Model.Grupos)
+  {
+    var ancora = Ancora(g);
+    @* Sem quadro, soltar grava o status; com quadro, a coluna (e o servidor põe o status dela e, se for de outro quadro, o quadro). *@
+    <section class="quadro-coluna" id="@ancora" aria-labelledby="titulo-@ancora" data-soltar data-campo="@(g.ColunaId is null ? "status" : "coluna_id")" data-valor="@(g.ColunaId?.ToString() ?? g.Status)" data-nome="@(Model.Quadro is { } q ? $"{q.Nome} · {g.Titulo}" : g.Titulo)">
+      <header>
+        <h3 id="titulo-@ancora">@g.Titulo</h3>
+        <span class="quadro-contador" data-contador="@g.Cards.Count" data-de="@ancora">@g.Cards.Count</span>
+      </header>
+      <ol class="quadro-cards" data-itens>
+        @foreach (var card in g.Cards)
+        {
+          @await Html.PartialAsync("~/Views/Shared/_Card.cshtml", (card, Model.Tela.Visiveis))
+        }
+        <li class="quadro-vazio">@(g.ColunaId is null ? vazio[g.Status] : "Arraste um card para cá")</li>
+      </ol>
+      @if (podeCriar)
+      {
+        <button class="quadro-criar" type="button" data-novo data-extra="@ParaJson(Extra(g))">+ Criar tarefa</button>
+      }
+    </section>
+  }
+</div>

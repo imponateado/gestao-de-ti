@@ -7,8 +7,10 @@
   --borda-fraca: #cccccc;
 }
 
+/* Seletores de especificidade zero (:where): paleta ou aparência escolhida ([data-paleta], mais abaixo) sempre
+   vence. O botão dia/noite só muda o Clássico quando nenhuma paleta/aparência foi escolhida. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :where(:root):not([data-tema="claro"]) {
     --fundo: #111111;
     --fundo-alt: #1c1c1c;
     --texto: #eeeeee;
@@ -16,6 +18,16 @@
     --borda: #eeeeee;
     --borda-fraca: #3a3a3a;
   }
+}
+
+/* Botão dia/noite (data-tema no <html>): vale também no Clássico */
+:where(:root)[data-tema="escuro"] {
+  --fundo: #111111;
+  --fundo-alt: #1c1c1c;
+  --texto: #eeeeee;
+  --texto-fraco: #999999;
+  --borda: #eeeeee;
+  --borda-fraca: #3a3a3a;
 }
 
 * {
@@ -48,9 +60,12 @@ h1 {
 }
 
 /* Linha 2: abas */
+/* Mais abas do que cabem: a faixa rola para o lado (safe: sem cortar a primeira aba) */
 nav {
   display: flex;
-  justify-content: center;
+  justify-content: safe center;
+  overflow-x: auto;
+  scrollbar-width: thin;
   border-bottom: 1px solid var(--borda);
   background: var(--fundo-alt);
 }
@@ -60,6 +75,7 @@ nav a:first-of-type {
 }
 
 nav a {
+  flex: none;
   color: var(--texto-fraco);
   text-decoration: none;
   border-right: 1px solid var(--borda);
@@ -72,11 +88,22 @@ nav a[aria-current="page"] {
   font-weight: 700;
 }
 
-/* Marca, frase da tela de entrada, títulos dos grupos do menu e ícones: só o estilo DevBoard
-   (public/css/devboard.css) os mostra. */
+/* Título de cada grupo do menu, entre as abas: sem ele, doze abas iguais em fila não dizem o que é trabalho,
+   planejamento ou cadastro. */
+.nav-grupo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 8px 0 20px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--texto-fraco);
+}
+
+/* Marca, frase da tela de entrada e ícones: só o estilo DevBoard (public/css/devboard.css) os mostra. */
 .marca,
 .marca-frase,
-.nav-grupo,
 .icone {
   display: none;
 }
@@ -340,6 +367,16 @@ td.vazio {
   padding: 0 7px;
 }
 
+.status.backlog {
+  border-color: var(--borda-fraca);
+  color: var(--texto-fraco);
+}
+
+.status.revisao {
+  border-width: 2px;
+  padding: 0 7px;
+}
+
 .status.concluida {
   border-color: var(--borda-fraca);
   color: var(--texto-fraco);
@@ -449,8 +486,18 @@ dialog h2 {
   animation: aviso-entra 0.2s ease-out, aviso-sai 0.3s ease-in var(--tempo-do-aviso) forwards;
 }
 
-.aviso:hover {
+.aviso:hover,
+.aviso:focus-within {
   animation-play-state: paused;
+}
+
+/* Aviso com uma ação (ex.: "Avisar por e-mail" depois de mover): tempo para ler e decidir. */
+.aviso:has(.botao) {
+  --tempo-do-aviso: 12s;
+}
+
+.aviso .botao {
+  margin-left: 8px;
 }
 
 @keyframes aviso-entra {
@@ -880,7 +927,8 @@ dialog h2 {
 .modal-x:focus-visible {
   background: var(--fundo);
   color: var(--texto);
-  outline: none;
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
 }
 
 /* Barra com mais de um botão e título de uma segunda seção na mesma tela */
@@ -2454,4 +2502,37 @@ dialog .chat-envio {
   dialog#modal .chat-envio {
     border-radius: 0;
   }
+}
+/* Impressão (relatórios, "Salvar como PDF"): só o conteúdo da tela, sem menu, botões nem modais. */
+.relatorio-secao { margin-top: 20px; }
+@media print {
+  header, nav, .barra-inferior, .flutuante, .nao-imprimir, dialog, .aviso, .botao { display: none !important; }
+  main { margin: 0; padding: 0; }
+  .relatorio-secao { break-inside: avoid-page; }
+}
+
+/* Sprint semanal: as duas colunas por pessoa; a impressão (PDF) leva a semana inteira, com o status em texto. */
+.sprint-semanal td { min-width: 220px; vertical-align: top; text-align: left; }
+.sprint-tarefas { margin: 0; padding: 0; list-style: none; }
+/* Cada item: texto no meio, status e ações à direita; o + da célula alinha com elas. */
+.sprint-tarefas li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-bottom: 4px; }
+.sprint-texto { flex: 1; white-space: pre-wrap; }
+.sprint-tarefas li.feito .sprint-texto { text-decoration: line-through; color: var(--texto-fraco); }
+.sprint-status { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+/* Alvo de toque de pelo menos 28px, mesmo com a aparência de etiqueta (.status) do DevBoard. */
+.sprint-status select { min-height: 28px; max-width: 160px; padding: 0 6px; font: inherit; font-size: 12px; cursor: pointer; text-overflow: ellipsis; }
+/* "Outro…": o campo de escrever ocupa uma linha só dele, embaixo do item, sem espremer a descrição. */
+.sprint-outro { flex: 1 0 100%; min-height: 28px; font-size: 13px; }
+.sprint-acoes { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.sprint-acoes form.em-linha { display: inline-flex; }
+.sprint-semanal .sprint-acoes .botao, .sprint-semanal .sprint-mais .botao { margin: 0; }
+.sprint-mais { display: flex; justify-content: flex-end; margin-top: 6px; }
+.sprint-historico { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; }
+.so-impressao { display: none; }
+@media (max-width: 720px) {
+  /* Cartão: o nome da coluna em cima da lista, não flutuando ao lado. */
+  .sprint-semanal td:not(.titulo)::before { float: none; display: block; margin-bottom: 4px; }
+}
+@media print {
+  .so-impressao { display: inline-block; }
 }

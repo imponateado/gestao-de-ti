@@ -70,7 +70,8 @@ public class ProjetoController : ControladorBase
     [HttpPost("/projetos"), Pode("projetos.criar")]
     public async Task<IActionResult> Salvar()
     {
-        Banco.Projetos.Add(new Projeto { Nome = await Validar(0) });
+        // Todo projeto nasce com um quadro; projeto antigo sem quadro mostra os seis status até criar o primeiro.
+        Banco.Projetos.Add(new Projeto { Nome = await Validar(0), Quadros = [Quadro.Novo(0, "Principal")] });
         Banco.SaveChanges();
         return Voltar("/projetos", "Projeto adicionado.");
     }
@@ -124,8 +125,8 @@ public class TriagemController : ControladorBase
     [HttpPost("/triagens"), Pode("triagens.criar")]
     public async Task<IActionResult> Salvar()
     {
-        var (titulo, cor) = await Validar(0);
-        Banco.Triagens.Add(new Triagem { Titulo = titulo, Cor = cor });
+        var (titulo, cor, urgente) = await Validar(0);
+        Banco.Triagens.Add(new Triagem { Titulo = titulo, Cor = cor, Urgente = urgente });
         Banco.SaveChanges();
         return Voltar("/triagens", "Triagem adicionada.");
     }
@@ -138,7 +139,7 @@ public class TriagemController : ControladorBase
             return NotFound();
         }
 
-        (triagem.Titulo, triagem.Cor) = await Validar(id);
+        (triagem.Titulo, triagem.Cor, triagem.Urgente) = await Validar(id);
         Banco.SaveChanges();
         return Voltar("/triagens", "Triagem atualizada.");
     }
@@ -157,7 +158,7 @@ public class TriagemController : ControladorBase
         return Voltar("/triagens", "Triagem excluída.");
     }
 
-    private async Task<(string, string)> Validar(int id)
+    private async Task<(string, string, bool)> Validar(int id)
     {
         var entrada = await LerEntrada();
         entrada.Mesclar("titulo", entrada.Texto("titulo")?.Trim());
@@ -165,81 +166,9 @@ public class TriagemController : ControladorBase
         new Validador(entrada)
             .Campo("titulo", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(60), Validador.Unico(n => Banco.Triagens.Any(t => t.Titulo == n && t.Id != id)))
             .Campo("cor", Validador.Obrigatorio, Validador.ComoTexto, Validador.Formato("^#[0-9a-f]{6}$"))
+            .Campo("urgente", Validador.Booleano)
             .Validar();
-        return (entrada.Texto("titulo")!, entrada.Texto("cor")!);
-    }
-}
-
-/// <summary>Aba Sprints.</summary>
-public class SprintController : ControladorBase
-{
-    public record Linha(Sprint Sprint, int Tarefas, int Concluidas);
-
-    [HttpGet("/sprints"), Pode("sprints.ver")]
-    public IActionResult Index() => View(DaMaisRecente(Banco));
-
-    /// <summary>As mais recentes primeiro, com a contagem de tarefas (total e concluídas).</summary>
-    public static List<Linha> DaMaisRecente(Dados.Banco banco) => banco.Sprints
-        .OrderByDescending(s => s.Inicio).ThenByDescending(s => s.Id)
-        .Select(s => new Linha(s, s.Tarefas.Count, s.Tarefas.Count(t => t.Status == "Concluída")))
-        .ToList();
-
-    [HttpPost("/sprints"), Pode("sprints.criar")]
-    public async Task<IActionResult> Salvar()
-    {
-        var sprint = new Sprint();
-        await Validar(sprint);
-        Banco.Sprints.Add(sprint);
-        Banco.SaveChanges();
-        return Voltar("/sprints", "Sprint adicionada.");
-    }
-
-    [HttpPut("/sprints/{id:int}"), Pode("sprints.editar")]
-    public async Task<IActionResult> Atualizar(int id)
-    {
-        if (Banco.Sprints.FirstOrDefault(s => s.Id == id) is not { } sprint)
-        {
-            return NotFound();
-        }
-
-        await Validar(sprint);
-        Banco.SaveChanges();
-        return Voltar("/sprints", "Sprint atualizada.");
-    }
-
-    [HttpDelete("/sprints/{id:int}"), Pode("sprints.excluir")]
-    public IActionResult Excluir(int id)
-    {
-        if (Banco.Sprints.FirstOrDefault(s => s.Id == id) is not { } sprint)
-        {
-            return NotFound();
-        }
-
-        // As tarefas continuam existindo, só ficam sem sprint.
-        Banco.Excluir(sprint);
-        Banco.SaveChanges();
-        return Voltar("/sprints", "Sprint excluída.");
-    }
-
-    private async Task Validar(Sprint sprint)
-    {
-        var entrada = await LerEntrada();
-        entrada.Mesclar("nome", entrada.Texto("nome")?.Trim());
-        entrada.DatasParaOBanco("inicio", "fim");
-        new Validador(entrada)
-            .Campo("nome", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(60), Validador.Unico(n => Banco.Sprints.Any(s => s.Nome == n && s.Id != sprint.Id)))
-            .Campo("objetivo", Validador.ComoTexto, Validador.Max(500))
-            .Campo("inicio", Validador.Obrigatorio, Validador.Data)
-            .Campo("fim", Validador.Obrigatorio, Validador.Data, Validador.DepoisOuIgual("inicio"))
-            .Validar();
-
-        sprint.Nome = entrada.Texto("nome")!;
-        if (entrada.Tem("objetivo"))
-        {
-            sprint.Objetivo = entrada.Texto("objetivo");
-        }
-        sprint.Inicio = DateOnly.Parse(entrada.Texto("inicio")!);
-        sprint.Fim = DateOnly.Parse(entrada.Texto("fim")!);
+        return (entrada.Texto("titulo")!, entrada.Texto("cor")!, entrada.Booleano("urgente"));
     }
 }
 
@@ -354,8 +283,8 @@ public class WikiController : ControladorBase
 }
 
 /// <summary>
-/// Aba Papéis. Ver pede papeis.ver; adicionar, editar e excluir são só para administradores, porque é aqui
-/// que se marca o que cada papel pode fazer.
+/// Aba Papéis. Ver pede papeis.ver; adicionar e editar pedem papeis.editar (quem não é administrador só marca
+/// o que o próprio papel tem e não edita o próprio papel); excluir é só dos administradores.
 /// </summary>
 public class PapelController : ControladorBase
 {
@@ -367,24 +296,31 @@ public class PapelController : ControladorBase
         // Quantas pessoas (ativas ou pendentes) usam cada papel, pelo nome.
         Banco.Pessoas.GroupBy(p => p.Papel).Select(g => new { g.Key, Total = g.Count() }).ToDictionary(g => g.Key, g => g.Total)));
 
-    [HttpPost("/papeis"), Pode("administrar")]
+    [HttpPost("/papeis"), Pode("papeis.editar")]
     public async Task<IActionResult> Salvar()
     {
         var papel = new Papel();
         await Validar(papel);
         // Sem a grade de permissões no envio, o papel começa com o padrão.
-        papel.Permissoes ??= [.. Papel.Padrao];
+        // Quem não é administrador só dá o que o próprio papel tem.
+        papel.Permissoes ??= [.. Papel.Padrao.Where(Eu.Permissoes().Contains)];
         Banco.Papeis.Add(papel);
         Banco.SaveChanges();
-        return Voltar("/papeis", "Papel adicionado.");
+        return Voltar("/papeis", "Perfil adicionado.");
     }
 
-    [HttpPut("/papeis/{id:int}"), Pode("administrar")]
+    [HttpPut("/papeis/{id:int}"), Pode("papeis.editar")]
     public async Task<IActionResult> Atualizar(int id)
     {
         if (Banco.Papeis.FirstOrDefault(p => p.Id == id) is not { } papel)
         {
             return NotFound();
+        }
+
+        // Quem não é administrador não mexe no próprio papel nem em um mais forte que o seu.
+        if (!Eu.Admin && (Eu.Papel == papel.Nome || !Eu.PodeAtribuir(papel)))
+        {
+            return Proibido();
         }
 
         var antigo = papel.Nome;
@@ -395,7 +331,7 @@ public class PapelController : ControladorBase
         Banco.Pessoas.Where(p => p.Papel == antigo)
             .ExecuteUpdate(s => s.SetProperty(p => p.Papel, papel.Nome).SetProperty(p => p.UpdatedAt, Relogio.Agora));
         transacao.Commit();
-        return Voltar("/papeis", "Papel atualizado.");
+        return Voltar("/papeis", "Perfil atualizado.");
     }
 
     [HttpDelete("/papeis/{id:int}"), Pode("administrar")]
@@ -410,12 +346,12 @@ public class PapelController : ControladorBase
         if (emUso > 0)
         {
             var quem = emUso == 1 ? "1 pessoa tem" : $"{emUso} pessoas têm";
-            return Voltar("/papeis", $"Não dá para excluir \"{papel.Nome}\": {quem} esse papel. Troque o papel delas antes.");
+            return Voltar("/papeis", $"Não dá para excluir \"{papel.Nome}\": {quem} esse perfil. Troque o perfil delas antes.");
         }
 
         Banco.Excluir(papel);
         Banco.SaveChanges();
-        return Voltar("/papeis", "Papel excluído.");
+        return Voltar("/papeis", "Perfil excluído.");
     }
 
     /// <summary>
@@ -428,7 +364,10 @@ public class PapelController : ControladorBase
         entrada.Mesclar("nome", entrada.Texto("nome")?.Trim());
         new Validador(entrada)
             .Campo("nome", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(60), Validador.Unico(n => Banco.Papeis.Any(p => p.Nome == n && p.Id != papel.Id)))
-            .Lista("permissoes", [], [Validador.ComoTexto, Validador.Em(Papel.TodasAsPermissoes())])
+            .Lista("permissoes",
+                [(v, campo, valor) => valor.Split(',').All(Eu.Permissoes().Contains)
+                    ? null : "Você só pode marcar permissões que o seu perfil tem."],
+                [Validador.ComoTexto, Validador.Em(Papel.TodasAsPermissoes())])
             .Validar();
 
         papel.Nome = entrada.Texto("nome")!;

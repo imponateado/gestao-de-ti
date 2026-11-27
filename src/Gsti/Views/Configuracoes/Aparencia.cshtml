@@ -59,7 +59,7 @@
           <span class="amostra-estilo amostra-classico" aria-hidden="true">
             <span class="ae-topo">GSTI</span>
             <span class="ae-abas"><i class="ae-ativo">Tarefas</i><i>E-mails</i></span>
-            <span class="ae-corpo"><b>Tarefas</b><span class="ae-linha"><span class="ae-botao">+ Nova tarefa</span><span class="ae-status">Aberta</span></span></span>
+            <span class="ae-corpo"><b>Tarefas</b><span class="ae-linha"><span class="ae-botao">+ Nova tarefa</span><span class="ae-status">A fazer</span></span></span>
           </span>
           <span class="paleta-fraco">Abas no alto, letra monoespaçada e as cores da aparência escolhida</span>
         }
@@ -78,14 +78,14 @@
       <label class="paleta" data-paleta="@chave">
         <input type="radio" name="paleta" value="@chave" @(Se(Model.Atual == chave, "checked"))>
         <strong>@nome</strong>
-        <span class="paleta-amostra"><span class="status">Aberta</span> <span class="status andamento">Em andamento</span></span>
+        <span class="paleta-amostra"><span class="status">A fazer</span> <span class="status andamento">Em andamento</span></span>
         <span class="paleta-fraco">Texto secundário</span>
       </label>
     }
     <label class="paleta">
       <input type="radio" name="paleta" value="" @(Se(string.IsNullOrEmpty(Model.Atual), "checked"))>
       <strong>Automática</strong>
-      <span class="paleta-amostra"><span class="status">Aberta</span> <span class="status andamento">Em andamento</span></span>
+      <span class="paleta-amostra"><span class="status">A fazer</span> <span class="status andamento">Em andamento</span></span>
       <span class="paleta-fraco">Segue o tema claro ou escuro do seu sistema</span>
     </label>
   </div>
@@ -106,7 +106,7 @@
         <label class="paleta" data-paleta="usuario" style="@aparencia.Estilo()">
           <input type="radio" name="paleta" value="@(prefixo + aparencia.Id)" @(Se(Model.Atual == prefixo + aparencia.Id, "checked"))>
           <strong>@aparencia.Nome</strong>
-          <span class="paleta-amostra"><span class="status">Aberta</span> <span class="status andamento">Em andamento</span></span>
+          <span class="paleta-amostra"><span class="status">A fazer</span> <span class="status andamento">Em andamento</span></span>
           <span class="paleta-fraco">@(aparencia.Autor is not null ? "Criada por " + aparencia.Autor.Nome : "Sem autor")</span>
           @if (aparencia.PodeSerAlteradaPor(Eu!))
           {
@@ -156,7 +156,7 @@
 
   <p class="rodape">As escolhas valem só para você, em qualquer navegador onde entrar.</p>
   <div class="barra-acoes">
-    <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit">@Icone("salvar")</button>
+    <button class="botao cheio" type="submit">Salvar</button>
   </div>
 </form>
 
@@ -184,13 +184,13 @@
       @* Amostra: mostra na hora como as duas cores ficam juntas. *@
       <div class="paleta" data-paleta="usuario" data-amostra aria-hidden="true">
         <strong>Amostra</strong>
-        <span class="paleta-amostra"><span class="status">Aberta</span> <span class="status andamento">Em andamento</span></span>
+        <span class="paleta-amostra"><span class="status">A fazer</span> <span class="status andamento">Em andamento</span></span>
         <span class="paleta-fraco">Texto secundário</span>
       </div>
     </div>
     <div class="modal-acoes">
-      <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
-      <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit">@Icone("salvar")</button>
+      <button class="botao" type="button" data-cancelar>Cancelar</button>
+      <button class="botao cheio" type="submit">Salvar</button>
     </div>
   </form>
 </dialog>

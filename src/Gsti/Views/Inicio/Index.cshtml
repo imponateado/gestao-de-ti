@@ -1,0 +1,85 @@
+@model InicioController.Tela
+@using System.Globalization
+@{
+    var ptBR = CultureInfo.GetCultureInfo("pt-BR");
+    var fim = Model.Semana.AddDays(6);
+    var estaSemana = Relogio.Hoje >= Model.Semana && Relogio.Hoje <= fim;
+    string Semana(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    decimal maiorHora = Math.Max(1, Model.HorasPorDia.Max(b => b.Valor));
+    decimal maiorEntrega = Math.Max(1, Model.EntregasPorSemana.Max(b => b.Valor));
+    string Pct(decimal valor, decimal maior) => (valor / maior * 100).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+}
+<link rel="stylesheet" href="@Asset("css/inicio.css")">
+
+<div class="barra inicio-topo">
+  <div>
+    <h2>Início</h2>
+    <p class="inicio-sub">Resumo da sua semana: entregas, foco e o que pede atenção</p>
+  </div>
+  <div class="inicio-semana" role="navigation" aria-label="Semanas">
+    <a class="botao so-icone" href="/inicio?semana=@Semana(Model.Semana.AddDays(-7))" title="Semana anterior" aria-label="Semana anterior">‹</a>
+    <a class="botao" href="/inicio">@(estaSemana ? "Esta semana · " : "")@Model.Semana.ToString("dd/MM", CultureInfo.InvariantCulture) – @fim.ToString("dd/MM", CultureInfo.InvariantCulture)</a>
+    <a class="botao so-icone" href="/inicio?semana=@Semana(Model.Semana.AddDays(7))" title="Próxima semana" aria-label="Próxima semana">›</a>
+  </div>
+</div>
+
+@await Html.PartialAsync("_Hoje", Model.Hoje)
+
+<ul class="inicio-indicadores" aria-label="Indicadores da semana">
+  @foreach (var i in Model.Indicadores)
+  {
+    <li class="inicio-indicador @(i.Alerta ? "alerta" : "")" data-tipo="@i.Chave">
+      <span class="inicio-nome">@i.Nome</span>
+      <strong data-indicador="@i.Chave">@i.Valor</strong>
+      <span class="inicio-detalhe">@i.Detalhe</span>
+    </li>
+  }
+</ul>
+
+<div class="inicio-graficos">
+  <section class="inicio-painel">
+    <h3>Horas planejadas por dia</h3>
+    <div class="inicio-barras" role="img" aria-label="Horas planejadas no Planner, por dia da semana">
+      @foreach (var b in Model.HorasPorDia)
+      {
+        var horas = b.Valor.ToString("0.#", ptBR);
+        <div class="inicio-coluna">
+          <span class="inicio-valor">@(b.Valor > 0 ? horas : "")</span>
+          <span class="inicio-barra horas" style="height: @Pct(b.Valor, maiorHora)" data-horas="@horas" title="@b.Titulo"></span>
+          <span class="inicio-rotulo">@b.Rotulo</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="inicio-painel">
+    <h3>Entregas por semana</h3>
+    <div class="inicio-barras" role="img" aria-label="Tarefas concluídas nas últimas @InicioController.SemanasNoGrafico semanas">
+      @foreach (var b in Model.EntregasPorSemana)
+      {
+        <div class="inicio-coluna">
+          <span class="inicio-valor">@(b.Valor > 0 ? b.Valor.ToString("0") : "")</span>
+          <span class="inicio-barra entregas" style="height: @Pct(b.Valor, maiorEntrega)" data-entregas="@b.Valor.ToString("0")" title="@b.Titulo"></span>
+          <span class="inicio-rotulo">@b.Rotulo</span>
+        </div>
+      }
+    </div>
+  </section>
+</div>
+
+<section class="inicio-painel inicio-insights">
+  <h3>O que pede atenção</h3>
+  @if (Model.Insights.Count == 0)
+  {
+    <p class="inicio-detalhe">Tudo em ordem nesta semana.</p>
+  }
+  else
+  {
+    <ul>
+      @foreach (var insight in Model.Insights)
+      {
+        <li class="@(insight.Alerta ? "alerta" : "")">@insight.Texto</li>
+      }
+    </ul>
+  }
+</section>

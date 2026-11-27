@@ -52,7 +52,7 @@ public class AutenticacaoController(Passkeys passkeys) : ControladorBase
         }
 
         var lembrar = corpo.TryGetProperty("remember", out var valor) && valor.ValueKind == JsonValueKind.True;
-        var destino = HttpContext.Session.GetString("url.intended") ?? "/tarefas";
+        var destino = HttpContext.Session.GetString("url.intended") ?? "/";
         await Autenticacao.Entrar(HttpContext, pessoa, lembrar);
         return Ok(new { redirect = destino });
     }

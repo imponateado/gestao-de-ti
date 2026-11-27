@@ -51,7 +51,7 @@ public class PermissoesTest : TesteBase
         var admin = EntrarComo();
 
         Assert.Equal(Papel.TodasAsPermissoes(), admin.Permissoes());
-        Get("/tarefas").AssertOk();
+        Get("/kanban?visao=tabela").AssertOk();
         Post("/times", new { nome = "Suporte" }).AssertRedirect("/times");
     }
 
@@ -60,7 +60,7 @@ public class PermissoesTest : TesteBase
     {
         EntrarComPapel(["pessoas.ver", "times.ver"]);
 
-        Get("/tarefas").AssertForbidden();
+        Get("/kanban?visao=tabela").AssertForbidden();
         Get("/emails").AssertForbidden();
         Get("/configuracoes/conexoes").AssertForbidden();
         Get("/papeis").AssertForbidden();
@@ -101,10 +101,10 @@ public class PermissoesTest : TesteBase
         var tarefa = Tarefa();
         var outra = Tarefa("Outra");
 
-        Get("/tarefas").AssertOk().AssertDontSee("+ Nova tarefa").AssertDontSee("aria-label=\"Excluir\"", false)
+        Get("/kanban?visao=tabela").AssertOk().AssertDontSee("+ Nova tarefa").AssertDontSee("aria-label=\"Excluir\"", false)
             .AssertSee("data-pode-editar=\"0\"", false).AssertSee("data-pode-comentar=\"1\"", false);
-        Post("/tarefas", new { titulo = "Nova", status = "Aberta" }).AssertForbidden();
-        Put($"/tarefas/{tarefa.Id}", new { titulo = "Mudou", status = "Aberta" }).AssertForbidden();
+        Post("/tarefas", new { titulo = "Nova", status = "A fazer" }).AssertForbidden();
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Mudou", status = "A fazer" }).AssertForbidden();
         Delete($"/tarefas/{tarefa.Id}").AssertForbidden();
 
         // Conversa: escreve, mas mencionar outra tarefa não relaciona (relacionar é editar).
@@ -131,33 +131,33 @@ public class PermissoesTest : TesteBase
         Banco.SaveChanges();
 
         // Abrir uma tarefa para outra pessoa continua mostrando a tarefa para quem abriu.
-        Post("/tarefas", new { titulo = "Abri para o Bruno", status = "Aberta", responsavel_id = bruno.Id }).AssertRedirect("/tarefas");
+        Post("/tarefas", new { titulo = "Abri para o Bruno", status = "A fazer", responsavel_id = bruno.Id }).AssertRedirect("/kanban");
 
-        Get("/tarefas").AssertOk().AssertSee("Sou responsável").AssertSee("Abri para o Bruno").AssertDontSee("Do Bruno");
+        Get("/kanban?visao=tabela").AssertOk().AssertSee("Sou responsável").AssertSee("Abri para o Bruno").AssertDontSee("Do Bruno");
 
         // Nem pelo endereço direto.
         GetJson($"/tarefas/{alheia.Id}/mensagens").AssertForbidden();
         Get($"/tarefas/{alheia.Id}/mensagens/exportar").AssertForbidden();
         PostJson($"/tarefas/{alheia.Id}/mensagens", new { texto = "Oi" }).AssertForbidden();
-        Put($"/tarefas/{alheia.Id}", new { titulo = "Mudou", status = "Aberta" }).AssertForbidden();
+        Put($"/tarefas/{alheia.Id}", new { titulo = "Mudou", status = "A fazer" }).AssertForbidden();
         Delete($"/tarefas/{alheia.Id}").AssertForbidden();
         Get($"/anexos/{anexo.Id}").AssertForbidden();
 
         // Mencionar ou escolher no formulário uma tarefa alheia não relaciona (nem revela o título).
         var resposta = PostJson($"/tarefas/{minha.Id}/mensagens", new { texto = "Parecida com a #" + alheia.Id }).AssertCreated();
         Assert.Empty(resposta.Json("relacionadas")!.AsArray());
-        Put($"/tarefas/{minha.Id}", new { titulo = "Sou responsável", status = "Aberta", _relacionadas = "1", relacionadas = new[] { alheia.Id } });
+        Put($"/tarefas/{minha.Id}", new { titulo = "Sou responsável", status = "A fazer", _relacionadas = "1", relacionadas = new[] { alheia.Id } });
         Assert.Empty(Banco.IdsRelacionadas(minha.Id));
 
         // Relação feita por quem vê tudo não some quando a Ana salva a tarefa dela.
         Banco.TarefasRelacionadas.Add(new TarefaRelacionada { TarefaAId = minha.Id, TarefaBId = alheia.Id });
         Banco.SaveChanges();
-        Put($"/tarefas/{minha.Id}", new { titulo = "Sou responsável", status = "Aberta", _relacionadas = "1" });
+        Put($"/tarefas/{minha.Id}", new { titulo = "Sou responsável", status = "A fazer", _relacionadas = "1" });
         Assert.Single(Banco.IdsRelacionadas(minha.Id));
 
         // Com a permissão, vê todas.
         TrocarPermissoes("Restrito", ["tarefas.ver", "tarefas.ver_todas"]);
-        Get("/tarefas").AssertOk().AssertSee("Do Bruno");
+        Get("/kanban?visao=tabela").AssertOk().AssertSee("Do Bruno");
         GetJson($"/tarefas/{alheia.Id}/mensagens").AssertOk();
     }
 
@@ -185,7 +185,7 @@ public class PermissoesTest : TesteBase
         Banco.SaveChanges();
 
         Get("/emails").AssertOk().AssertSee("sem permissão para aprovar").AssertDontSee(">Revisar<", false);
-        Put($"/emails/{email.Id}", new { titulo = "Impressora", status = "Aberta" }).AssertForbidden();
+        Put($"/emails/{email.Id}", new { titulo = "Impressora", status = "A fazer" }).AssertForbidden();
         Assert.Equal(0, Banco.Tarefas.Count());
     }
 
@@ -215,14 +215,121 @@ public class PermissoesTest : TesteBase
     }
 
     [Fact]
-    public void So_administrador_mexe_nos_papeis_mesmo_com_todas_as_permissoes()
+    public void Excluir_papel_e_so_do_administrador_mesmo_com_todas_as_permissoes()
     {
         EntrarComPapel([.. Papel.TodasAsPermissoes()]);
         var analista = Banco.Papeis.Single(p => p.Nome == "Analista");
 
-        Get("/papeis").AssertOk().AssertDontSee("Adicionar papel");
-        Post("/papeis", new { nome = "Chefe" }).AssertForbidden();
-        Put($"/papeis/{analista.Id}", new { nome = "Analista", _permissoes = "1", permissoes = Papel.TodasAsPermissoes() }).AssertForbidden();
+        Delete($"/papeis/{analista.Id}").AssertForbidden();
+    }
+
+    [Fact]
+    public void Analista_tem_as_ferramentas_do_dia_a_dia_e_nao_a_matriz()
+    {
+        var analista = Banco.Papeis.Single(p => p.Nome == "Analista").Permissoes!;
+        Assert.Contains("planner.ver", analista);
+        Assert.Contains("lembretes.usar", analista);
+        Assert.DoesNotContain("eisenhower.ver", analista);
+
+        var gestor = Banco.Papeis.Single(p => p.Nome == "Gestor").Permissoes!;
+        Assert.Contains("eisenhower.ver", gestor);
+        Assert.Contains("papeis.editar", gestor);
+    }
+
+    [Fact]
+    public void Gestor_edita_papel_so_com_permissoes_que_tem()
+    {
+        EntrarComo("Gil", "gil@exemplo.com", "Gestor", admin: false);
+        var analista = Banco.Papeis.Single(p => p.Nome == "Analista");
+
+        Put($"/papeis/{analista.Id}", new { nome = "Analista", _permissoes = 1, permissoes = new[] { "planner.ver", "eisenhower.ver" } })
+            .AssertSessionHasNoErrors();
+        Assert.Equal(["eisenhower.ver", "planner.ver"], Banco.Papeis.Single(p => p.Id == analista.Id).Permissoes!);
+
+        Put($"/papeis/{analista.Id}", new { nome = "Analista", _permissoes = 1, permissoes = new[] { "pessoas.aprovar" } })
+            .AssertSessionHasErrors("permissoes");
+    }
+
+    [Fact]
+    public void Gestor_nao_edita_o_proprio_papel_nem_exclui_papel()
+    {
+        EntrarComo("Gil", "gil@exemplo.com", "Gestor", admin: false);
+        var gestor = Banco.Papeis.Single(p => p.Nome == "Gestor");
+        var analista = Banco.Papeis.Single(p => p.Nome == "Analista");
+
+        Put($"/papeis/{gestor.Id}", new { nome = "Gestor", _permissoes = 1, permissoes = new[] { "tarefas.ver" } }).AssertForbidden();
+        Delete($"/papeis/{analista.Id}").AssertForbidden();
+    }
+
+    [Fact]
+    public void Backfill_roda_uma_vez_e_remocao_do_admin_sobrevive()
+    {
+        Banco.Database.ExecuteSqlRaw("pragma user_version = 0");
+        Banco.CriarSeNaoExistir();
+        var gestor = Banco.Papeis.Single(p => p.Nome == "Gestor");
+        gestor.Permissoes = [.. gestor.Permissoes!.Where(p => p != "papeis.editar" && p != "planner.ver")];
+        Banco.SaveChanges();
+
+        Banco.CriarSeNaoExistir();
+
+        var atuais = Banco.Papeis.AsNoTracking().Single(p => p.Nome == "Gestor").Permissoes!;
+        Assert.DoesNotContain("papeis.editar", atuais);
+        Assert.DoesNotContain("planner.ver", atuais);
+    }
+
+    [Fact]
+    public void Gestor_ve_desabilitadas_as_permissoes_que_nao_tem()
+    {
+        EntrarComo("Gil", "gil@exemplo.com", "Gestor", admin: false);
+
+        Get("/papeis").AssertOk().AssertSee("title=\"Você não tem esta permissão.\"", false);
+    }
+
+    [Fact]
+    public void Papel_novo_de_gestor_nao_leva_padrao_que_ele_nao_tem()
+    {
+        TrocarPermissoes("Gestor", [.. Papel.Padrao.Where(p => p != "wiki.criar"), "papeis.editar"]);
+        EntrarComo("Gil", "gil@exemplo.com", "Gestor", admin: false);
+
+        Post("/papeis", new { nome = "Novo" }).AssertSessionHasNoErrors();
+
+        var novo = Banco.Papeis.Single(p => p.Nome == "Novo").Permissoes!;
+        Assert.DoesNotContain("wiki.criar", novo);
+        Assert.Contains("wiki.ver", novo);
+    }
+
+    [Fact]
+    public void Gestor_nao_cria_papel_com_permissao_que_nao_tem_nem_edita_papel_mais_forte()
+    {
+        EntrarComo("Gil", "gil@exemplo.com", "Gestor", admin: false);
+        Post("/papeis", new { nome = "Novo", _permissoes = 1, permissoes = new[] { "pessoas.aprovar" } }).AssertSessionHasErrors("permissoes");
+
+        TrocarPermissoes("Forte", ["pessoas.aprovar"]);
+        var forte = Banco.Papeis.Single(p => p.Nome == "Forte");
+        Put($"/papeis/{forte.Id}", new { nome = "Forte", _permissoes = 1, permissoes = new[] { "planner.ver" } }).AssertForbidden();
+    }
+
+    [Fact]
+    public void Banco_antigo_ganha_as_permissoes_novas()
+    {
+        TrocarPermissoes("Antigo", ["tarefas.ver", "tarefas.ver_todas"]);
+        TrocarPermissoes("Gestor", [.. Banco.Papeis.AsNoTracking().Single(p => p.Nome == "Gestor").Permissoes!.Except(Papel.ExtrasDoGestor)]);
+        Banco.Database.ExecuteSqlRaw("pragma user_version = 0");
+        Banco.CriarSeNaoExistir();
+        Banco.CriarSeNaoExistir();
+
+        // Todo papel ganha o padrão novo; os extras só o Gestor, não qualquer um que veja as tarefas de todos.
+        var antigo = Banco.Papeis.AsNoTracking().Single(p => p.Nome == "Antigo").Permissoes!;
+        var gestor = Banco.Papeis.AsNoTracking().Single(p => p.Nome == "Gestor").Permissoes!;
+        foreach (var chave in new[] { "planner.ver", "ausencias.ver", "ausencias.criar", "ausencias.editar", "lembretes.usar" })
+        {
+            Assert.Single(antigo, chave);
+        }
+        foreach (var chave in Papel.ExtrasDoGestor)
+        {
+            Assert.DoesNotContain(chave, antigo);
+            Assert.Single(gestor, chave);
+        }
     }
 
     [Fact]
@@ -233,7 +340,7 @@ public class PermissoesTest : TesteBase
 
         // Analista tem mais permissões que o papel de quem está criando: recusado.
         var recusado = Post("/pessoas", new { nome = "Nova", email = "nova@exemplo.com", papel = "Analista" }).AssertSessionHasErrors("papel");
-        Assert.Equal("Você não pode dar esse papel: ele permite coisas que o seu não permite.", recusado.ErrosDaSessao["papel"][0]);
+        Assert.Equal("Você não pode dar esse perfil: ele permite coisas que o seu não permite.", recusado.ErrosDaSessao["papel"][0]);
         Assert.Null(Banco.Pessoas.FirstOrDefault(p => p.Email == "nova@exemplo.com"));
 
         // Leitor está contido no dela: cria direto, com link de acesso. "Administrador" é ignorado.
@@ -292,7 +399,7 @@ public class PermissoesTest : TesteBase
         Assert.True(ExcluidoLogicamente(Banco.Pessoas, fraco.Id));
 
         // A tela mostra os botões só onde eles funcionam.
-        Get("/pessoas").AssertOk().AssertSee("papel acima do seu")
+        Get("/pessoas").AssertOk().AssertSee("perfil acima do seu")
             .AssertDontSee("+ Nova pessoa").AssertDontSee("name=\"admin\"", false);
     }
 

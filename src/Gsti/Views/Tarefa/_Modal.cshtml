@@ -1,91 +1,7 @@
 @model TarefaController.Tela
 @{
-    var classeStatus = new Dictionary<string, string> { ["Aberta"] = "", ["Em andamento"] = "andamento", ["Pausada"] = "pausada", ["Concluída"] = "concluida" };
-    var visiveis = Model.Tarefas.Select(t => t.Id).ToHashSet();
     string Data(DateOnly? data) => data?.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "";
 }
-
-<div class="barra">
-  <h2>Tarefas</h2>
-  @if (Pode("tarefas.criar"))
-  {
-    <button class="botao" type="button" data-novo>+ Nova tarefa</button>
-  }
-</div>
-
-@Filtros("Status")
-
-<div class="rolagem">
-  <table>
-    <thead>
-      <tr>
-        <th>#</th>
-        <th>Triagem</th>
-        <th data-sem-filtro>Título</th>
-        <th data-abas="@(string.Join("|", Tarefa.OrdemNaLista))">Status</th>
-        <th>Projeto</th>
-        <th>Sprint</th>
-        <th>Responsável</th>
-        <th>Abertura</th>
-        <th>Prazo</th>
-        <th>Ações</th>
-      </tr>
-    </thead>
-    <tbody>
-      @foreach (var tarefa in Model.Tarefas)
-      {
-        var relacionadas = tarefa.Relacionadas();
-        <tr>
-          <td class="fraco">@tarefa.Numero()</td>
-          @* Só a cor: o título da triagem aparece ao passar o mouse, no filtro e no modal *@
-          <td @(Se(tarefa.Triagem is null, "class=\"fraco\"")) data-ordem="@(tarefa.Triagem?.Titulo ?? "—")" data-valores="@(tarefa.Triagem?.Titulo ?? "—")">@if (tarefa.Triagem is not null) {@CorDaTriagem(tarefa.Triagem)} else {<text>—</text>}</td>
-          <td class="titulo">@(tarefa.Titulo)@if (relacionadas.Count > 0) {<text> </text><span class="relacoes" title="Relacionada a @(string.Join(", ", relacionadas.Select(r => r.Numero())))">↔ @relacionadas.Count</span>}</td>
-          <td data-ordem="@Array.IndexOf(Tarefa.OrdemNaLista, tarefa.Status)" data-valores="@(tarefa.Status + (tarefa.Atrasada() ? "|Atrasada" : ""))">
-            <span class="status @classeStatus.GetValueOrDefault(tarefa.Status)">@tarefa.Status</span>
-            @if (tarefa.Atrasada()) {<span class="status atrasada">Atrasada</span>}
-          </td>
-          <td @(Se(tarefa.Projeto is null, "class=\"fraco\""))>@(tarefa.Projeto?.Nome ?? "—")</td>
-          <td @(Se(tarefa.Sprint is null, "class=\"fraco\"")) @(Se(tarefa.Sprint is not null, $"title=\"{tarefa.Sprint?.Periodo()}\""))>@(tarefa.Sprint?.Nome ?? "—")</td>
-          <td @(Se(tarefa.Responsavel is null, "class=\"fraco\"")) data-valores="@(tarefa.Responsavel?.Nome ?? "—")">@Avatar(tarefa.Responsavel) @(tarefa.Responsavel?.Nome ?? "—")</td>
-          <td class="fraco">@Data(tarefa.Abertura)</td>
-          <td @(Se(!tarefa.Atrasada(), "class=\"fraco\""))>@(tarefa.Prazo is null ? "—" : Data(tarefa.Prazo))</td>
-          <td>
-            <button title="Interagir" aria-label="Interagir" class="botao so-icone" type="button" data-editar="@ParaJson(new Dictionary<string, object?>
-            {
-                ["id"] = tarefa.Id,
-                ["titulo"] = tarefa.Titulo,
-                ["status"] = tarefa.Status,
-                ["responsavel_id"] = tarefa.ResponsavelId,
-                ["projeto_id"] = tarefa.ProjetoId,
-                ["triagem_id"] = tarefa.TriagemId,
-                ["sprint_id"] = tarefa.SprintId,
-                ["abertura"] = Data(tarefa.Abertura),
-                ["prazo"] = tarefa.Prazo is null ? null : Data(tarefa.Prazo),
-                ["atrasada"] = tarefa.Atrasada(),
-                // Só as que a pessoa enxerga: as outras ficam fora do formulário e não são tocadas ao salvar.
-                ["relacionadas"] = relacionadas.Select(r => r.Id).Where(visiveis.Contains).ToList(),
-            })">@Icone("lapis")</button>
-            @if (Pode("tarefas.excluir"))
-            {
-              <form class="em-linha" method="post" action="/tarefas/@tarefa.Id"
-                    data-confirmar="Excluir a tarefa @tarefa.Numero()? Ela sai da lista; a conversa e os anexos ficam guardados." data-confirmar-acao="Excluir">
-                @Csrf()
-                @Metodo("DELETE")
-                <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
-              </form>
-            }
-          </td>
-        </tr>
-      }
-      @if (Model.Tarefas.Count == 0)
-      {
-        <tr><td class="vazio" colspan="10">Nenhuma tarefa</td></tr>
-      }
-    </tbody>
-  </table>
-</div>
-
-<p class="rodape">@Model.Tarefas.Count @(Model.Tarefas.Count == 1 ? "tarefa" : "tarefas")</p>
 
 @*
   Modal único: "Nova tarefa" mostra só os dados; "Interagir" mostra Informações e Conversa lado a lado (abas no celular).
@@ -96,10 +12,10 @@
         data-pode-editar="@(Pode("tarefas.editar") ? "1" : "0")"
         data-pode-comentar="@(Pode("tarefas.comentar") ? "1" : "0")"
         data-titulo-novo="Nova tarefa"
-        data-titulo-editar="Interagir com a tarefa"
+        data-titulo-editar="Tarefa"
         data-usuario="@Eu!.Id"
         data-chat="@Eu.ModoDeChat()"
-        data-padrao="@ParaJson(new { status = "Aberta", responsavel_id = "", projeto_id = "", triagem_id = "", sprint_id = "", abertura = Data(Relogio.Hoje), prazo = "" })"
+        data-padrao="@ParaJson(new { status = "A fazer", importante = false, urgente = false, responsavel_id = "", projeto_id = "", quadro_id = "", coluna_id = "", triagem_id = "", sprint_id = "", abertura = Data(Relogio.Hoje), prazo = "" })"
         @Reabrir()>
   <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
   <h2></h2>
@@ -113,7 +29,12 @@
     <form class="modal-dados" method="post">
       @Csrf()
       <input type="hidden" name="_method" value="POST">
+      @* Depois de salvar, volta para a tela que abriu o modal (a lista ou o quadro, com os filtros) *@
+      <input type="hidden" name="_voltar" value="@(Context.Request.Path + Context.Request.QueryString)">
       <input type="hidden" name="_id">
+      @* O quadro e a coluna em que a tarefa nasce ou está (o "+ Criar tarefa" de uma coluna preenche) *@
+      <input type="hidden" name="quadro_id">
+      <input type="hidden" name="coluna_id">
 
       @ListaDeErros()
 
@@ -128,6 +49,9 @@
             }
           </select>
         </label>
+        @* As duas caixas decidem o quadrante da matriz de Eisenhower *@
+        <label class="em-linha-campo"><input type="checkbox" name="importante" value="1"> Importante</label>
+        <label class="em-linha-campo"><input type="checkbox" name="urgente" value="1"> Urgente</label>
         <label>Responsável
           <select name="responsavel_id">
             <option value="">— sem responsável —</option>
@@ -167,6 +91,21 @@
         @* Só leitura: a abertura é definida pelo servidor na criação e nunca muda. *@
         <label>Abertura <input name="abertura" disabled></label>
         <label>Prazo (opcional) @CampoData("prazo")</label>
+        <label>Tags <input name="tags" list="tags-existentes" maxlength="500" autocomplete="off" placeholder="Separadas por vírgula"></label>
+        <datalist id="tags-existentes">
+          @foreach (var tag in Model.Tarefas.SelectMany(t => t.Tags).DistinctBy(t => t.ToLowerInvariant()).EmOrdemAlfabetica(t => t))
+          {
+            <option value="@tag"></option>
+          }
+        </datalist>
+        @* Preenchido pelo checklist.js: cada item vira uma linha com um checklist[] oculto ("[x] texto" ou "[ ] texto"). *@
+        <fieldset class="opcoes checklist" data-checklist>
+          <legend>Checklist</legend>
+          <input type="hidden" name="_checklist" value="1">
+          <ul class="checklist-lista" data-checklist-lista></ul>
+          <input class="checklist-novo" maxlength="300" autocomplete="off" placeholder="Novo item (Enter adiciona)"
+                 aria-label="Novo item da checklist" data-checklist-novo>
+        </fieldset>
         @*
           Preenchido pelo relacionadas.js: cada tarefa escolhida vira uma etiqueta com um relacionadas[] oculto.
           Escrever #0012 numa mensagem da conversa também relaciona.
@@ -186,12 +125,26 @@
         </fieldset>
       </div>
       <div class="modal-acoes">
-        <button title="Fechar" aria-label="Fechar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
-        @* O endereço é preenchido pelo chat.js com a tarefa aberta *@
+        @* Um só jeito de fechar sem salvar em todas as telas: o texto "Cancelar" (o × do canto também fecha). *@
+        <button class="botao" type="button" data-cancelar>Cancelar</button>
+        @* Os endereços são preenchidos pelo chat.js com a tarefa aberta *@
         <a aria-label="Exportar conversa" title="Exportar conversa" class="botao so-icone" data-exportar hidden>@Icone("baixar")</a>
-        <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit" data-salvar>@Icone("salvar")</button>
+        @if (Pode("tarefas.excluir"))
+        {
+          <button aria-label="Excluir tarefa" title="Excluir tarefa" class="botao so-icone" type="submit" form="excluir-tarefa" data-excluir hidden>@Icone("lixeira")</button>
+        }
+        <button class="botao cheio" type="submit" data-salvar>Salvar</button>
       </div>
     </form>
+    @if (Pode("tarefas.excluir"))
+    {
+      @* Fora do formulário dos dados (formulários não podem ficar um dentro do outro); o botão acima o envia. *@
+      <form id="excluir-tarefa" method="post" hidden
+            data-confirmar="Excluir esta tarefa? Ela sai do quadro; a conversa e os anexos ficam guardados." data-confirmar-acao="Excluir">
+        @Csrf()
+        @Metodo("DELETE")
+      </form>
+    }
 
     <section class="chat" hidden>
       @* Resumo da tarefa, para não perder o contexto enquanto conversa *@
@@ -251,8 +204,3 @@
     </section>
   </div>
 </dialog>
-
-@section scripts {
-  <script src="@Asset("js/chat.js")"></script>
-  <script src="@Asset("js/relacionadas.js")"></script>
-}

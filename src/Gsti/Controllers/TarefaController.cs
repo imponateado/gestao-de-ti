@@ -11,28 +11,54 @@ public class TarefaController : ControladorBase
 {
     public record Tela(List<Tarefa> Tarefas, List<Pessoa> Pessoas, List<Projeto> Projetos, List<Triagem> Triagens, List<SprintController.Linha> Sprints, List<Diretriz> Diretrizes);
 
+    /// <summary>A lista de tarefas é a visão Tabela do Kanban.</summary>
     [HttpGet("/tarefas"), Pode("tarefas.ver")]
-    public IActionResult Index() => View(new Tela(
-        // Agrupa por status na ordem de Tarefa.OrdemNaLista; dentro do grupo, a mais antiga primeiro.
-        // Sem tarefas.ver_todas, só as da pessoa (Banco.TarefasVisiveisPara).
-        Banco.TarefasVisiveisPara(Eu)
-            .Include(t => t.Responsavel).Include(t => t.Projeto).Include(t => t.Triagem).Include(t => t.Sprint)
-            .Include(t => t.RelacionadasComoA).Include(t => t.RelacionadasComoB)
-            .AsSplitQuery()
-            .OrderBy(t => t.Id).ToList()
-            .OrderBy(t => Array.IndexOf(Tarefa.OrdemNaLista, t.Status)).ToList(),
-        Banco.PessoasAtivasEmOrdem(),
-        Banco.Projetos.ToList().EmOrdemAlfabetica(p => p.Nome),
-        Banco.Triagens.ToList().EmOrdemAlfabetica(t => t.Titulo),
-        SprintController.DaMaisRecente(Banco),
+    public IActionResult Index() => Redirect("/kanban?visao=tabela");
+
+    /// <summary>As tarefas e o que o modal da tarefa (Tarefa/_Modal) precisa para os campos. Também usado pelo quadro.</summary>
+    public static Tela MontarTela(Banco banco, List<Tarefa> tarefas) => new(
+        tarefas,
+        banco.PessoasAtivasEmOrdem(),
+        banco.Projetos.ToList().EmOrdemAlfabetica(p => p.Nome),
+        banco.Triagens.ToList().EmOrdemAlfabetica(t => t.Titulo),
+        SprintController.DaMaisRecente(banco),
         // Todas: o chat.js mostra as da tarefa aberta.
-        DiretrizController.Todas(Banco)));
+        DiretrizController.Todas(banco));
+
+    /// <summary>
+    /// Os campos da tarefa para o data-editar do botão que abre o modal. relacionadas: só as que a pessoa
+    /// enxerga (as outras ficam fora do formulário e não são tocadas ao salvar).
+    /// </summary>
+    public static Dictionary<string, object?> ParaEditar(Tarefa tarefa, ISet<int> visiveis) => new()
+    {
+        ["id"] = tarefa.Id,
+        ["titulo"] = tarefa.Titulo,
+        ["status"] = tarefa.Status,
+        ["responsavel_id"] = tarefa.ResponsavelId,
+        ["projeto_id"] = tarefa.ProjetoId,
+        ["quadro_id"] = tarefa.QuadroId,
+        ["coluna_id"] = tarefa.ColunaId,
+        ["triagem_id"] = tarefa.TriagemId,
+        ["importante"] = tarefa.Importante,
+        ["urgente"] = tarefa.Urgente,
+        ["sprint_id"] = tarefa.SprintId,
+        ["abertura"] = Data(tarefa.Abertura),
+        ["prazo"] = Data(tarefa.Prazo),
+        ["atrasada"] = tarefa.Atrasada(),
+        ["relacionadas"] = tarefa.Relacionadas().Select(r => r.Id).Where(visiveis.Contains).ToList(),
+        ["tags"] = string.Join(", ", tarefa.Tags),
+        ["checklist"] = tarefa.Checklist,
+    };
+
+    /// <summary>Para onde voltar depois de salvar: a tela de onde o modal foi aberto (_voltar, só endereço local), senão a lista.</summary>
+    private string Destino(Entrada entrada) => entrada.Texto("_voltar") is { } voltar && Url.IsLocalUrl(voltar) ? voltar : "/kanban";
 
     [HttpPost("/tarefas"), Pode("tarefas.criar")]
     public async Task<IActionResult> Salvar()
     {
         var entrada = await LerEntrada();
         ValidarCampos(Banco, entrada);
+        ValidarColuna(entrada, null);
         var relacionadas = RelacionadasDoFormulario(entrada);
 
         using var transacao = Banco.Database.BeginTransaction();
@@ -45,7 +71,7 @@ public class TarefaController : ControladorBase
         SincronizarRelacionadas(tarefa, relacionadas ?? []);
         transacao.Commit();
 
-        return Voltar("/tarefas", "Tarefa criada.");
+        return Voltar(Destino(entrada), "Tarefa criada.");
     }
 
     [HttpPut("/tarefas/{id:int}"), Pode("tarefas.editar")]
@@ -60,7 +86,8 @@ public class TarefaController : ControladorBase
             return Proibido();
         }
 
-        var (tituloAntes, statusAntes, prazoAntes) = (tarefa.Titulo, tarefa.Status, tarefa.Prazo);
+        var (tituloAntes, statusAntes, prazoAntes, importanteAntes, urgenteAntes) = (tarefa.Titulo, tarefa.Status, tarefa.Prazo, tarefa.Importante, tarefa.Urgente);
+        var (tagsAntes, checklistAntes) = (string.Join(", ", tarefa.Tags), tarefa.Checklist);
         var (responsavelAntes, projetoAntes, triagemAntes, sprintAntes) = (tarefa.ResponsavelId, tarefa.ProjetoId, tarefa.TriagemId, tarefa.SprintId);
         // Com os excluídos: se o responsável, o projeto, a triagem ou a sprint foram excluídos, o registro
         // de alteração ainda mostra de onde a tarefa saiu.
@@ -69,10 +96,13 @@ public class TarefaController : ControladorBase
         string? TituloDaTriagem(int? id) => Banco.Triagens.IgnoreQueryFilters().Where(t => t.Id == id).Select(t => t.Titulo).FirstOrDefault();
         string? NomeDaSprint(int? id) => Banco.Sprints.IgnoreQueryFilters().Where(s => s.Id == id).Select(s => s.Nome).FirstOrDefault();
 
+        // Corpo JSON = edição parcial (o quadro, a matriz): só as chaves que vieram mudam. O formulário manda tudo.
+        var parcial = Request.HasJsonContentType();
         var entrada = await LerEntrada();
-        ValidarCampos(Banco, entrada);
+        ValidarCampos(Banco, entrada, parcial);
+        ValidarColuna(entrada, tarefa.ProjetoId);
         var relacionadas = RelacionadasDoFormulario(entrada);
-        PreencherCampos(tarefa, entrada);
+        PreencherCampos(tarefa, entrada, parcial);
         Banco.SaveChanges();
         if (relacionadas is not null)
         {
@@ -87,6 +117,14 @@ public class TarefaController : ControladorBase
         if (tarefa.Status != statusAntes)
         {
             Banco.RegistrarEvento(tarefa.Id, $"Status: {statusAntes} → {tarefa.Status}");
+        }
+        if (tarefa.Importante != importanteAntes)
+        {
+            Banco.RegistrarEvento(tarefa.Id, $"Importante: {(importanteAntes ? "sim" : "não")} → {(tarefa.Importante ? "sim" : "não")}");
+        }
+        if (tarefa.Urgente != urgenteAntes)
+        {
+            Banco.RegistrarEvento(tarefa.Id, $"Urgente: {(urgenteAntes ? "sim" : "não")} → {(tarefa.Urgente ? "sim" : "não")}");
         }
         if (tarefa.ResponsavelId != responsavelAntes)
         {
@@ -108,8 +146,22 @@ public class TarefaController : ControladorBase
         {
             Banco.RegistrarEvento(tarefa.Id, $"Prazo: {Data(prazoAntes) ?? "sem prazo"} → {Data(tarefa.Prazo) ?? "sem prazo"}");
         }
+        if (string.Join(", ", tarefa.Tags) is var tags && tags != tagsAntes)
+        {
+            Banco.RegistrarEvento(tarefa.Id, $"Tags: {(tagsAntes == "" ? "nenhuma" : tagsAntes)} → {(tags == "" ? "nenhuma" : tags)}");
+        }
+        if (!tarefa.Checklist.SequenceEqual(checklistAntes))
+        {
+            var antes = new Tarefa { Checklist = checklistAntes }.ResumoDaChecklist() ?? "vazia";
+            Banco.RegistrarEvento(tarefa.Id, $"Checklist: {antes} → {tarefa.ResumoDaChecklist() ?? "vazia"}");
+        }
 
-        return Voltar("/tarefas", "Tarefa atualizada.");
+        if (Request.QuerJson())
+        {
+            return Json(new { id = tarefa.Id, status = tarefa.Status, importante = tarefa.Importante, triagem_id = tarefa.TriagemId }, 200);
+        }
+
+        return Voltar(Destino(entrada), "Tarefa atualizada.");
     }
 
     [HttpDelete("/tarefas/{id:int}"), Pode("tarefas.excluir")]
@@ -128,7 +180,7 @@ public class TarefaController : ControladorBase
         Banco.RegistrarEvento(tarefa.Id, "Tarefa excluída.");
         Banco.Excluir(tarefa);
         Banco.SaveChanges();
-        return Voltar("/tarefas", "Tarefa excluída.");
+        return Voltar("/kanban", "Tarefa excluída.");
     }
 
     private static string? Data(DateOnly? data) => data?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
@@ -137,33 +189,74 @@ public class TarefaController : ControladorBase
     /// Regras dos campos da tarefa. Valem também ao aprovar um e-mail, que cria a tarefa por outra tela.
     /// O prazo chega em dd/mm/aaaa e é convertido aqui.
     /// </summary>
-    public static void ValidarCampos(Banco banco, Entrada entrada)
+    /// <summary>A coluna (do arrastar ou do "+ Criar tarefa") tem de ser de um quadro do projeto da tarefa; senão o Banco a
+    /// descartaria em silêncio e o card voltaria ao recarregar.</summary>
+    private void ValidarColuna(Entrada entrada, int? projetoAtual)
+    {
+        if (entrada.Inteiro("coluna_id") is not { } colunaId) return;
+        var projeto = entrada.Tem("projeto_id") ? entrada.Inteiro("projeto_id") : projetoAtual;
+        if (!Banco.Colunas.Any(c => c.Id == colunaId && c.Quadro!.ProjetoId == projeto))
+        {
+            throw ErroDeValidacao.Com("coluna_id", "Esta coluna é de um quadro de outro projeto. Mude o projeto da tarefa antes.");
+        }
+    }
+
+    public static void ValidarCampos(Banco banco, Entrada entrada, bool parcial = false)
     {
         entrada.DatasParaOBanco("prazo");
         Validador.Regra Existe<T>(IQueryable<T> tabela) where T : Registro => Validador.Existe(v => int.TryParse(v, out var id) && tabela.Any(x => x.Id == id));
 
+        // Parcial: título e status só são exigidos se a chave veio (e então não podem ser esvaziados).
+        Validador.Regra[] Exigido(string campo, params Validador.Regra[] regras) => parcial && !entrada.Tem(campo) ? regras : [Validador.Obrigatorio, .. regras];
+
         new Validador(entrada)
-            .Campo("titulo", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(200))
-            .Campo("status", Validador.Obrigatorio, Validador.Em(Tarefa.StatusPossiveis))
+            .Campo("titulo", Exigido("titulo", Validador.ComoTexto, Validador.Max(200)))
+            .Campo("status", Exigido("status", Validador.Em(Tarefa.StatusPossiveis)))
+            .Campo("importante", Validador.Booleano)
+            .Campo("urgente", Validador.Booleano)
             .Campo("responsavel_id", Validador.Inteiro, Existe(banco.Pessoas.Where(p => p.Situacao == Pessoa.Ativa)))
             .Campo("projeto_id", Validador.Inteiro, Existe(banco.Projetos))
+            .Campo("quadro_id", Validador.Inteiro, Existe(banco.Quadros))
+            .Campo("coluna_id", Validador.Inteiro, Existe(banco.Colunas))
             .Campo("triagem_id", Validador.Inteiro, Existe(banco.Triagens))
             .Campo("sprint_id", Validador.Inteiro, Existe(banco.Sprints))
             .Campo("prazo", Validador.Data)
+            .Campo("tags", Validador.ComoTexto, Validador.Max(500))
+            .Lista("checklist", [Validador.MaxItens(MaximoNaChecklist)], [Validador.Max(300)])
             .Validar();
     }
 
     /// <summary>Grava os campos validados. Campo que não veio fica como está (como o update() do Laravel); vazio vira nulo.</summary>
-    public static void PreencherCampos(Tarefa tarefa, Entrada entrada)
+    public static void PreencherCampos(Tarefa tarefa, Entrada entrada, bool parcial = false)
     {
-        tarefa.Titulo = entrada.Texto("titulo")!;
-        tarefa.Status = entrada.Texto("status")!;
+        if (!parcial || entrada.Tem("titulo")) tarefa.Titulo = entrada.Texto("titulo")!;
+        if (!parcial || entrada.Tem("status")) tarefa.Status = entrada.Texto("status")!;
+        // Caixa de seleção desmarcada não vem no formulário: ausente é "não". No JSON parcial, ausente é "não mexer".
+        if (!parcial || entrada.Tem("importante")) tarefa.Importante = entrada.Booleano("importante");
+        if (!parcial || entrada.Tem("urgente")) tarefa.Urgente = entrada.Booleano("urgente");
         if (entrada.Tem("responsavel_id")) tarefa.ResponsavelId = entrada.Inteiro("responsavel_id");
         if (entrada.Tem("projeto_id")) tarefa.ProjetoId = entrada.Inteiro("projeto_id");
+        // Quadro e coluna: o Banco.SaveChanges confere com o projeto e, se só a coluna mudou (arrastar), põe o status dela.
+        if (entrada.Tem("quadro_id")) tarefa.QuadroId = entrada.Inteiro("quadro_id");
+        if (entrada.Tem("coluna_id")) tarefa.ColunaId = entrada.Inteiro("coluna_id");
         if (entrada.Tem("triagem_id")) tarefa.TriagemId = entrada.Inteiro("triagem_id");
         if (entrada.Tem("sprint_id")) tarefa.SprintId = entrada.Inteiro("sprint_id");
         if (entrada.Tem("prazo")) tarefa.Prazo = entrada.Texto("prazo") is { } prazo ? DateOnly.Parse(prazo, CultureInfo.InvariantCulture) : null;
+        // O formulário sempre manda tags (vazio = nenhuma); a checklist, só com o marcador _checklist.
+        if (!parcial || entrada.Tem("tags")) tarefa.Tags = Tags(entrada.Texto("tags"));
+        if (entrada.Tem("_checklist")) tarefa.Checklist = Checklist(entrada.Lista("checklist"));
     }
+
+    public const int MaximoNaChecklist = 50;
+
+    /// <summary>"Infra, rede ,infra" → ["Infra", "rede"]: separadas por vírgula, sem repetir (sem olhar maiúsculas).</summary>
+    public static List<string> Tags(string? texto) => (texto ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+        .Select(t => t.Length > 40 ? t[..40] : t).DistinctBy(t => t.ToLowerInvariant()).ToList();
+
+    /// <summary>Itens vindos do formulário: sem o prefixo vira "a fazer"; item vazio some.</summary>
+    public static List<string> Checklist(IEnumerable<string> itens) => itens
+        .Select(i => i.StartsWith(Tarefa.ItemFeito) || i.StartsWith(Tarefa.ItemAFazer) ? i : Tarefa.ItemAFazer + i)
+        .Where(i => i[Tarefa.ItemFeito.Length..].Trim() != "").ToList();
 
     /// <summary>
     /// Tarefas relacionadas escolhidas no formulário (relacionadas[]). Null quando o formulário não tem o

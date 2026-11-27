@@ -30,7 +30,7 @@
   --active: rgba(9, 30, 66, 0.10);
   --fg: #172b3d;
   --fg-2: var(--s-600);
-  --fg-3: var(--s-400);
+  --fg-3: #5f7187; /* entre --s-500 e --s-600: o texto secundário mais claro que ainda passa 4,5:1 no branco e no --surface-2 */
   --line: rgba(9, 30, 66, 0.08);
   --line-2: rgba(9, 30, 66, 0.14);
   --accent: var(--p-500);
@@ -42,6 +42,9 @@
   --ok: var(--ok-700); --ok-soft: var(--ok-100);
   --er: var(--er-500); --er-soft: var(--er-100);
   --wa: var(--wa-700); --wa-soft: var(--wa-100);
+  /* Texto nas cores de status: --ok/--wa são para fundos e ícones (3:1); em letra no claro não passam 4,5:1. */
+  --ok-fg: var(--ok-800); --wa-fg: #7a6200;
+  --postit-forca: 100%;
   --avatar-papel: var(--p-200);
   --avatar-traco: var(--p-800);
   --shadow-1: 0 1px 2px rgba(14, 27, 37, 0.06), 0 1px 1px rgba(14, 27, 37, 0.04);
@@ -83,6 +86,8 @@
     --btn: var(--p-600); --btn-hover: var(--p-700); --btn-press: var(--p-700);
     --ok: #7bd25a; --ok-soft: rgba(80, 228, 27, 0.12); --er: #e07070; --er-soft: rgba(196, 59, 59, 0.16);
     --wa: #e6c24a; --wa-soft: rgba(255, 204, 0, 0.12);
+    --ok-fg: var(--ok); --wa-fg: var(--wa);
+    --postit-forca: 22%;
     --avatar-papel: var(--p-700); --avatar-traco: var(--p-100);
     --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4); --shadow-2: 0 8px 20px -6px rgba(0, 0, 0, 0.5); --shadow-3: 0 24px 48px -12px rgba(0, 0, 0, 0.7);
     --shadow-card: 0 1px 2px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .06);
@@ -98,6 +103,8 @@
   --btn: var(--p-600); --btn-hover: var(--p-700); --btn-press: var(--p-700);
   --ok: #7bd25a; --ok-soft: rgba(80, 228, 27, 0.12); --er: #e07070; --er-soft: rgba(196, 59, 59, 0.16);
   --wa: #e6c24a; --wa-soft: rgba(255, 204, 0, 0.12);
+  --ok-fg: var(--ok); --wa-fg: var(--wa);
+  --postit-forca: 22%;
   --avatar-papel: var(--p-700); --avatar-traco: var(--p-100);
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4); --shadow-2: 0 8px 20px -6px rgba(0, 0, 0, 0.5); --shadow-3: 0 24px 48px -12px rgba(0, 0, 0, 0.7);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .06);
@@ -123,12 +130,10 @@
 
   .icone { display: block; width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-  /* Marca: o quadrado azul com as três barras */
-  .marca { width: 32px; height: 32px; flex: none; border-radius: 8px; background: var(--p-500); display: inline-flex; align-items: flex-end; justify-content: center; padding-bottom: 9px; gap: 3px; }
-  .marca i { display: block; width: 4px; border-radius: 2px; background: #ffffff; }
-  .marca i:nth-child(1) { height: 9px; }
-  .marca i:nth-child(2) { height: 14px; }
-  .marca i:nth-child(3) { height: 6px; }
+  /* Marca: o balão azul com duas barras crescendo e o ✓ */
+  .marca { display: block; width: 32px; height: 32px; flex: none; }
+  .marca-balao { fill: var(--p-500); }
+  .marca-traco { fill: none; stroke: #ffffff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 
   /* ------------------------------------------------------------ cabeçalho e menu */
   header {
@@ -205,7 +210,7 @@
       border-top: 1px solid var(--line);
     }
     body.com-menu .usuario .avatar { width: 32px; height: 32px; }
-    body.com-menu > nav:not(.sub) {
+    body.com-menu > nav:not(.sub, .barra-inferior) {
       position: fixed;
       top: var(--marca-altura);
       bottom: var(--usuario-altura);
@@ -221,7 +226,7 @@
       background: transparent;
       border: 0;
     }
-    body.com-menu > nav:not(.sub) a { min-height: 38px; padding: 0 12px; }
+    body.com-menu > nav:not(.sub, .barra-inferior) a { min-height: 38px; padding: 0 12px; }
     .nav-grupo {
       display: block;
       margin: 16px 12px 4px;
@@ -243,8 +248,8 @@
     body.com-menu > header h1 { justify-content: center; padding: 0; font-size: 0; }
     body.com-menu .usuario { flex-direction: column; justify-content: center; gap: 8px; padding: 0; }
     body.com-menu .usuario > span:not(.avatar) { display: none; }
-    body.com-menu > nav:not(.sub) { padding: 0 10px 16px; }
-    body.com-menu > nav:not(.sub) a { justify-content: center; min-height: 44px; padding: 0; font-size: 0; }
+    body.com-menu > nav:not(.sub, .barra-inferior) { padding: 0 10px 16px; }
+    body.com-menu > nav:not(.sub, .barra-inferior) a { justify-content: center; min-height: 44px; padding: 0; font-size: 0; }
     .nav-grupo { margin: 10px 0 6px; height: 1px; overflow: hidden; font-size: 0; background: var(--line-2); }
     .nav-grupo:first-child { display: none; }
 
@@ -382,6 +387,8 @@
     white-space: nowrap;
   }
   .status.andamento { --c: var(--p-500); }
+  .status.backlog { --c: var(--s-400); }
+  .status.revisao { --c: #7a5ec4; } /* violeta: a única cor de status fora da escala, para não repetir o azul de Em andamento */
   .status.pausada { --c: var(--wa-600); }
   .status.concluida { --c: var(--ok-700); }
   .status.atrasada { --c: var(--er-500); }
@@ -426,7 +433,7 @@
   .barra.filtros select:hover,
   .barra.filtros input[type="search"]:hover { background: var(--active); }
   .barra.filtros select:focus,
-  .barra.filtros input[type="search"]:focus { outline: none; background: var(--surface); border-color: var(--accent); }
+  .barra.filtros input[type="search"]:focus { outline: none; background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
   .barra.filtros input[type="search"]::placeholder { color: var(--fg-3); }
 
   /* Valores da coluna: controle segmentado */
@@ -525,7 +532,7 @@
   .campos select:focus,
   .chat-envio select:focus,
   .chat-envio textarea:focus, .campos textarea:focus,
-  .campo-solto:focus { outline: none; background: var(--surface); border-color: var(--accent); }
+  .campo-solto:focus { outline: none; background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
   .campos input:disabled,
   .chat-envio textarea:disabled { background: transparent; color: var(--fg-3); border-color: var(--line); border-style: dashed; }
   .campos input::placeholder, .chat-envio textarea::placeholder, .campo-solto::placeholder { color: var(--fg-3); }

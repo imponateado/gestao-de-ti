@@ -26,15 +26,22 @@ public class Papel : Registro, IExclusaoLogica
             ("ver", "Ver"), ("solicitar", "Solicitar adição"), ("criar", "Criar"), ("editar", "Editar"),
             ("excluir", "Excluir"), ("aprovar", "Aprovar e recusar solicitações"), ("gerar_link", "Gerar link de acesso"),
         ]),
-        new("sprints", "Sprints", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
+        // Sprint semanal: as sprints nascem sozinhas (uma por semana e projeto); editar = incluir, editar e tirar tarefas da sprint.
+        new("sprints", "Sprint semanal", [("ver", "Ver"), ("editar", "Montar a sprint")]),
         new("times", "Times", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
         new("projetos", "Projetos", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
         new("triagens", "Triagem", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
         // Sem edição: errou, exclui e cria de novo. Ler no modal da tarefa não pede permissão.
         new("diretrizes", "Diretrizes", [("ver", "Ver"), ("criar", "Criar"), ("excluir", "Excluir")]),
         new("wiki", "Wiki", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
-        // Criar, editar e excluir papéis é só para administradores: quem mexe aqui decide as próprias permissões.
-        new("papeis", "Papéis", [("ver", "Ver")]),
+        // Editar papéis (gestores incluídos) só com permissões que a própria pessoa tem e nunca o próprio papel;
+        // excluir e criar sem limite continuam só dos administradores.
+        new("papeis", "Perfis", [("ver", "Ver"), ("editar", "Criar e editar")]),
+        new("eisenhower", "Matriz de Eisenhower", [("ver", "Ver")]),
+        new("planner", "Planner", [("ver", "Ver"), ("ver_todos", "Ver o de todos")]),
+        new("ausencias", "Ausências", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
+        new("lembretes", "Lembretes", [("usar", "Usar")]),
+        new("postits", "Post-its", [("usar", "Usar")]),
         new("aparencias", "Aparências dos usuários", [("moderar", "Editar e excluir as de outras pessoas")]),
     ];
 
@@ -48,7 +55,11 @@ public class Papel : Registro, IExclusaoLogica
         // Wiki é de todos: ler, escrever e corrigir. Excluir fica com quem cuida dos cadastros.
         "wiki.ver", "wiki.criar", "wiki.editar",
         "papeis.ver",
+        "planner.ver", "ausencias.ver", "ausencias.criar", "ausencias.editar", "lembretes.usar", "postits.usar",
     ];
+
+    /// <summary>O que o Gestor tem além do padrão (e o que quem já tinha tarefas.ver_todas ganha no backfill).</summary>
+    public static readonly string[] ExtrasDoGestor = ["eisenhower.ver", "planner.ver_todos", "ausencias.excluir", "papeis.editar"];
 
     private static readonly string[] Todas = PermissoesExistentes.SelectMany(g => g.Acoes.Select(a => $"{g.Recurso}.{a.Acao}")).ToArray();
 

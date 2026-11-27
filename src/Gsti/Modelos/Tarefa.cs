@@ -6,13 +6,16 @@ namespace Gsti.Modelos;
 
 public class Tarefa : Registro, IExclusaoLogica
 {
-    public static readonly string[] StatusPossiveis = ["Aberta", "Em andamento", "Pausada", "Concluída"];
+    public static readonly string[] StatusPossiveis = ["Backlog", "A fazer", "Em andamento", "Em revisão", "Pausada", "Concluída"];
 
     /// <summary>Ordem em que os status aparecem na lista: o que está sendo feito primeiro, o que acabou por último.</summary>
-    public static readonly string[] OrdemNaLista = ["Em andamento", "Aberta", "Pausada", "Concluída"];
+    public static readonly string[] OrdemNaLista = ["Em andamento", "Em revisão", "A fazer", "Backlog", "Pausada", "Concluída"];
 
     public string Titulo { get; set; } = "";
-    public string Status { get; set; } = "Aberta";
+    public string Status { get; set; } = "A fazer";
+    public bool Importante { get; set; }
+    /// <summary>Marcado no modal. Com Importante, decide o quadrante da matriz de Eisenhower.</summary>
+    public bool Urgente { get; set; }
     public int? ResponsavelId { get; set; }
     public Pessoa? Responsavel { get; set; }
     public DateOnly Abertura { get; set; }
@@ -23,6 +26,24 @@ public class Tarefa : Registro, IExclusaoLogica
     public Triagem? Triagem { get; set; }
     public int? SprintId { get; set; }
     public Sprint? Sprint { get; set; }
+    /// <summary>O quadro do projeto em que a tarefa está e a coluna dele. Banco.SaveChanges mantém os dois coerentes
+    /// com o projeto e o status (Banco.EncaixarNoQuadro).</summary>
+    public int? QuadroId { get; set; }
+    public int? ColunaId { get; set; }
+
+    /// <summary>Etiquetas livres, digitadas no modal (coluna JSON). Comparadas sem diferenciar maiúsculas.</summary>
+    public List<string> Tags { get; set; } = [];
+
+    /// <summary>Itens da checklist (coluna JSON), na ordem: "[x] texto" feito, "[ ] texto" a fazer.</summary>
+    public List<string> Checklist { get; set; } = [];
+
+    public const string ItemFeito = "[x] ";
+    public const string ItemAFazer = "[ ] ";
+
+    public int ChecklistFeitos() => Checklist.Count(i => i.StartsWith(ItemFeito));
+
+    /// <summary>"2 de 5 feitos" (null sem checklist): o card, o relatório e o registro de alteração.</summary>
+    public string? ResumoDaChecklist() => Checklist.Count == 0 ? null : $"{ChecklistFeitos()} de {Checklist.Count} feitos";
     public DateTime? DeletedAt { get; set; }
     public int? ExcluidoPorId { get; set; }
 
@@ -40,6 +61,7 @@ public class Tarefa : Registro, IExclusaoLogica
     /// Calculado na hora, não guardado.
     /// </summary>
     public bool Atrasada() => Prazo is not null && Status != "Concluída" && Prazo < Relogio.Hoje;
+
 
     public string Numero() => Texto.Numero(Id);
 }

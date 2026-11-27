@@ -1,0 +1,67 @@
+@model List<PostIt>
+
+<div class="barra">
+  <h2>Post-its</h2>
+  <button class="botao cheio" type="button" data-novo>+ Novo post-it</button>
+  @section acao { <button class="botao cheio flutuante" type="button" data-novo title="Novo post-it" aria-label="Novo post-it">+</button> }
+</div>
+
+@* Só os da própria pessoa: ninguém mais vê este mural. *@
+@if (Model.Count == 0)
+{
+  <p class="quadro-vazio">Nenhum post-it ainda. Anote aqui o que não pode esquecer.</p>
+}
+else
+{
+  <ul class="postits">
+    @foreach (var postIt in Model)
+    {
+      <li class="postit" data-cor="@postIt.Cor">
+        <p>@postIt.Texto</p>
+        <div class="postit-acoes">
+          <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = postIt.Id, texto = postIt.Texto, cor = postIt.Cor })">@Icone("lapis")</button>
+          <form class="em-linha" method="post" action="/post-its/@postIt.Id" data-confirmar="Excluir este post-it?" data-confirmar-acao="Excluir">
+            @Csrf()
+            @Metodo("DELETE")
+            <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+          </form>
+        </div>
+      </li>
+    }
+  </ul>
+}
+
+@* Modal único: serve para adicionar e editar *@
+<dialog id="modal"
+        data-url="/post-its"
+        data-titulo-novo="Novo post-it"
+        data-titulo-editar="Editar post-it"
+        data-padrao="@ParaJson(new { texto = "", cor = "amarelo" })"
+        @Reabrir()>
+  <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+  <form method="post">
+    @Csrf()
+    <input type="hidden" name="_method" value="POST">
+    <input type="hidden" name="_id">
+    <input type="hidden" name="numero">
+    <h2></h2>
+
+    @ListaDeErros()
+
+    <div class="campos">
+      <label>Anotação <textarea name="texto" required maxlength="2000" rows="6"></textarea></label>
+      <label>Cor
+        <select name="cor">
+          @foreach (var (chave, nome) in PostIt.Cores)
+          {
+            <option value="@chave">@nome</option>
+          }
+        </select>
+      </label>
+    </div>
+    <div class="modal-acoes">
+      <button class="botao" type="button" data-cancelar>Cancelar</button>
+      <button class="botao cheio" type="submit">Salvar</button>
+    </div>
+  </form>
+</dialog>

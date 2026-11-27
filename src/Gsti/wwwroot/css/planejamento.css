@@ -1,0 +1,1754 @@
+/* Ferramentas de planejamento (Kanban, Eisenhower, Planner).
+   Primeiro o Clássico, só com as variáveis do app.css; no fim, o DevBoard, aninhado em [data-estilo="devboard"]
+   e só com os papéis dele. Celular (≤ 720px): uma coluna por vez e a folha "Mover para…" presa embaixo. */
+
+:root {
+  --ease-ui: cubic-bezier(.23, 1, .32, 1);
+  --ease-gaveta: cubic-bezier(.32, .72, 0, 1);
+}
+
+/* ------------------------------------------------------------ filtros e legenda */
+.quadro-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.quadro-filtros label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+.quadro-filtros select {
+  font: inherit;
+  color: var(--texto);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  padding: 5px 8px;
+  max-width: 200px;
+}
+
+.quadro-filtros .quadro-caixa {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  color: var(--texto);
+}
+
+.quadro-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+.quadro-legenda .triagem-cor {
+  width: 12px;
+  height: 12px;
+  vertical-align: -2px;
+}
+
+.quadro-chips {
+  display: none;
+}
+
+/* ------------------------------------------------------------ quadro e colunas */
+.quadro {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(168px, 1fr);
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding-bottom: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.quadro-coluna {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--borda-fraca);
+  background: var(--fundo-alt);
+  scroll-snap-align: start;
+  scroll-margin-top: 56px;
+}
+
+/* Reseta o header da página (app.css), que vale para todo <header> */
+.quadro-coluna > header {
+  border: 0;
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px;
+}
+
+.quadro-coluna h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.quadro-contador {
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+/* A área de soltar ocupa a coluna inteira, mesmo com poucos cards */
+.quadro-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 96px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quadro-vazio {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: 72px;
+  padding: 12px;
+  border: 1px dashed var(--borda-fraca);
+  color: var(--texto-fraco);
+  font-size: 12px;
+  text-align: center;
+}
+
+.quadro-cards:has(.card) .quadro-vazio {
+  display: none;
+}
+
+.quadro-coluna.alvo {
+  outline: 2px solid var(--borda);
+  outline-offset: -2px;
+}
+
+.quadro-criar {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--texto-fraco);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------ card */
+.card {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  background: var(--fundo);
+}
+
+.card[data-arrastavel] {
+  cursor: grab;
+}
+
+.card.levantado {
+  transform: rotate(2deg);
+}
+
+.card.arrastando {
+  opacity: .4;
+}
+
+.card:has(.card-titulo:focus-visible) {
+  outline: 2px solid var(--borda);
+  outline-offset: 2px;
+}
+
+.card .icone {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.card-topo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 16px;
+}
+
+.card-topo .triagem-cor {
+  width: 12px;
+  height: 12px;
+}
+
+.card-numero {
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+.card-importante {
+  display: inline-flex;
+  margin-left: auto;
+}
+
+.card-importante .icone {
+  fill: currentColor;
+}
+
+/* O título é o botão que abre a tarefa; o ::after estica o clique para o card todo. */
+.card-titulo {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.card-titulo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.card-titulo:focus-visible {
+  outline: none;
+}
+
+.card[data-arrastavel] .card-titulo {
+  cursor: inherit;
+}
+
+.card-rodape {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+.card-conta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* Prazo de hoje ou já passado: o alerta do Clássico (borda dupla, negrito, como .status.atrasada) */
+.card-prazo.vencendo {
+  padding: 0 4px;
+  border: 3px double var(--borda);
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.card-dono {
+  display: inline-flex;
+  margin-left: auto;
+}
+
+.card-dono .avatar {
+  width: 22px;
+  height: 22px;
+}
+
+/* Acima do clique esticado do título */
+.card .mover,
+.card .card-enviar {
+  position: relative;
+  z-index: 1;
+  min-height: 28px;
+  padding: 0 6px;
+}
+
+/* ------------------------------------------------------------ folha "Mover para…" */
+dialog.folha {
+  width: min(360px, calc(100vw - 32px));
+}
+
+.folha-email {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 16px 0;
+  font-size: 14px;
+}
+
+.folha-email input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.folha-opcoes {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 12px 16px;
+  list-style: none;
+}
+
+.folha-opcao {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--borda-fraca);
+  background: var(--fundo);
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.folha-opcao[aria-current] {
+  border-color: var(--borda);
+  font-weight: 700;
+}
+
+.folha-opcao[aria-current]::after {
+  content: " · atual";
+  font-weight: 400;
+  color: var(--texto-fraco);
+}
+
+/* ------------------------------------------------------------ movimento */
+@media (prefers-reduced-motion: no-preference) {
+  .quadro-criar,
+  .folha-opcao,
+  .card .mover {
+    transition: background-color 160ms var(--ease-ui), color 160ms var(--ease-ui), transform 160ms var(--ease-ui);
+  }
+
+  .quadro-criar:active,
+  .folha-opcao:active,
+  .card .mover:active {
+    transform: scale(.97);
+  }
+
+  .card {
+    transition: box-shadow 160ms var(--ease-ui), opacity 160ms var(--ease-ui);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quadro-criar:hover,
+  .folha-opcao:hover {
+    background: var(--fundo);
+    color: var(--texto);
+  }
+
+  .card:hover {
+    border-color: var(--texto);
+  }
+}
+
+/* ------------------------------------------------------------ celular */
+@media (max-width: 720px) {
+  /* Chips com o nome e o contador de cada coluna: levam à coluna e marcam a que está na tela */
+  .quadro-chips {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    gap: 8px;
+    margin: 0 -16px 12px;
+    padding: 8px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--fundo);
+  }
+
+  .quadro-chips a {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--borda-fraca);
+    color: var(--texto);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .quadro-chips a[aria-current] {
+    border-color: var(--borda);
+    background: var(--texto);
+    color: var(--fundo);
+  }
+
+  .quadro-chips span {
+    font-variant-numeric: tabular-nums;
+    opacity: .7;
+  }
+
+  /* Uma coluna por vez, quase na largura toda, passando com o dedo */
+  .quadro {
+    grid-auto-columns: calc(100% - 24px);
+    scroll-snap-type: x mandatory;
+    margin: 0 -16px;
+    padding: 0 16px 8px;
+    scroll-padding-inline: 16px;
+  }
+
+  .card {
+    font-size: 14px;
+  }
+
+  .card .mover,
+  .card .card-enviar {
+    width: 44px;
+    min-height: 44px;
+  }
+
+  .quadro-criar,
+  .folha-opcao {
+    min-height: 44px;
+  }
+
+  /* A folha sobe presa à borda de baixo */
+  dialog.folha {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    dialog.folha[open] {
+      animation: folha-sobe 300ms var(--ease-gaveta);
+    }
+  }
+}
+
+dialog.folha.sem-animacao[open] {
+  animation: none;
+}
+
+@keyframes folha-sobe {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.levantado {
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------ matriz de Eisenhower */
+/* Computador: eixos rotulados (colunas = urgência, linhas = importância); os quadrantes reusam o visual da coluna do quadro. */
+.matriz {
+  display: grid;
+  grid-template-columns: 24px 1fr 1fr;
+  grid-template-rows: auto 1fr 1fr;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.matriz-eixo {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--texto-fraco);
+  text-align: center;
+}
+
+.eixo-urgente { grid-area: 1 / 2; }
+.eixo-nao-urgente { grid-area: 1 / 3; }
+.eixo-importante { grid-area: 2 / 1; }
+.eixo-nao-importante { grid-area: 3 / 1; }
+
+.eixo-importante,
+.eixo-nao-importante {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  align-self: center;
+  justify-self: center;
+}
+
+[data-quadrante="fazer-agora"] { grid-area: 2 / 2; }
+[data-quadrante="agendar"] { grid-area: 2 / 3; }
+[data-quadrante="delegar"] { grid-area: 3 / 2; }
+[data-quadrante="eliminar"] { grid-area: 3 / 3; }
+
+.matriz-quadrante .quadro-cards {
+  min-height: 120px;
+}
+
+.matriz-quadrante > header {
+  align-items: start;
+}
+
+.matriz-quadrante p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+/* O eixo no subtítulo só onde os rótulos de eixo somem */
+.matriz-eixo-sub {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .matriz {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto;
+  }
+
+  .matriz-eixo {
+    display: none;
+  }
+
+  .matriz-eixo-sub {
+    display: block;
+  }
+
+  .matriz-quadrante {
+    grid-area: auto !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .matriz {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ------------------------------------------------------------ planner semanal */
+/* Os dias reusam a coluna do quadro e os blocos reusam o card. Seg–sex largos, sábado e domingo estreitos. */
+.planner-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.planner-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-bottom: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.planner-semanas {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.planner-periodo {
+  margin-left: 6px;
+}
+
+.planner-resumo {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  color: var(--texto-fraco);
+  font-size: 13px;
+}
+
+.planner-pessoa {
+  margin: 0 0 0 auto;
+}
+
+.planner {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, .6fr));
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Ocultar sábado e domingo": só os cinco dias úteis, em colunas iguais */
+.sem-fim-de-semana .planner { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.sem-fim-de-semana .planner-dia.fim-de-semana,
+.sem-fim-de-semana .planner-faixa button:nth-child(n + 6) { display: none; }
+
+.planner-dia > header {
+  justify-content: flex-start;
+}
+
+.planner-dia h3 {
+  display: grid;
+  gap: 2px;
+  margin-right: auto;
+}
+
+.planner-data {
+  font-size: 18px;
+  font-weight: 400;
+  text-transform: none;
+}
+
+.planner-horas {
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+/* Hoje: uma linha de 2px no topo da coluna */
+.planner-dia.hoje {
+  box-shadow: inset 0 2px 0 var(--texto);
+}
+
+.planner-progresso {
+  height: 3px;
+  margin: 0 4px;
+  background: var(--borda-fraca);
+}
+
+.planner-progresso span {
+  display: block;
+  height: 100%;
+  background: var(--texto);
+}
+
+.planner-etiqueta {
+  margin: 0;
+  padding: 3px 8px;
+  border: 1px dashed var(--borda-fraca);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.planner-blocos {
+  min-height: 72px;
+}
+
+.bloco-hora {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bloco-repete {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--texto-fraco);
+}
+
+.bloco-obs {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-fraco);
+  overflow-wrap: anywhere;
+}
+
+.bloco.feito .card-titulo {
+  text-decoration: line-through;
+}
+
+.bloco.feito {
+  opacity: .6;
+}
+
+/* Os botões do bloco ficam acima do clique esticado do título */
+.bloco .card-rodape form,
+.bloco .card-rodape .botao {
+  position: relative;
+  z-index: 1;
+}
+
+.bloco .card-rodape .botao {
+  min-height: 28px;
+  padding: 0 6px;
+}
+
+.bloco .card-rodape .mover {
+  margin-left: auto;
+}
+
+.bloco-feito[aria-pressed="true"] {
+  background: var(--texto);
+  color: var(--fundo);
+}
+
+.planner-faixa {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bloco .card-rodape .botao,
+  .planner-faixa button {
+    transition: background-color 160ms var(--ease-ui), color 160ms var(--ease-ui), transform 160ms var(--ease-ui);
+  }
+
+  .bloco .card-rodape .botao:active,
+  .planner-faixa button:active {
+    transform: scale(.97);
+  }
+}
+
+/* Tablet: os 7 dias em rolagem horizontal */
+@media (max-width: 1024px) {
+  .planner {
+    grid-template-columns: repeat(5, 200px) repeat(2, 160px);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding-bottom: 8px;
+  }
+}
+
+/* Celular: faixa com os 7 dias e a agenda do dia escolhido embaixo */
+@media (max-width: 720px) {
+  .planner-pessoa {
+    margin-left: 0;
+  }
+
+  .planner-faixa {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin: 0 -16px 12px;
+    padding: 8px 16px;
+    background: var(--fundo);
+  }
+
+  .sem-fim-de-semana .planner-faixa {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  .planner-faixa button {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 6px 0;
+    border: 1px solid var(--borda-fraca);
+    background: var(--fundo);
+    color: var(--texto);
+    font: inherit;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+
+  .planner-faixa strong {
+    font-size: 16px;
+  }
+
+  .planner-faixa button[aria-pressed="true"] {
+    border-color: var(--borda);
+    background: var(--texto);
+    color: var(--fundo);
+  }
+
+  .planner-ponto {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .planner-ponto[hidden] {
+    display: block;
+    visibility: hidden;
+  }
+
+  .planner {
+    display: block;
+    overflow: visible;
+  }
+
+  .planner-dia:not(.escolhido) {
+    display: none;
+  }
+
+  .planner-dia h3 {
+    font-size: 14px;
+  }
+
+  .planner-data {
+    font-size: 20px;
+  }
+
+  .bloco .card-rodape .botao {
+    width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* ------------------------------------------------------------ lembretes: sino e alarme */
+.sino {
+  position: relative;
+}
+
+.sino-contador {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 16px;
+  padding: 0 4px;
+  background: var(--texto);
+  color: var(--fundo);
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Embaixo à direita; no celular, na largura toda acima da barra inferior (--barra-inferior, 0 enquanto ela não existe) */
+.alarmes {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  display: grid;
+  gap: 8px;
+  width: min(380px, calc(100vw - 32px));
+}
+
+.alarme {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  padding: 12px;
+  background: var(--fundo);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+}
+
+.alarme-sino {
+  width: 24px;
+  height: 24px;
+  transform-origin: 50% 0;
+}
+
+.alarme-texto {
+  min-width: 0;
+}
+
+.alarme-texto strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.alarme-texto p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--texto-fraco);
+  overflow-wrap: anywhere;
+}
+
+.alarme-acoes {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.alarme .botao {
+  min-height: 36px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .alarme {
+    animation: alarme-entra 250ms var(--ease-ui);
+  }
+
+  .alarme.saindo {
+    animation: alarme-sai 160ms var(--ease-ui) forwards;
+  }
+
+  .alarme-sino {
+    animation: sino-balanca 500ms ease-in-out 250ms 2;
+  }
+
+  .alarme .botao {
+    transition: background-color 160ms var(--ease-ui), color 160ms var(--ease-ui), transform 160ms var(--ease-ui);
+  }
+
+  .alarme .botao:active {
+    transform: scale(.97);
+  }
+}
+
+/* Sem movimento: só a opacidade */
+@media (prefers-reduced-motion: reduce) {
+  .alarme {
+    animation: alarme-aparece 200ms linear;
+  }
+
+  .alarme.saindo {
+    animation: alarme-some 160ms linear forwards;
+  }
+}
+
+@keyframes alarme-entra {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes alarme-sai {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes alarme-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes alarme-some {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sino-balanca {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(14deg); }
+  75% { transform: rotate(-14deg); }
+}
+
+@media (max-width: 720px) {
+  .alarmes {
+    right: 0;
+    bottom: var(--barra-inferior, 0px);
+    left: 0;
+    width: auto;
+    gap: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .alarme {
+    border-width: 1px 0 0;
+  }
+
+  .alarme .botao {
+    min-height: 44px;
+  }
+}
+
+/* ------------------------------------------------------------ telas de planejamento (main.planejamento) */
+/* Foco, seleção, rolagem e números no Clássico; o DevBoard já faz o mesmo em toda página com o --accent. */
+[data-estilo="classico"] :is(main.planejamento, .barra-inferior) :focus-visible,
+[data-estilo="classico"] .flutuante:focus-visible {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}
+
+[data-estilo="classico"] main.planejamento ::selection {
+  background: var(--texto);
+  color: var(--fundo);
+}
+
+:root[data-estilo="classico"]:has(main.planejamento) {
+  scrollbar-color: var(--borda-fraca) transparent;
+}
+
+main.planejamento table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ barra inferior e botão "+" (só no celular) */
+/* .botao.flutuante: vence o display do .botao do DevBoard */
+.barra-inferior,
+.botao.flutuante {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  /* --barra-inferior também sobe o alarme (lembretes.js) e o botão "+" acima da barra */
+  body:has(> .barra-inferior) {
+    --barra-inferior: calc(56px + env(safe-area-inset-bottom));
+    padding-bottom: var(--barra-inferior);
+  }
+
+  nav.barra-inferior {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    height: var(--barra-inferior);
+    padding: 0 0 env(safe-area-inset-bottom);
+    overflow: visible;
+    background: var(--fundo);
+    border-top: 1px solid var(--borda);
+    border-bottom: 0;
+  }
+
+  nav.barra-inferior a,
+  nav.barra-inferior a:first-of-type {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0 2px;
+    border: 0;
+    font-size: 11px;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  nav.barra-inferior span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .botao.flutuante {
+    position: fixed;
+    right: 16px;
+    bottom: calc(var(--barra-inferior, 0px) + 16px);
+    z-index: 31;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    font-size: 28px;
+    line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* No toque o :hover gruda depois do toque: o "+" do Clássico não fica invertido */
+  [data-estilo="classico"] .botao.flutuante:hover {
+    background: var(--texto);
+    color: var(--fundo);
+  }
+
+  /* Toque na barra: o ícone afunda um pouco (só com movimento liberado; teclado não anima) */
+  @media (prefers-reduced-motion: no-preference) {
+    nav.barra-inferior .icone {
+      transition: transform 160ms var(--ease-ui);
+    }
+
+    nav.barra-inferior a:active .icone {
+      transform: scale(.9);
+    }
+  }
+
+  /* O botão "+" substitui os do cabeçalho; o fim da página fica livre embaixo dele */
+  body:has(> .flutuante) main > .barra > :not(h2) {
+    display: none;
+  }
+
+  body:has(> .flutuante) main {
+    padding-bottom: 88px;
+  }
+}
+
+/* ------------------------------------------------------------ Hoje: indicadores do dia */
+.hoje-dia {
+  margin-left: 8px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--texto-fraco);
+}
+
+.hoje-indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); /* os 7 numa linha no desktop */
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.hoje-indicador,
+.hoje-indicador > a {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+
+.hoje-indicador {
+  padding: 12px;
+  border: 1px solid var(--borda-fraca);
+}
+
+.hoje-indicador > a {
+  margin: -12px;
+  padding: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.hoje-indicador strong { font-size: 28px; line-height: 1.1; }
+.hoje-indicador small { font-size: 12px; color: var(--texto-fraco); }
+/* Algo pedindo atenção (atrasadas, vencendo, e-mails parados): o alerta do Clássico, borda dupla */
+.hoje-indicador.alerta { border: 3px double var(--borda); }
+
+.hoje-titulo { margin: 0 0 8px; font-size: 14px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .hoje-indicador:has(> a):hover { border-color: var(--borda); }
+}
+
+/* ------------------------------------------------------------ visões do quadro (abas, lista, calendário, Gantt, atividade) */
+.quadro-topo,
+.quadro-quadros {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--borda-fraca);
+}
+
+.quadro-visoes {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* Filtros e legenda num painel que abre por cima do quadro, alinhado à direita do botão */
+.quadro-mais {
+  position: relative;
+  flex: none;
+}
+
+.quadro-mais > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.quadro-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.quadro-mais-painel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  display: grid;
+  gap: 12px;
+  width: max-content;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 12px;
+  border: 1px solid var(--borda);
+  background: var(--fundo);
+}
+
+.quadro-mais-painel .quadro-filtros,
+.quadro-mais-painel .quadro-legenda {
+  margin: 0;
+}
+
+/* Painel do quadro (nome, colunas, endereço de e-mail): pode ser longo, rola dentro */
+.quadro-quadros .quadro-mais-painel {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+/* Todos os quadros empilhados: cada um com o seu título; rola a tela para ver o próximo */
+.quadro-secao + .quadro-secao { margin-top: 24px; }
+.quadro-secao-topo { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.quadro-secao-topo h3 { margin: 0; font-size: 15px; }
+.quadro-secao-topo a { color: inherit; }
+
+.quadro-status { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; border: 0; }
+.quadro-status legend { padding: 0; margin-bottom: 4px; }
+
+.quadro-colunas-config {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quadro-colunas-config li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.quadro-visoes a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--texto-fraco);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.quadro-visoes a[aria-current] {
+  border-bottom-color: var(--borda);
+  color: var(--texto);
+  font-weight: 700;
+}
+
+/* O título que abre a tarefa no modal, em todas as visões */
+.visao-titulo, .gantt-tarefa, .visao-evento {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.visao-titulo:hover, .gantt-tarefa:hover { text-decoration: underline; }
+
+.visao-meta, .visao-nota {
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+.visao-meta.vencendo, .visao-tabela .vencendo, .visao-evento.vencendo { color: var(--texto); font-weight: 700; }
+
+/* Lista no jeito do ClickUp: grupos recolhíveis por status, colunas alinhadas, "+ Nova tarefa" no fim */
+.visao-lista { display: grid; gap: 16px; }
+
+.lista-projeto {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--borda-fraca);
+}
+
+.lista-projeto > header { display: flex; align-items: baseline; gap: 10px; }
+.lista-projeto > header h3 { margin: 0; font-size: 15px; }
+
+.lista-grupo > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.lista-grupo > summary::-webkit-details-marker { display: none; }
+
+.lista-seta {
+  display: inline-block;
+  width: 12px;
+  font-size: 11px;
+  color: var(--texto-fraco);
+  transition: transform 0.15s ease;
+}
+
+.lista-grupo[open] .lista-seta { transform: rotate(90deg); }
+.lista-total { font-size: 12px; color: var(--texto-fraco); }
+
+.lista-cabeca,
+.lista-linha {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 170px 100px 150px 170px;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 10px;
+}
+
+.lista-cabeca { font-size: 11px; text-transform: uppercase; color: var(--texto-fraco); }
+
+.lista-grupo > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--borda-fraca);
+}
+
+.lista-linha + .lista-linha { border-top: 1px solid var(--borda-fraca); }
+.lista-nome { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lista-nome .visao-titulo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista-nome .card-importante { margin-left: 0; }
+.lista-campo { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; }
+.lista-campo .card-tags { margin: 0; }
+
+.lista-criar {
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  color: var(--texto-fraco);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lista-linha:hover { background: var(--fundo-alt); }
+  .lista-criar:hover { color: var(--texto); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lista-seta { transition: none; }
+}
+
+@media (max-width: 720px) {
+  .lista-cabeca { display: none; }
+  .lista-linha { grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+  .lista-nome { grid-column: 1 / -1; }
+}
+
+.visao-tabela { font-variant-numeric: tabular-nums; }
+
+.visao-calendario-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.visao-calendario-topo h3 { margin: 0; min-width: 11em; text-align: center; }
+.visao-calendario-topo h3::first-letter { text-transform: uppercase; }
+
+.visao-calendario {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--borda-fraca);
+  border-left: 1px solid var(--borda-fraca);
+}
+
+.visao-semana, .visao-dia {
+  border-right: 1px solid var(--borda-fraca);
+  border-bottom: 1px solid var(--borda-fraca);
+}
+
+.visao-semana { padding: 4px 6px; font-size: 12px; font-weight: 700; color: var(--texto-fraco); }
+
+.visao-dia {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 88px;
+  padding: 4px;
+}
+
+.visao-dia.fora { background: var(--fundo-alt); }
+.visao-dia.fora .visao-dia-numero { color: var(--texto-fraco); }
+.visao-dia.hoje .visao-dia-numero { outline: 2px solid var(--borda); outline-offset: 1px; font-weight: 700; }
+.visao-dia-numero { align-self: flex-start; padding: 0 3px; font-size: 12px; }
+
+.visao-evento {
+  display: block;
+  padding: 1px 4px;
+  overflow: hidden;
+  border: 1px solid var(--borda-fraca);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.visao-evento .triagem-cor { width: 8px; height: 8px; }
+
+.visao-gantt {
+  display: grid;
+  grid-template-columns: minmax(160px, 240px) repeat(var(--dias), 28px);
+  grid-auto-rows: minmax(30px, auto);
+  align-items: center;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gantt-cabeca, .gantt-tarefa {
+  grid-column: 1;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding-right: 8px;
+  background: var(--fundo);
+}
+
+.gantt-cabeca { align-self: end; z-index: 2; font-size: 12px; font-weight: 700; color: var(--texto-fraco); }
+.gantt-tarefa { z-index: 2; overflow: hidden; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
+.gantt-dia { position: relative; z-index: 1; align-self: end; display: grid; font-size: 12px; line-height: 1.2; text-align: center; color: var(--texto-fraco); }
+.gantt-dia small { font-size: 11px; text-transform: uppercase; white-space: nowrap; }
+.gantt-dia.hoje { color: var(--texto); font-weight: 700; }
+/* Faixas da altura toda, atrás das barras: fim de semana sombreado e o dia de hoje marcado. */
+.gantt-faixa { align-self: stretch; z-index: 0; }
+.gantt-faixa.fim { background: var(--fundo-alt); }
+.gantt-faixa.hoje { box-shadow: inset 2px 0 0 var(--borda); }
+
+.gantt-barra {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 1px solid var(--borda);
+  background: var(--fundo-alt);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.gantt-barra .triagem-cor { flex: none; width: 8px; height: 8px; }
+.gantt-barra .icone { display: block; flex: none; width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.gantt-barra.vencendo { border-style: double; border-width: 3px; font-weight: 700; }
+.gantt-barra.concluida { color: var(--texto-fraco); border-style: dashed; }
+.gantt-barra.sem-prazo { border-style: dashed; background: transparent; }
+/* Calendário: as tarefas sem prazo, numa linha embaixo do mês */
+.visao-sem-prazo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.visao-sem-prazo .visao-evento { width: auto; }
+.gantt-continua { margin-left: auto; }
+
+.visao-atividade {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--borda-fraca);
+}
+
+.visao-atividade li {
+  display: grid;
+  grid-template-columns: 7em 10em minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 8px 10px;
+}
+
+.visao-atividade li + li { border-top: 1px solid var(--borda-fraca); }
+.visao-atividade time { font-size: 12px; color: var(--texto-fraco); font-variant-numeric: tabular-nums; }
+.visao-evento-texto { overflow-wrap: anywhere; }
+
+@media (max-width: 720px) {
+  .visao-dia { min-height: 56px; padding: 2px; }
+  .visao-evento { padding: 0 2px; font-size: 11px; }
+  .visao-evento .triagem-cor { display: none; }
+  .visao-gantt { grid-template-columns: 120px repeat(var(--dias), 24px); }
+  .visao-atividade li { grid-template-columns: auto minmax(0, 1fr); }
+  .visao-atividade li > :nth-child(n + 3) { grid-column: 1 / -1; }
+}
+
+/* ------------------------------------------------------------ DevBoard */
+[data-estilo="devboard"] {
+  .quadro-filtros label { font: 500 12px var(--font); color: var(--fg-2); }
+  .quadro-filtros select {
+    min-height: 36px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--fg);
+  }
+  .quadro-filtros .quadro-caixa { min-height: 36px; color: var(--fg); }
+  .quadro-legenda { color: var(--fg-2); }
+
+  .quadro-coluna {
+    border: 0;
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+  }
+  .quadro-coluna h3 { font: 600 12px var(--font); letter-spacing: .04em; color: var(--fg-2); }
+  .quadro-contador {
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--fg-2);
+    font-size: 12px;
+    text-align: center;
+  }
+  .quadro-coluna.alvo { outline-color: var(--accent); }
+  .matriz-eixo, .matriz-quadrante p { color: var(--fg-3); }
+  .quadro-vazio { border-color: var(--line-2); border-radius: var(--r-sm); color: var(--fg-3); }
+  .quadro-criar { border-radius: var(--r-sm); color: var(--fg-2); font: 500 13px var(--font); }
+
+  .card {
+    border: 0;
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--fg);
+    box-shadow: var(--shadow-card);
+  }
+  .card.levantado { box-shadow: var(--shadow-2); }
+  .card:has(.card-titulo:focus-visible) { outline-color: var(--accent); }
+  .card-titulo { font-size: 14px; line-height: 1.35; }
+  .card-numero, .card-rodape { color: var(--fg-3); }
+  .card-importante { color: var(--wa); }
+  .card-prazo.vencendo { padding: 0; border: 0; color: var(--er); font-weight: 500; }
+  .card .mover { min-height: 28px; color: var(--fg-2); background: transparent; }
+
+  dialog.folha { border-radius: var(--r-md); }
+  .folha-opcao {
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--fg);
+    font: 400 14px var(--font);
+  }
+  .folha-opcao[aria-current] { background: var(--accent-soft); color: var(--accent-fg); font-weight: 500; }
+  .folha-opcao[aria-current]::after { color: var(--accent-fg); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .quadro-criar:hover, .folha-opcao:hover { background: var(--hover); color: var(--fg); }
+    .card:hover { box-shadow: var(--shadow-2); }
+    .card .mover:hover { background: var(--hover); }
+  }
+
+  @media (max-width: 720px) {
+    .quadro-chips { background: var(--bg); }
+    .quadro-chips a {
+      border: 0;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--fg-2);
+      font: 500 13px var(--font);
+    }
+    .quadro-chips a[aria-current] { background: var(--accent-soft); color: var(--accent-fg); }
+    .card .mover { width: 44px; min-height: 44px; }
+    dialog.folha { border-radius: var(--r-md) var(--r-md) 0 0; }
+  }
+
+  .planner-resumo, .planner-horas, .bloco-obs, .bloco-repete { color: var(--fg-3); }
+  .planner-periodo { color: var(--fg); font-weight: 600; }
+  .planner-data { color: var(--fg); font-weight: 600; letter-spacing: 0; }
+  .planner-dia.hoje { box-shadow: inset 0 2px 0 var(--accent); }
+  .planner-dia.hoje h3, .planner-dia.hoje .planner-data { color: var(--accent-fg); }
+  .planner-progresso { height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .planner-progresso span { border-radius: 999px; background: var(--accent); }
+  .planner-etiqueta { border: 0; border-radius: var(--r-sm); color: var(--fg); font: 500 12px var(--font); }
+  .planner-etiqueta.feriado { background: var(--ok-soft); }
+  .planner-etiqueta.ausencia { background: var(--wa-soft); }
+  .bloco-hora { color: var(--fg-2); font-weight: 600; }
+  .bloco .card-rodape .botao { color: var(--fg-2); background: transparent; border-color: transparent; }
+  .bloco-feito[aria-pressed="true"] { background: var(--ok-soft); color: var(--ok-fg); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bloco .card-rodape .botao:hover { background: var(--hover); color: var(--fg); }
+  }
+
+  @media (max-width: 720px) {
+    .planner-faixa { background: var(--bg); }
+    .planner-faixa button {
+      border: 0;
+      border-radius: var(--r-sm);
+      background: var(--surface-2);
+      color: var(--fg-2);
+      font: 500 12px var(--font);
+    }
+    .planner-faixa strong { color: var(--fg); font-size: 16px; }
+    .planner-faixa button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-fg); }
+    .planner-faixa button[aria-pressed="true"] strong { color: var(--accent-fg); }
+    .planner-ponto { background: var(--accent); }
+  }
+
+  .sino-contador { background: var(--btn); color: var(--bg); border-radius: 999px; }
+  .alarme {
+    border: 0;
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--fg);
+    box-shadow: var(--shadow-2);
+  }
+  .alarme-sino { color: var(--accent); }
+  .alarme-texto p { color: var(--fg-3); }
+
+  @media (max-width: 720px) {
+    .alarme { border-radius: var(--r-md) var(--r-md) 0 0; }
+  }
+
+  /* Barra inferior: ícone em cima, nome embaixo; a atual em --accent, sem o sublinhado das abas do topo */
+  @media (max-width: 720px) {
+    nav.barra-inferior { padding: 0 4px env(safe-area-inset-bottom); background: var(--surface); border-top-color: var(--line-2); }
+    nav.barra-inferior a { border-radius: var(--r-sm); color: var(--fg-2); font: 500 11px var(--font); }
+    nav.barra-inferior a:hover { background: transparent; color: var(--fg-2); }
+    nav.barra-inferior a .icone { width: 22px; height: 22px; color: currentColor; }
+    nav.barra-inferior a[aria-current="page"] { background: transparent; color: var(--accent-fg); }
+    nav.barra-inferior a[aria-current="page"]::after { content: none; }
+    nav.barra-inferior a:focus-visible { outline-offset: -2px; }
+    .flutuante { padding: 0; border-radius: 999px; box-shadow: var(--shadow-2); font: 400 28px/1 var(--font); }
+  }
+
+  /* Visões do quadro */
+  /* Hoje */
+  .hoje-dia { color: var(--fg-3); }
+  .hoje-indicador { border: 0; border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-1); }
+  .hoje-indicador strong { font: 600 28px/1.1 var(--font); color: var(--fg); }
+  .hoje-indicador span { font: 500 13px var(--font); color: var(--fg-2); }
+  .hoje-indicador small { color: var(--fg-3); }
+  .hoje-indicador.alerta { border: 0; box-shadow: inset 0 0 0 1px var(--er); }
+  .hoje-indicador.alerta strong { color: var(--er); }
+  .hoje-titulo { font: 600 12px var(--font); letter-spacing: .04em; text-transform: uppercase; color: var(--fg-2); }
+  @media (hover: hover) and (pointer: fine) {
+    .hoje-indicador:has(> a):hover { box-shadow: var(--shadow-2); }
+  }
+
+  .quadro-topo { border-bottom-color: var(--line); }
+  .quadro-mais[open] > summary { background: var(--accent-soft); color: var(--accent-fg); }
+  .quadro-mais-painel { border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-2); }
+  .quadro-visoes a { color: var(--fg-2); font: 500 13px var(--font); }
+  .quadro-visoes a[aria-current] { border-bottom-color: var(--accent); color: var(--fg); }
+  .visao-meta, .visao-nota, .visao-atividade time, .gantt-cabeca, .gantt-dia, .visao-semana { color: var(--fg-3); }
+  .visao-meta.vencendo, .visao-tabela .vencendo, .visao-evento.vencendo { color: var(--er); font-weight: 500; }
+  .lista-projeto { border-color: var(--line); border-radius: var(--r-lg, var(--r-md)); background: var(--surface-2); }
+  /* Gantt dentro do card do quadro: a coluna fixa dos nomes com o fundo do card */
+  .lista-projeto :is(.gantt-cabeca, .gantt-tarefa) { background: var(--surface-2); }
+  .lista-projeto > header h3 { font: 600 15px var(--font); color: var(--fg); }
+  .lista-grupo > ul, .visao-atividade { border-color: var(--line); border-radius: var(--r-md); background: var(--surface); overflow: hidden; }
+  .lista-linha + .lista-linha, .visao-atividade li + li { border-top-color: var(--line); }
+  .lista-cabeca, .lista-total, .lista-seta, .lista-criar { color: var(--fg-3); }
+  .lista-cabeca { font: 500 11px var(--font); letter-spacing: 0.02em; }
+  @media (hover: hover) and (pointer: fine) {
+    .lista-linha:hover { background: var(--hover); }
+    .lista-criar:hover { color: var(--fg); }
+  }
+  .visao-calendario { border-color: var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
+  .visao-semana, .visao-dia { border-color: var(--line); }
+  .visao-dia.fora, .gantt-faixa.fim { background: var(--surface-2); }
+  .visao-dia.hoje .visao-dia-numero { outline: 0; border-radius: 999px; background: var(--accent); color: var(--bg); }
+  .visao-evento { border: 0; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent-fg); }
+  .gantt-cabeca, .gantt-tarefa { background: var(--bg); }
+  .gantt-dia.hoje { color: var(--accent-fg); }
+  .gantt-faixa.hoje { box-shadow: inset 2px 0 0 var(--accent); }
+  .gantt-barra { border: 0; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent-fg); }
+  .gantt-barra.vencendo { border: 0; background: var(--er); color: var(--bg); font-weight: 500; }
+  .gantt-barra.concluida { background: var(--surface-2); color: var(--fg-2); }
+}
+
+/* ------------------------------------------------------------ botão dia/noite */
+/* Mostra o ícone do tema para onde vai: sol no escuro, lua no claro. Os dois ficam empilhados e trocam por
+   opacidade + rotação + blur de 2px (~200 ms). Sem data-tema, o sistema decide. */
+#tema {
+  position: relative;
+  width: 36px;
+  height: 32px;
+}
+
+#tema .icone {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  transition: opacity 200ms cubic-bezier(.23, 1, .32, 1), transform 200ms cubic-bezier(.23, 1, .32, 1), filter 200ms cubic-bezier(.23, 1, .32, 1);
+}
+
+#tema .icone-sol { opacity: 0; transform: rotate(-90deg) scale(.6); filter: blur(2px); }
+#tema .icone-lua { opacity: 1; transform: none; filter: none; }
+
+:root[data-tema="escuro"] #tema .icone-sol { opacity: 1; transform: none; filter: none; }
+:root[data-tema="escuro"] #tema .icone-lua { opacity: 0; transform: rotate(90deg) scale(.6); filter: blur(2px); }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) #tema .icone-sol { opacity: 1; transform: none; filter: none; }
+  :root:not([data-tema="claro"]) #tema .icone-lua { opacity: 0; transform: rotate(90deg) scale(.6); filter: blur(2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #tema .icone { transition: opacity 200ms linear; transform: none !important; filter: none !important; }
+}
+
+/* A troca de tema anima só fundo e texto (~180 ms) */
+@media (prefers-reduced-motion: no-preference) {
+  body { transition: background-color 180ms cubic-bezier(.23, 1, .32, 1), color 180ms cubic-bezier(.23, 1, .32, 1); }
+}
+
+header:has(> #tema) { position: relative; }
+header > #tema { position: absolute; top: 10px; right: 16px; }
+
+/* Tags do card e checklist do modal da tarefa */
+.card-tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.card-tags li {
+  padding: 0 6px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  font-size: 11px;
+  line-height: 18px;
+}
+.card-conta.completa { font-weight: 700; }
+
+.campos fieldset.checklist { flex-direction: column; gap: 6px; }
+.checklist-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.checklist-lista:empty { display: none; }
+.checklist-lista li { display: flex; align-items: center; gap: 6px; }
+/* Cada item é uma linha de texto comum, não um rótulo de campo do modal (.campos label: grade, maiúsculas, cinza). */
+.campos .checklist-lista label { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 400; text-transform: none; color: var(--texto); }
+.campos .checklist-lista input[type="checkbox"] { flex: none; width: auto; margin: 0; }
+.checklist-lista li { padding: 4px 0; border-bottom: 1px solid var(--borda); }
+.campos .checklist-lista li.feito label { text-decoration: line-through; color: var(--texto-fraco); }
+.checklist-tirar { min-width: 28px; min-height: 28px; font: inherit; font-size: 16px; color: var(--texto); background: transparent; border: 0; cursor: pointer; padding: 0; }
+
+[data-estilo="devboard"] {
+  .card-tags li { border: 0; border-radius: var(--r-sm); background: var(--hover); color: var(--fg-2); }
+  .card-conta.completa { color: var(--ok-fg); }
+  .campos .checklist-lista label { font-size: 14px; color: var(--fg); }
+  .checklist-lista li { border-color: var(--line); }
+  .campos .checklist-lista li.feito label { color: var(--fg-3); }
+  .checklist-tirar { color: var(--fg-2); }
+}
+
+/* Mural de post-its. Clássico: monocromático (a cor fica só no DevBoard). */
+.postits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.postit {
+  display: flex;
+  flex-direction: column;
+  min-height: 160px;
+  padding: 12px;
+  border: 1px solid var(--borda);
+}
+.postit p { flex: 1; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.postit-acoes { display: flex; justify-content: flex-end; gap: 4px; }
+
+[data-estilo="devboard"] {
+  /* A cor do papel misturada com a superfície: pastel cheio no claro, só um tom no escuro (--postit-forca). */
+  .postit { --papel: #fff3a8; border: 0; border-radius: var(--r-md); box-shadow: var(--shadow-1); color: var(--fg); background: color-mix(in srgb, var(--papel) var(--postit-forca), var(--surface)); }
+  .postit[data-cor="rosa"] { --papel: #ffd1dc; }
+  .postit[data-cor="verde"] { --papel: #c8f2c2; }
+  .postit[data-cor="azul"] { --papel: #cde4ff; }
+  .postit .botao { color: var(--fg); background: transparent; border-color: transparent; }
+}

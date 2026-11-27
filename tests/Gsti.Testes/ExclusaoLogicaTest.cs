@@ -14,9 +14,9 @@ public class ExclusaoLogicaTest : TesteBase
     public void Excluir_guarda_quando_e_quem_e_o_registro_some_das_telas()
     {
         var tarefa = CriarTarefa("Trocar toner");
-        var urgencia = Banco.Triagens.Single(t => t.Titulo == "Urgência");
+        var urgencia = Banco.Triagens.Single(t => t.Titulo == "Urgente");
 
-        Delete($"/tarefas/{tarefa.Id}").AssertRedirect("/tarefas");
+        Delete($"/tarefas/{tarefa.Id}").AssertRedirect("/kanban");
         Delete($"/triagens/{urgencia.Id}").AssertRedirect("/triagens");
 
         foreach (IExclusaoLogica guardado in new IExclusaoLogica[]
@@ -29,29 +29,29 @@ public class ExclusaoLogicaTest : TesteBase
             Assert.Equal(_admin.Id, guardado.ExcluidoPorId);
         }
 
-        Get("/tarefas").AssertDontSee("Trocar toner");
-        Get("/triagens").AssertDontSee("Urgência").AssertSee("Emergência");
+        Get("/kanban?visao=tabela").AssertDontSee("Trocar toner");
+        Get("/triagens").AssertDontSee("Urgente").AssertSee("Emergência");
 
         // Restaurar (ainda sem tela) traz de volta e esquece quem excluiu.
         var excluida = Banco.Tarefas.IgnoreQueryFilters().Single(t => t.Id == tarefa.Id);
         Banco.Restaurar(excluida);
         Banco.SaveChanges();
         Assert.Null(Banco.Tarefas.Single(t => t.Id == tarefa.Id).ExcluidoPorId);
-        Get("/tarefas").AssertSee("Trocar toner");
+        Get("/kanban?visao=tabela").AssertSee("Trocar toner");
     }
 
     [Fact]
     public void Excluido_libera_o_nome_e_nao_vale_mais_nas_validacoes()
     {
-        var urgencia = Banco.Triagens.Single(t => t.Titulo == "Urgência");
+        var urgencia = Banco.Triagens.Single(t => t.Titulo == "Urgente");
         Delete($"/triagens/{urgencia.Id}");
 
         // O título volta a poder ser usado...
-        Post("/triagens", new { titulo = "Urgência", cor = "#ffa000" }).AssertSessionHasNoErrors();
-        Assert.Equal(2, Banco.Triagens.IgnoreQueryFilters().Count(t => t.Titulo == "Urgência"));
+        Post("/triagens", new { titulo = "Urgente", cor = "#ffa000" }).AssertSessionHasNoErrors();
+        Assert.Equal(2, Banco.Triagens.IgnoreQueryFilters().Count(t => t.Titulo == "Urgente"));
 
         // ...e a triagem excluída não pode mais ser escolhida numa tarefa.
-        Post("/tarefas", new { titulo = "X", status = "Aberta", triagem_id = urgencia.Id }).AssertSessionHasErrors("triagem_id");
+        Post("/tarefas", new { titulo = "X", status = "A fazer", triagem_id = urgencia.Id }).AssertSessionHasErrors("triagem_id");
 
         // Com pessoas também: o e-mail de quem foi excluído pode ser cadastrado de novo.
         var ana = CriarPessoa("Ana", "ana@exemplo.com");

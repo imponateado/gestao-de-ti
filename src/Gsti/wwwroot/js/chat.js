@@ -15,6 +15,8 @@
   const resumo = chat.querySelector('[data-resumo]');
   const form = modal.querySelector('.modal-dados');
   const exportar = form.querySelector('[data-exportar]');
+  const excluir = form.querySelector('[data-excluir]'); // só existe com a permissão tarefas.excluir
+  const formExcluir = document.getElementById('excluir-tarefa');
   lista.dataset.chat = modal.dataset.chat || 'baloes'; // modo escolhido em Configurações → Aparência
   const usuarioId = modal.dataset.usuario; // quem está logado: as mensagens dele ficam à direita
 
@@ -238,6 +240,10 @@
     abas.hidden = !tarefaId;
     exportar.hidden = !tarefaId;
     if (tarefaId) exportar.href = `${urlMensagens(tarefaId)}/exportar`;
+    if (excluir) {
+      excluir.hidden = !tarefaId;
+      if (tarefaId) formExcluir.action = `/tarefas/${tarefaId}`;
+    }
     if (!tarefaId) {
       delete modal.dataset.aba; // "Nova tarefa": sem abas, só os dados
       return;

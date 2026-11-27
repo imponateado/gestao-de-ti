@@ -30,7 +30,8 @@ if (modal) {
         continue;
       }
       const campo = form.elements[nome];
-      if (campo && !nome.startsWith('_')) campo.value = valor ?? '';
+      if (campo?.type === 'checkbox') campo.checked = valor === true || valor === 1 || valor === '1';
+      else if (campo && !nome.startsWith('_')) campo.value = valor ?? '';
     }
 
     form.elements._id.value = id || '';
@@ -50,7 +51,22 @@ if (modal) {
 
     // Telas com algo a mais no modal (as abas e a conversa da tarefa) reagem a este evento.
     modal.dispatchEvent(new CustomEvent('modal:aberto', { detail: { id: id || null, registro, comErros: manterErros } }));
+    // Depois de um erro do servidor nada foi salvo ainda: fechar sempre pergunta.
+    aoAbrir = manterErros ? null : retrato();
   }
+
+  // Os campos de todos os formulários do modal (dados e conversa), para saber se algo mudou desde a abertura.
+  const retrato = () => [...modal.querySelectorAll('form')]
+    .map((f) => [...new FormData(f)].map(([nome, valor]) => `${nome}=${typeof valor === 'string' ? valor : valor.name}`).join('&'))
+    .join('|');
+  let aoAbrir = null;
+
+  // Esc ou "Cancelar"/✕ com algo não salvo: pergunta antes de descartar.
+  modal.addEventListener('cancel', (evento) => {
+    if (retrato() === aoAbrir) return;
+    evento.preventDefault();
+    pedirConfirmacao('Descartar o que você alterou e ainda não salvou?', 'Descartar', () => modal.close());
+  });
 
   document.addEventListener('click', (evento) => {
     // Botões de criar: podem trazer um título próprio e valores a mais para o formulário.
@@ -76,37 +92,43 @@ if (modal) {
   }
 }
 
-// Qualquer botão com data-cancelar (o X e os "Cancelar"/"Fechar") fecha o modal em que está.
+// Qualquer botão com data-cancelar (o X e os "Cancelar"/"Fechar") fecha o dialog em que está, passando pelo
+// mesmo evento "cancel" do Esc: quem tem algo não salvo (o #modal) pode segurar o fechamento e perguntar.
 document.addEventListener('click', (evento) => {
-  const cancelar = evento.target.closest('[data-cancelar]');
-  if (cancelar) cancelar.closest('dialog')?.close();
+  const dialogo = evento.target.closest('[data-cancelar]')?.closest('dialog');
+  if (dialogo?.dispatchEvent(new Event('cancel', { cancelable: true }))) dialogo.close();
 });
 
-// Formulários com data-confirmar (excluir, recusar) abrem o modal de confirmação antes de enviar.
+// Confirmação compartilhada (<dialog id="confirmacao">): aoConfirmar só roda se a pessoa confirmar.
 const confirmacao = document.getElementById('confirmacao');
-if (confirmacao) {
-  const sim = confirmacao.querySelector('[data-confirmacao-sim]');
-  let pendente = null;
+let aoConfirmar = null;
 
+function pedirConfirmacao(texto, acao, depois) {
+  aoConfirmar = depois;
+  confirmacao.querySelector('[data-confirmacao-texto]').textContent = texto;
+  confirmacao.querySelector('[data-confirmacao-sim]').textContent = acao;
+  confirmacao.showModal();
+  confirmacao.querySelector('.modal-acoes [data-cancelar]').focus(); // Enter não confirma sem querer
+}
+
+if (confirmacao) {
+  // Formulários com data-confirmar (excluir, recusar) perguntam antes de enviar.
   document.addEventListener('submit', (evento) => {
     const formulario = evento.target;
     if (!formulario.dataset.confirmar) return;
 
     evento.preventDefault();
-    pendente = formulario;
-    confirmacao.querySelector('[data-confirmacao-texto]').textContent = formulario.dataset.confirmar;
-    sim.textContent = formulario.dataset.confirmarAcao || 'Confirmar';
-    confirmacao.showModal();
-    confirmacao.querySelector('.modal-acoes [data-cancelar]').focus(); // Enter não confirma sem querer
+    // form.submit() envia direto, sem disparar de novo o evento "submit".
+    pedirConfirmacao(formulario.dataset.confirmar, formulario.dataset.confirmarAcao || 'Confirmar', () => formulario.submit());
   });
 
-  sim.addEventListener('click', () => {
+  confirmacao.querySelector('[data-confirmacao-sim]').addEventListener('click', () => {
+    const depois = aoConfirmar;
     confirmacao.close();
-    // form.submit() envia direto, sem disparar de novo o evento "submit" acima.
-    if (pendente) pendente.submit();
+    depois?.();
   });
 
-  confirmacao.addEventListener('close', () => { pendente = null; });
+  confirmacao.addEventListener('close', () => { aoConfirmar = null; });
 }
 
 // Aviso no alto da tela (toast): some sozinho pelo CSS; clicar fecha na hora.
@@ -238,3 +260,103 @@ function comLinks(texto, resto = (pedaco) => pedaco) {
   pedacos.append(resto(texto.slice(ultimo)));
   return pedacos;
 }
+
+// Botão dia/noite: troca data-tema no <html> na hora; logado grava no servidor (PUT), visitante no localStorage.
+document.addEventListener('click', async (evento) => {
+  const botao = evento.target.closest?.('[data-tema-botao]');
+  if (!botao) return;
+  const raiz = document.documentElement;
+  const atual = raiz.dataset.tema || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');
+  const novo = atual === 'escuro' ? 'claro' : 'escuro';
+  raiz.dataset.tema = novo;
+  const texto = novo === 'escuro' ? 'Mudar para o tema claro' : 'Mudar para o tema escuro';
+  botao.title = texto;
+  botao.setAttribute('aria-label', texto);
+
+  if (botao.dataset.logado !== '1') {
+    try { localStorage.setItem('gsti-tema', novo); } catch { /* sem armazenamento: vale só nesta página */ }
+    return;
+  }
+  const token = document.querySelector('meta[name="csrf-token"]')?.content;
+  try {
+    await fetch('/configuracoes/aparencia', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token ?? '' },
+      body: JSON.stringify({ tema: novo, _token: token }),
+    });
+  } catch { /* offline: a troca vale até recarregar */ }
+});
+
+// No servidor o rótulo parte do tema salvo; sem tema salvo, só aqui se sabe o do sistema.
+document.querySelectorAll('[data-tema-botao]').forEach((botao) => {
+  if (document.documentElement.dataset.tema) return;
+  const texto = matchMedia('(prefers-color-scheme: dark)').matches ? 'Mudar para o tema claro' : 'Mudar para o tema escuro';
+  botao.title = texto;
+  botao.setAttribute('aria-label', texto);
+});
+
+// Botão "Imprimir / salvar PDF": o PDF sai do diálogo de impressão do navegador. Em Relatórios, o PDF abre a
+// tela com ?imprimir=1, que já chama a impressão.
+document.addEventListener('click', (evento) => {
+  if (evento.target.closest('[data-imprimir]')) window.print();
+});
+// Status do item da Sprint semanal: escolher com o mouse ou o dedo já salva; pelo teclado (setas num seletor fechado
+// disparam "change" a cada passo) aparece o botão Salvar, para não recarregar a página a cada tecla (WCAG 3.2.2).
+// "Outro…" (valor vazio) abre o campo de escrever.
+document.addEventListener('pointerdown', (evento) => {
+  const status = evento.target.closest('select[data-status]');
+  if (status) status.dataset.ponteiro = '1';
+});
+document.addEventListener('change', (evento) => {
+  const status = evento.target.closest('select[data-status]');
+  if (!status) return;
+  const outro = status.form.elements.situacao_outro;
+  const salvar = status.form.querySelector('[data-status-salvar]');
+  outro.hidden = status.value !== '';
+  if (!status.value) { outro.focus(); return; }
+  if (status.dataset.ponteiro) status.form.requestSubmit();
+  else salvar.hidden = false;
+});
+
+// "Enviar por e-mail" do card: abre a janela com a tarefa e envia em segundo plano (JSON), mostrando o resultado nela.
+(() => {
+  const janela = document.getElementById('enviar-email');
+  if (!janela) return;
+  const form = janela.querySelector('[data-enviar-email-form]');
+  const [qual, erro, ok] = ['tarefa', 'erro', 'ok'].map((n) => janela.querySelector(`[data-enviar-email-${n}]`));
+  const enviar = form.querySelector('[type="submit"]');
+
+  document.addEventListener('click', (evento) => {
+    const botao = evento.target.closest('[data-enviar-email]');
+    if (!botao) return;
+    form.action = `/tarefas/${botao.dataset.enviarEmail}/envios`;
+    qual.textContent = botao.dataset.titulo;
+    erro.hidden = ok.hidden = true;
+    enviar.disabled = false;
+    janela.showModal();
+    form.elements.para.focus();
+  });
+
+  form.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    enviar.disabled = true;
+    erro.hidden = ok.hidden = true;
+    try {
+      const resposta = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+      const dados = await resposta.json().catch(() => ({}));
+      if (resposta.ok) {
+        ok.textContent = dados.mensagem;
+        ok.hidden = false;
+        form.reset();
+        return;
+      }
+      erro.textContent = Object.values(dados.errors ?? {}).flat()[0] ?? 'Não foi possível enviar. Tente de novo.';
+    } catch {
+      erro.textContent = 'Sem conexão com o servidor. Tente de novo.';
+    }
+    erro.hidden = false;
+    enviar.disabled = false;
+  });
+})();
+
+if (new URLSearchParams(location.search).get('imprimir') === '1') addEventListener('load', () => window.print());

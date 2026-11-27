@@ -1,0 +1,12 @@
+@section subabas { @await Html.PartialAsync("~/Views/Configuracoes/_Subabas.cshtml") }
+
+<div class="barra">
+  <h2>Backup</h2>
+  <a class="botao cheio" href="/configuracoes/backup/banco.sqlite" download>@Icone("baixar")Baixar backup do banco</a>
+</div>
+
+<p>Baixa uma cópia completa do banco de dados (tarefas, conversas, pessoas, quadros, configurações) no estado deste momento,
+  num arquivo <code>.sqlite</code>. Pode baixar com o sistema em uso.</p>
+<p class="fraco">Os arquivos anexados às tarefas não vão no backup: ficam em <code>storage/app/private</code> no servidor.
+  Para restaurar, pare o sistema e troque <code>database/database.sqlite</code> pelo arquivo baixado.</p>
+<p class="fraco">O arquivo tem tudo do sistema, inclusive os acessos às contas de e-mail conectadas (cifrados com a <code>APP_KEY</code>): guarde em lugar seguro.</p>

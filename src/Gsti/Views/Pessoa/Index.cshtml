@@ -1,4 +1,5 @@
 @model PessoaController.Tela
+@section subabas { @await Html.PartialAsync("~/Views/Pessoa/_Subabas.cshtml") }
 @{
     var convite = Gsti.Infra.Flash.Ler(Context, "convite");
     string Nomes(IEnumerable<string> nomes, string separador) => nomes.Any() ? string.Join(separador, nomes) : "nenhum";
@@ -46,7 +47,7 @@
         <th data-sem-filtro>E-mail</th>
         <th>Times</th>
         <th>Projetos</th>
-        <th>Papel</th>
+        <th>Perfil</th>
         <th>Tarefas</th>
         <th>Passkeys</th>
         @if (PodeAlgum("pessoas.editar", "pessoas.gerar_link", "pessoas.excluir")) { <th>Ações</th> }
@@ -139,7 +140,7 @@
         <th data-sem-filtro>E-mail</th>
         <th>Times</th>
         <th>Projetos</th>
-        <th>Papel</th>
+        <th>Perfil</th>
         <th>Solicitada em</th>
         <th>Passkeys</th>
         @if (Pode("pessoas.aprovar")) { <th>Ações</th> }
@@ -164,7 +165,7 @@
               @* Só aprova quem tem tudo o que o papel pedido permite *@
               @if (!Eu!.PodeGerenciar(solicitacao))
               {
-                <span class="fraco" title="O papel pedido permite coisas que o seu não permite">papel acima do seu</span>
+                <span class="fraco" title="O perfil pedido permite coisas que o seu não permite">perfil acima do seu</span>
               }
               else
               {
@@ -194,7 +195,7 @@
 
 <p class="rodape">
   @Model.Solicitacoes.Count @(Model.Solicitacoes.Count == 1 ? "solicitação pendente" : "solicitações pendentes").
-  Quem pode aprovar ou recusar depende do papel.
+  Quem pode aprovar ou recusar depende do perfil.
 </p>
 
 @* Modal único: serve para adicionar, solicitar adição e editar *@
@@ -238,7 +239,7 @@
         }
         @if (Model.Projetos.Count == 0) { <span class="fraco">Nenhum projeto cadastrado ainda.</span> }
       </fieldset>
-      <label>Papel
+      <label>Perfil
         <select name="papel">
           @* Cadastrados na aba Papéis *@
           @foreach (var papel in Model.Papeis)
@@ -259,8 +260,8 @@
       }
     </div>
     <div class="modal-acoes">
-      <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
-      <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit">@Icone("salvar")</button>
+      <button class="botao" type="button" data-cancelar>Cancelar</button>
+      <button class="botao cheio" type="submit">Salvar</button>
     </div>
   </form>
 </dialog>

@@ -1,0 +1,10 @@
+<nav class="sub" aria-label="Pessoas e times">
+  @if (Pode("pessoas.ver"))
+  {
+    <a href="/pessoas" @(Se(RotaAtual("/pessoas"), "aria-current=\"page\""))>Pessoas</a>
+  }
+  @if (Pode("times.ver"))
+  {
+    <a href="/times" @(Se(RotaAtual("/times"), "aria-current=\"page\""))>Times</a>
+  }
+</nav>

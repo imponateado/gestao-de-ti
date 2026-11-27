@@ -27,9 +27,16 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     public DbSet<Anexo> Anexos => Set<Anexo>();
     public DbSet<Time> Times => Set<Time>();
     public DbSet<Projeto> Projetos => Set<Projeto>();
+    public DbSet<Quadro> Quadros => Set<Quadro>();
+    public DbSet<Coluna> Colunas => Set<Coluna>();
     public DbSet<Triagem> Triagens => Set<Triagem>();
     public DbSet<Sprint> Sprints => Set<Sprint>();
     public DbSet<Diretriz> Diretrizes => Set<Diretriz>();
+    public DbSet<Ausencia> Ausencias => Set<Ausencia>();
+    public DbSet<BlocoDoPlanner> BlocosDoPlanner => Set<BlocoDoPlanner>();
+    public DbSet<Lembrete> Lembretes => Set<Lembrete>();
+    public DbSet<PostIt> PostIts => Set<PostIt>();
+    public DbSet<PlanoDaSprint> PlanosDaSprint => Set<PlanoDaSprint>();
     public DbSet<PaginaWiki> PaginasWiki => Set<PaginaWiki>();
     public DbSet<Aparencia> Aparencias => Set<Aparencia>();
     public DbSet<Conexao> Conexoes => Set<Conexao>();
@@ -40,6 +47,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     {
         configuracao.Properties<DateOnly>().HaveConversion<ConversorData>();
         configuracao.Properties<DateTime>().HaveConversion<ConversorDataHora>();
+        configuracao.Properties<TimeOnly>().HaveConversion<ConversorHora>();
         configuracao.Properties<List<string>>().HaveConversion<ConversorLista, ComparadorLista>();
     }
 
@@ -52,6 +60,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         modelo.Entity<Pessoa>(e =>
         {
             e.ToTable("pessoas");
+            e.Property(p => p.TemaEscolhido).HasColumnName("tema");
             e.HasQueryFilter(p => p.DeletedAt == null);
             e.HasIndex(p => p.Email).IsUnique().HasFilter("deleted_at is null");
             e.HasOne(p => p.Aparencia).WithMany().HasForeignKey(p => p.AparenciaId).OnDelete(DeleteBehavior.SetNull);
@@ -83,6 +92,8 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.HasOne(t => t.Triagem).WithMany(t => t.Tarefas).HasForeignKey(t => t.TriagemId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(t => t.Sprint).WithMany(s => s.Tarefas).HasForeignKey(t => t.SprintId).OnDelete(DeleteBehavior.SetNull);
             e.HasMany(t => t.Mensagens).WithOne(m => m.Tarefa).HasForeignKey(m => m.TarefaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Quadro>().WithMany().HasForeignKey(t => t.QuadroId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<Coluna>().WithMany().HasForeignKey(t => t.ColunaId).OnDelete(DeleteBehavior.SetNull);
             e.HasMany(t => t.RelacionadasComoA).WithMany(t => t.RelacionadasComoB).UsingEntity<TarefaRelacionada>(
                 r => r.HasOne<Tarefa>().WithMany().HasForeignKey(x => x.TarefaBId).OnDelete(DeleteBehavior.Cascade),
                 l => l.HasOne<Tarefa>().WithMany().HasForeignKey(x => x.TarefaAId).OnDelete(DeleteBehavior.Cascade),
@@ -123,6 +134,21 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.HasIndex(p => p.Nome).IsUnique().HasFilter("deleted_at is null");
         });
 
+        modelo.Entity<Quadro>(e =>
+        {
+            e.ToTable("quadros");
+            e.HasQueryFilter(q => q.DeletedAt == null && q.Projeto!.DeletedAt == null);
+            e.HasIndex(q => q.ProjetoId);
+            e.HasIndex(q => q.TokenDeEmail).IsUnique();
+        });
+
+        modelo.Entity<Coluna>(e =>
+        {
+            e.ToTable("colunas");
+            e.HasQueryFilter(c => c.DeletedAt == null && c.Quadro!.DeletedAt == null);
+            e.HasIndex(c => c.QuadroId);
+        });
+
         modelo.Entity<Triagem>(e =>
         {
             e.ToTable("triagens");
@@ -135,6 +161,15 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.ToTable("sprints");
             e.HasQueryFilter(s => s.DeletedAt == null);
             e.HasIndex(s => s.Nome).IsUnique().HasFilter("deleted_at is null");
+        });
+
+        modelo.Entity<PlanoDaSprint>(e =>
+        {
+            e.ToTable("planos_sprint");
+            e.HasQueryFilter(p => p.DeletedAt == null && p.Sprint!.DeletedAt == null);
+            e.HasIndex(p => new { p.SprintId, p.PessoaId });
+            e.HasOne(p => p.Sprint).WithMany(s => s.Planos).HasForeignKey(p => p.SprintId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(p => p.Pessoa).WithMany().HasForeignKey(p => p.PessoaId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelo.Entity<Diretriz>(e =>
@@ -152,6 +187,35 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.ToTable("paginas_wiki");
             e.HasQueryFilter(p => p.DeletedAt == null);
             e.HasIndex(p => p.Titulo).IsUnique().HasFilter("deleted_at is null");
+        });
+
+        modelo.Entity<Ausencia>(e =>
+        {
+            e.ToTable("ausencias");
+            e.HasQueryFilter(a => a.DeletedAt == null);
+            e.HasOne(a => a.Pessoa).WithMany().HasForeignKey(a => a.PessoaId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelo.Entity<BlocoDoPlanner>(e =>
+        {
+            e.ToTable("blocos_planner");
+            e.HasQueryFilter(b => b.DeletedAt == null);
+            e.HasOne(b => b.Pessoa).WithMany().HasForeignKey(b => b.PessoaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(b => b.Tarefa).WithMany().HasForeignKey(b => b.TarefaId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelo.Entity<Lembrete>(e =>
+        {
+            e.ToTable("lembretes");
+            e.HasQueryFilter(l => l.DeletedAt == null);
+            e.HasOne(l => l.Pessoa).WithMany().HasForeignKey(l => l.PessoaId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelo.Entity<PostIt>(e =>
+        {
+            e.ToTable("post_its");
+            e.HasQueryFilter(p => p.DeletedAt == null);
+            e.HasOne(p => p.Pessoa).WithMany().HasForeignKey(p => p.PessoaId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelo.Entity<Aparencia>(e =>
@@ -223,6 +287,11 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     /// <summary>created_at e updated_at, como o Eloquent: created_at já preenchido (data do e-mail) é respeitado.</summary>
     public override int SaveChanges(bool aceitar)
     {
+        foreach (var tarefa in ChangeTracker.Entries<Tarefa>().Where(e => e.State is EntityState.Added or EntityState.Modified).ToList())
+        {
+            EncaixarNoQuadro(tarefa);
+        }
+
         var agora = Relogio.Agora;
         foreach (var entrada in ChangeTracker.Entries<Registro>())
         {
@@ -242,6 +311,55 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
 
     public override Task<int> SaveChangesAsync(bool aceitar, CancellationToken cancelamento = default) =>
         Task.FromResult(SaveChanges(aceitar));
+
+    /// <summary>
+    /// Mantém quadro e coluna coerentes com o projeto e o status: sem projeto, nenhum; quadro de outro projeto (ou nenhum),
+    /// o primeiro quadro do projeto. Mudou só a coluna (arrastou): o status vira o dela. Senão, a coluna segue o status.
+    /// </summary>
+    private void EncaixarNoQuadro(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Tarefa> entrada)
+    {
+        var tarefa = entrada.Entity;
+        if (tarefa.ProjetoId is not { } projetoId)
+        {
+            (tarefa.QuadroId, tarefa.ColunaId) = (null, null);
+            return;
+        }
+
+        var quadros = Quadros.Include(q => q.Colunas).Where(q => q.ProjetoId == projetoId).OrderBy(q => q.Id).ToList();
+        var nova = entrada.State == EntityState.Added;
+        var mudouColuna = nova ? tarefa.ColunaId is not null : entrada.Property(t => t.ColunaId).IsModified;
+        // Arrastou para a coluna de outro quadro do mesmo projeto: muda de quadro.
+        var daColuna = mudouColuna ? quadros.FirstOrDefault(q => q.Colunas.Any(c => c.Id == tarefa.ColunaId)) : null;
+        var quadro = daColuna ?? quadros.FirstOrDefault(q => q.Id == tarefa.QuadroId) ?? quadros.FirstOrDefault();
+        tarefa.QuadroId = quadro?.Id;
+        var coluna = quadro?.Colunas.FirstOrDefault(c => c.Id == tarefa.ColunaId);
+        var mudouStatus = !nova && entrada.Property(t => t.Status).IsModified;
+        if (coluna is not null && mudouColuna && !mudouStatus)
+        {
+            tarefa.Status = coluna.Status;
+        }
+        else if (coluna is null || coluna.Status != tarefa.Status)
+        {
+            tarefa.ColunaId = quadro?.Colunas.OrderBy(c => c.Ordem).ThenBy(c => c.Id).FirstOrDefault(c => c.Status == tarefa.Status)?.Id;
+        }
+    }
+
+    /// <summary>
+    /// Tarefas com projeto e sem quadro vão para o primeiro quadro do projeto, na coluna do status delas. Em SQL, para não
+    /// mexer no updated_at (a coluna Concluída usa a data para mostrar só as recentes).
+    /// </summary>
+    public void EncaixarTarefasSemQuadro(int? projetoId = null)
+    {
+        Database.ExecuteSql($"""
+            update tarefas set quadro_id = (select min(q.id) from quadros q where q.projeto_id = tarefas.projeto_id and q.deleted_at is null)
+            where projeto_id is not null and quadro_id is null and ({projetoId} is null or projeto_id = {projetoId})
+            """);
+        Database.ExecuteSql($"""
+            update tarefas set coluna_id = (select c.id from colunas c where c.quadro_id = tarefas.quadro_id and c.status = tarefas.status
+                and c.deleted_at is null order by c.ordem, c.id limit 1)
+            where quadro_id is not null and coluna_id is null and ({projetoId} is null or projeto_id = {projetoId})
+            """);
+    }
 
     /// <summary>Exclusão lógica: guarda quando e quem. Quem chama salva.</summary>
     public void Excluir(IExclusaoLogica registro)
@@ -273,39 +391,235 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
 
         // Migration 000006 (Analista, Gestor), 000021 (Papel::PADRAO), 000022 (ver_todas) e 000025 (diretrizes).
         Papeis.Add(new Papel { Nome = "Analista", Permissoes = [.. Papel.Padrao] });
-        Papeis.Add(new Papel { Nome = "Gestor", Permissoes = [.. Papel.Padrao, "tarefas.ver_todas", "diretrizes.ver", "diretrizes.criar", "diretrizes.excluir", "wiki.excluir"] });
-        // Migration 000018: as triagens padrão.
+        Papeis.Add(new Papel { Nome = "Gestor", Permissoes = [.. Papel.Padrao, "tarefas.ver_todas", "diretrizes.ver", "diretrizes.criar", "diretrizes.excluir", "wiki.excluir", .. Papel.ExtrasDoGestor] });
+        // As triagens padrão seguem a classificação de Manchester (no Laravel, a migration 000018 tinha só três).
         Triagens.AddRange(
-            new Triagem { Titulo = "Emergência", Cor = "#d32f2f" },
-            new Triagem { Titulo = "Urgência", Cor = "#f9a825" },
-            new Triagem { Titulo = "Não urgente", Cor = "#388e3c" });
+            new Triagem { Titulo = "Emergência", Cor = "#d32f2f", Urgente = true },
+            new Triagem { Titulo = "Muito urgente", Cor = "#f57c00", Urgente = true },
+            new Triagem { Titulo = "Urgente", Cor = "#fbc02d", Urgente = true },
+            new Triagem { Titulo = "Pouco urgente", Cor = "#388e3c" },
+            new Triagem { Titulo = "Não urgente", Cor = "#1976d2" });
         SaveChanges();
+        Database.ExecuteSqlRaw("pragma user_version = 2");
     }
 
-    /// <summary>O que entrou no modelo depois do banco existente ter sido criado (pelo Laravel ou por EnsureCreated).</summary>
+    public bool TemTabela(string tabela) =>
+        Database.SqlQuery<int>($"select count(*) as Value from sqlite_master where type = 'table' and name = {tabela}").Single() > 0;
+
+    public bool TemColuna(string tabela, string coluna) =>
+        Database.SqlQuery<int>($"select count(*) as Value from pragma_table_info({tabela}) where name = {coluna}").Single() > 0;
+
+    /// <summary>
+    /// O que entrou no modelo depois do banco existente ter sido criado (pelo Laravel ou por EnsureCreated).
+    /// Cada passo é independente e idempotente: confere o que falta e só então mexe.
+    /// </summary>
     private void AtualizarBancoExistente()
     {
-        if (Database.SqlQuery<int>($"select count(*) as Value from sqlite_master where type = 'table' and name = 'paginas_wiki'").Single() > 0)
+        if (!TemTabela("paginas_wiki"))
         {
-            return;
+            Database.ExecuteSqlRaw("""
+                create table paginas_wiki ("id" integer primary key autoincrement not null, "titulo" text not null, "conteudo" text,
+                    "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer);
+                create unique index "IX_paginas_wiki_titulo" on paginas_wiki ("titulo") where deleted_at is null;
+                """);
+            // Os papéis que já existiam ganham o que um papel novo ganha da Wiki; quem já exclui diretrizes, também exclui páginas.
+            foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
+            {
+                var novas = new List<string> { "wiki.ver", "wiki.criar", "wiki.editar" };
+                if (papel.Permissoes?.Contains("diretrizes.excluir") == true)
+                {
+                    novas.Add("wiki.excluir");
+                }
+                papel.Permissoes = [.. (papel.Permissoes ?? []).Union(novas)];
+            }
+            SaveChanges();
         }
 
-        Database.ExecuteSqlRaw("""
-            create table paginas_wiki ("id" integer primary key autoincrement not null, "titulo" text not null, "conteudo" text,
-                "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer);
-            create unique index "IX_paginas_wiki_titulo" on paginas_wiki ("titulo") where deleted_at is null;
-            """);
-        // Os papéis que já existiam ganham o que um papel novo ganha da Wiki; quem já exclui diretrizes, também exclui páginas.
-        foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
+        if (!TemTabela("ausencias"))
         {
-            var novas = new List<string> { "wiki.ver", "wiki.criar", "wiki.editar" };
-            if (papel.Permissoes?.Contains("diretrizes.excluir") == true)
-            {
-                novas.Add("wiki.excluir");
-            }
-            papel.Permissoes = [.. (papel.Permissoes ?? []).Union(novas)];
+            Database.ExecuteSqlRaw("""
+                create table ausencias ("id" integer primary key autoincrement not null, "pessoa_id" integer not null, "tipo" text not null,
+                    "inicio" text not null, "dias" integer not null, "observacao" text,
+                    "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer,
+                    foreign key ("pessoa_id") references pessoas ("id") on delete cascade);
+                create index "IX_ausencias_pessoa_id" on ausencias ("pessoa_id");
+                """);
         }
-        SaveChanges();
+
+        if (!TemTabela("blocos_planner"))
+        {
+            Database.ExecuteSqlRaw("""
+                create table blocos_planner ("id" integer primary key autoincrement not null, "pessoa_id" integer not null, "titulo" text not null,
+                    "observacao" text, "data" text not null, "hora" text, "duracao_minutos" integer not null,
+                    "repetir_semanalmente" integer not null, "concluido_em" text not null, "tarefa_id" integer,
+                    "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer,
+                    foreign key ("pessoa_id") references pessoas ("id") on delete cascade,
+                    foreign key ("tarefa_id") references tarefas ("id") on delete set null);
+                create index "IX_blocos_planner_pessoa_id" on blocos_planner ("pessoa_id");
+                create index "IX_blocos_planner_tarefa_id" on blocos_planner ("tarefa_id");
+                """);
+        }
+
+        if (!TemTabela("lembretes"))
+        {
+            Database.ExecuteSqlRaw("""
+                create table lembretes ("id" integer primary key autoincrement not null, "pessoa_id" integer not null, "titulo" text not null,
+                    "conteudo" text, "quando" text not null, "repetir" text not null, "tocado_ate" text, "adiado_ate" text,
+                    "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer,
+                    foreign key ("pessoa_id") references pessoas ("id") on delete cascade);
+                create index "IX_lembretes_pessoa_id" on lembretes ("pessoa_id");
+                """);
+        }
+
+        if (!TemColuna("pessoas", "tema"))
+        {
+            Database.ExecuteSqlRaw("alter table pessoas add column tema text null");
+        }
+
+        if (!TemColuna("tarefas", "importante"))
+        {
+            Database.ExecuteSqlRaw("alter table tarefas add column importante integer not null default 0");
+        }
+
+        if (!TemTabela("post_its"))
+        {
+            Database.ExecuteSqlRaw("""
+                create table post_its ("id" integer primary key autoincrement not null, "pessoa_id" integer not null, "texto" text not null,
+                    "cor" text not null, "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer,
+                    foreign key ("pessoa_id") references pessoas ("id") on delete cascade);
+                create index "IX_post_its_pessoa_id" on post_its ("pessoa_id");
+                """);
+        }
+
+        // Sprint semanal: o que cada pessoa tem em cada sprint (uma por semana, de segunda a domingo).
+        if (!TemTabela("planos_sprint"))
+        {
+            Database.ExecuteSqlRaw("""
+                create table planos_sprint ("id" integer primary key autoincrement not null, "sprint_id" integer not null,
+                    "pessoa_id" integer not null, "texto" text not null, "situacao" text not null default 'Parado', "created_at" text, "updated_at" text,
+                    "deleted_at" text, "excluido_por_id" integer,
+                    foreign key ("sprint_id") references sprints ("id") on delete cascade,
+                    foreign key ("pessoa_id") references pessoas ("id") on delete cascade);
+                create index "IX_planos_sprint_sprint_id_pessoa_id" on planos_sprint ("sprint_id", "pessoa_id");
+                create index "IX_planos_sprint_pessoa_id" on planos_sprint ("pessoa_id");
+                """);
+        }
+
+        // A primeira versão (de 21/11/2026) tinha um texto por pessoa; agora são várias tarefas, com exclusão lógica.
+        if (!TemColuna("planos_sprint", "deleted_at"))
+        {
+            Database.ExecuteSqlRaw("""
+                alter table planos_sprint add column deleted_at text null;
+                alter table planos_sprint add column excluido_por_id integer null;
+                drop index if exists "IX_planos_sprint_sprint_id_pessoa_id";
+                create index "IX_planos_sprint_sprint_id_pessoa_id" on planos_sprint ("sprint_id", "pessoa_id");
+                """);
+        }
+
+        // O item da sprint era feito/não feito (coluna feito, de 21/11/2026); virou um status, com texto livre.
+        if (!TemColuna("planos_sprint", "situacao"))
+        {
+            Database.ExecuteSqlRaw("alter table planos_sprint add column situacao text not null default 'Parado'");
+            if (TemColuna("planos_sprint", "feito"))
+            {
+                Database.ExecuteSqlRaw("update planos_sprint set situacao = 'Feito' where feito = 1");
+            }
+        }
+
+        if (!TemColuna("tarefas", "tags"))
+        {
+            Database.ExecuteSqlRaw("alter table tarefas add column tags text not null default '[]'");
+            Database.ExecuteSqlRaw("alter table tarefas add column checklist text not null default '[]'");
+        }
+
+        if (!TemColuna("triagens", "urgente"))
+        {
+            Database.ExecuteSqlRaw("alter table triagens add column urgente integer not null default 0");
+            Database.ExecuteSqlRaw("update triagens set urgente = 1 where titulo in ('Emergência', 'Muito urgente', 'Urgente', 'Urgência')");
+        }
+
+        // Ferramentas de planejamento, uma vez só (user_version < 1): senão uma permissão que o admin
+        // tirou voltaria a cada inicialização. Todo papel ganha o padrão novo; os extras, só o Gestor.
+        if (Database.SqlQuery<int>($"select user_version as Value from pragma_user_version").Single() < 1)
+        {
+            foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
+            {
+                var atuais = papel.Permissoes ?? [];
+                var novas = Papel.Padrao.Where(p => p.Split('.')[0] is "planner" or "ausencias" or "lembretes").ToList();
+                if (papel.Nome == "Gestor")
+                {
+                    novas.AddRange(Papel.ExtrasDoGestor);
+                }
+                papel.Permissoes = [.. atuais.Union(novas)];
+            }
+            SaveChanges();
+            Database.ExecuteSqlRaw("pragma user_version = 1");
+        }
+
+        // Post-its, uma vez só (user_version < 2), pelo mesmo motivo: todo papel ganha postits.usar.
+        if (Database.SqlQuery<int>($"select user_version as Value from pragma_user_version").Single() < 2)
+        {
+            foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
+            {
+                papel.Permissoes = [.. (papel.Permissoes ?? []).Union(["postits.usar"])];
+            }
+            SaveChanges();
+            Database.ExecuteSqlRaw("pragma user_version = 2");
+        }
+
+        // Quadros e colunas por projeto. Projeto sem quadro continua com o quadro de sempre (os seis status).
+        if (!TemTabela("quadros"))
+        {
+            Database.ExecuteSqlRaw("""
+                create table quadros ("id" integer primary key autoincrement not null, "projeto_id" integer not null, "nome" text not null,
+                    "token_de_email" text null, "status_do_email" text not null, "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer,
+                    foreign key ("projeto_id") references projetos ("id") on delete cascade);
+                create index "IX_quadros_projeto_id" on quadros ("projeto_id");
+                create unique index "IX_quadros_token_de_email" on quadros ("token_de_email");
+                create table colunas ("id" integer primary key autoincrement not null, "quadro_id" integer not null, "titulo" text not null,
+                    "status" text not null, "ordem" integer not null, "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer,
+                    foreign key ("quadro_id") references quadros ("id") on delete cascade);
+                create unique index "IX_colunas_quadro_id_status" on colunas ("quadro_id", "status") where deleted_at is null;
+                """);
+        }
+
+        // Cada quadro com as suas tarefas e colunas livres (várias podem contar como o mesmo status).
+        if (!TemColuna("tarefas", "quadro_id"))
+        {
+            Database.ExecuteSqlRaw("""
+                alter table tarefas add column quadro_id integer null references quadros ("id") on delete set null;
+                alter table tarefas add column coluna_id integer null references colunas ("id") on delete set null;
+                create index "IX_tarefas_quadro_id" on tarefas ("quadro_id");
+                create index "IX_tarefas_coluna_id" on tarefas ("coluna_id");
+                drop index if exists "IX_colunas_quadro_id_status";
+                create index if not exists "IX_colunas_quadro_id" on colunas ("quadro_id");
+                """);
+            EncaixarTarefasSemQuadro();
+        }
+
+        // Projeto sem quadro (os de antes dos quadros) ganha o "Principal", com as tarefas dele.
+        var semQuadro = Projetos.Where(p => !Quadros.Any(q => q.ProjetoId == p.Id)).Select(p => p.Id).ToList();
+        if (semQuadro.Count > 0)
+        {
+            Quadros.AddRange(semQuadro.Select(id => Quadro.Novo(id, "Principal")));
+            SaveChanges();
+            EncaixarTarefasSemQuadro();
+        }
+
+        // Urgente virou um campo da tarefa. As que a matriz já tratava como urgentes (triagem urgente ou prazo vencido)
+        // começam marcadas; em SQL para não mexer no updated_at.
+        if (!TemColuna("tarefas", "urgente"))
+        {
+            Database.ExecuteSqlRaw("""
+                alter table tarefas add column urgente integer not null default 0;
+                update tarefas set urgente = 1
+                where triagem_id in (select id from triagens where urgente = 1)
+                   or (prazo is not null and status <> 'Concluída' and substr(prazo, 1, 10) <= date('now', 'localtime'));
+                """);
+        }
+
+        // "Aberta" deixou de existir: a tarefa ainda não começada é "A fazer".
+        Database.ExecuteSqlRaw("update tarefas set status = 'A fazer' where status = 'Aberta'");
     }
 }
 
@@ -318,6 +632,11 @@ public class ConversorData() : ValueConverter<DateOnly, string>(
 public class ConversorDataHora() : ValueConverter<DateTime, string>(
     d => d.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
     s => DateTime.Parse(s, CultureInfo.InvariantCulture, DateTimeStyles.None));
+
+/// <summary>Hora sem data: "09:30:00".</summary>
+public class ConversorHora() : ValueConverter<TimeOnly, string>(
+    h => h.ToString("HH:mm:ss", CultureInfo.InvariantCulture),
+    s => TimeOnly.ParseExact(s, "HH:mm:ss", CultureInfo.InvariantCulture));
 
 /// <summary>Colunas JSON com lista de textos (permissões, escopos, nomes de anexos).</summary>
 public class ConversorLista() : ValueConverter<List<string>, string>(

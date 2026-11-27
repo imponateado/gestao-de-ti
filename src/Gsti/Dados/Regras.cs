@@ -23,10 +23,11 @@ public partial class Banco
         || Mensagens.Any(m => m.TarefaId == tarefa.Id && m.AutorId == pessoa.Id);
 
     /// <summary>Grava na conversa da tarefa uma linha automática, assinada por quem está logado (se houver).</summary>
-    public void RegistrarEvento(int tarefaId, string texto)
+    public Mensagem RegistrarEvento(int tarefaId, string texto)
     {
-        Mensagens.Add(new Mensagem { TarefaId = tarefaId, Tipo = Mensagem.TipoEvento, Texto = texto, AutorId = UsuarioAtualId });
+        var evento = Mensagens.Add(new Mensagem { TarefaId = tarefaId, Tipo = Mensagem.TipoEvento, Texto = texto, AutorId = UsuarioAtualId }).Entity;
         SaveChanges();
+        return evento;
     }
 
     /// <summary>
@@ -92,6 +93,27 @@ public partial class Banco
 
     /// <summary>Papéis em ordem alfabética.</summary>
     public List<Papel> PapeisEmOrdem() => Papeis.ToList().EmOrdemAlfabetica(p => p.Nome);
+
+    /// <summary>Ausências que cobrem algum dia de de..ate, com a pessoa.</summary>
+    /// <summary>A sprint semanal que começa nessa segunda (de segunda a domingo); criada (sem salvar) se ainda não existe.</summary>
+    public Sprint SprintDaSemana(DateOnly segunda) =>
+        Sprints.FirstOrDefault(s => s.Inicio == segunda && s.Fim == segunda.AddDays(6))
+        ?? Sprints.Add(new Sprint
+        {
+            Nome = "Semana de " + segunda.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture),
+            Inicio = segunda, Fim = segunda.AddDays(6),
+        }).Entity;
+
+    public List<Ausencia> AusenciasEntre(DateOnly de, DateOnly ate) => Ausencias.Include(a => a.Pessoa)
+        .Where(a => a.Inicio <= ate && a.Inicio >= de.AddDays(-366)) // ponytail: o máximo são 366 dias; o Fim() exato é conferido em memória
+        .ToList().Where(a => a.Fim() >= de).OrderBy(a => a.Inicio).ToList();
+
+    /// <summary>Quantos lembretes da pessoa tocam hoje ou já deviam ter tocado (o número do sino).</summary>
+    public int LembretesDeHoje(int pessoaId)
+    {
+        var fim = Relogio.Hoje.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        return Lembretes.Where(l => l.PessoaId == pessoaId).ToList().Count(l => l.TocaEm() < fim);
+    }
 
     /// <summary>Pessoas ativas em ordem alfabética (sem as solicitações pendentes).</summary>
     public List<Pessoa> PessoasAtivasEmOrdem() => Pessoas.Where(p => p.Situacao == Pessoa.Ativa).ToList().EmOrdemAlfabetica(p => p.Nome, p => p.Id);

@@ -1,0 +1,50 @@
+@model RelatorioDoDia.Tela
+@using System.Globalization
+@{
+    var dia = Model.Dia.ToString("dddd, d 'de' MMMM", CultureInfo.GetCultureInfo("pt-BR"));
+}
+
+<section class="inicio-painel" aria-labelledby="hoje">
+<h3 id="hoje">Hoje <span class="hoje-dia">@dia</span></h3>
+
+@* Indicadores do dia nas tarefas que você vê; os que têm destino levam à lista que explica o número. *@
+<ul class="hoje-indicadores" aria-label="Indicadores do dia">
+  @foreach (var i in Model.Indicadores)
+  {
+    var classe = "hoje-indicador" + (i.Alerta && i.Valor > 0 ? " alerta" : "");
+    <li class="@classe">
+      @if (i.Link is not null)
+      {
+        <a href="@i.Link"><strong>@i.Valor</strong> <span>@i.Nome</span> <small>@i.Detalhe</small></a>
+      }
+      else
+      {
+        <strong>@i.Valor</strong> <span>@i.Nome</span> <small>@i.Detalhe</small>
+      }
+    </li>
+  }
+</ul>
+
+<h4 class="hoje-titulo">O que mudou hoje</h4>
+@if (Model.Tarefas.Count == 0)
+{
+  <p class="quadro-vazio">Nada importante mudou hoje nas suas tarefas.</p>
+}
+else
+{
+  <ul class="visao-atividade">
+    @foreach (var r in Model.Tarefas)
+    {
+      var notas = new List<string>();
+      if (r.AbertaHoje) notas.Add("aberta hoje");
+      if (r.Mensagens > 0) notas.Add(r.Mensagens == 1 ? "1 mensagem" : $"{r.Mensagens} mensagens");
+      <li>
+        <time datetime="@r.Ultima?.ToString("yyyy-MM-ddTHH:mm")">@r.Ultima?.ToString("HH:mm")</time>
+        <span><span class="card-numero">#@r.Tarefa.Numero()</span> <strong>@r.Tarefa.Titulo</strong></span>
+        <span class="visao-evento-texto">@(r.MudouStatus ? $"{r.De} → {r.Tarefa.Status}" : r.Tarefa.Status)</span>
+        <span class="visao-meta">@string.Join(" · ", notas)</span>
+      </li>
+    }
+  </ul>
+}
+</section>

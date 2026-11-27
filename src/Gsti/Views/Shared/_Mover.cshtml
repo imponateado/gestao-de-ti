@@ -1,0 +1,12 @@
+@* "Mover para…": a mesma ação do arrastar, por botão (teclado e toque). O arrastar.js lista as áreas. *@
+<dialog id="mover" class="folha" aria-labelledby="mover-titulo">
+  <h2 id="mover-titulo">Mover para…</h2>
+  @* Só em card que veio de e-mail (data-de-email): depois de mover, responde na conversa dele com a tarefa inteira. *@
+  <label class="folha-email" data-mover-email hidden>
+    <input type="checkbox" data-avisar-email> Avisar por e-mail na conversa (status novo, dados e todas as mensagens)
+  </label>
+  <ul class="folha-opcoes" data-mover-opcoes></ul>
+  <div class="modal-acoes">
+    <button class="botao" type="button" data-cancelar>Cancelar</button>
+  </div>
+</dialog>

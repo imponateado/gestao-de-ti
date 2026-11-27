@@ -1,4 +1,5 @@
 @model List<TimeController.Linha>
+@section subabas { @await Html.PartialAsync("~/Views/Pessoa/_Subabas.cshtml") }
 @{ var acoes = PodeAlgum("times.editar", "times.excluir"); }
 
 <div class="barra">
@@ -83,8 +84,8 @@
         <label>Nome <input name="nome" required maxlength="60" autocomplete="off"></label>
       </div>
       <div class="modal-acoes">
-        <button aria-label="Cancelar" title="Cancelar" class="botao so-icone" type="button" data-cancelar>@Icone("fechar")</button>
-        <button aria-label="Salvar" title="Salvar" class="botao so-icone cheio" type="submit">@Icone("salvar")</button>
+        <button class="botao" type="button" data-cancelar>Cancelar</button>
+        <button class="botao cheio" type="submit">Salvar</button>
       </div>
     </form>
   </dialog>

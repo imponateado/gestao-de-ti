@@ -335,7 +335,7 @@ public class EmailsTest : TesteBase
             .AssertSee("form=\"reprovar-conversa\"", false)
             .AssertDontSee($"/emails/{primeiro.Id}/reprovar", false);
 
-        Put($"/emails/{primeiro.Id}", new { titulo = "Impressora do 3º andar", status = "Aberta", responsavel_id = _eu.Id, prazo = "20/11/2026" })
+        Put($"/emails/{primeiro.Id}", new { titulo = "Impressora do 3º andar", status = "A fazer", responsavel_id = _eu.Id, prazo = "20/11/2026" })
             .Seguir().AssertSee("criada a partir do e-mail");
 
         var tarefa = Banco.Tarefas.Single();
@@ -357,7 +357,7 @@ public class EmailsTest : TesteBase
         Assert.Equal(2, Banco.Mensagens.Count(m => m.TarefaId == tarefa.Id && m.Impressao != null));
 
         // Aprovar de novo não cria outra tarefa.
-        Put($"/emails/{primeiro.Id}", new { titulo = "De novo", status = "Aberta" }).Seguir().AssertSee("já foi revisado");
+        Put($"/emails/{primeiro.Id}", new { titulo = "De novo", status = "A fazer" }).Seguir().AssertSee("já foi revisado");
         Assert.Equal(1, Banco.Tarefas.Count());
     }
 
@@ -417,7 +417,7 @@ public class EmailsTest : TesteBase
 
         EntrarComo("Outra", "outra@teste.com", admin: false);
         Get("/emails").AssertOk().AssertSee("Nenhum e-mail recebido");
-        Put($"/emails/{email.Id}", new { titulo = "x", status = "Aberta" }).AssertForbidden();
+        Put($"/emails/{email.Id}", new { titulo = "x", status = "A fazer" }).AssertForbidden();
         Post($"/emails/{email.Id}/reprovar").AssertForbidden();
         Assert.Equal(EmailRecebido.Pendente, Banco.EmailsRecebidos.Single().Situacao);
     }
@@ -436,12 +436,12 @@ public class EmailsTest : TesteBase
         Get("/emails").AssertSee("Impressora parou").AssertSee("Revisar");
 
         Cliente.DefaultRequestHeaders.Referrer = new Uri("http://localhost/emails");
-        Put($"/emails/{email.Id}", new { titulo = "", status = "Aberta" }).AssertRedirect("/emails").AssertSessionHasErrors("titulo");
+        Put($"/emails/{email.Id}", new { titulo = "", status = "A fazer" }).AssertRedirect("/emails").AssertSessionHasErrors("titulo");
         Put($"/emails/{email.Id}", new { titulo = "x", status = "Inventado" }).AssertSessionHasErrors("status");
         Assert.Equal((0, EmailRecebido.Pendente), (Banco.Tarefas.Count(), Banco.EmailsRecebidos.Single().Situacao));
 
         // Aprovado, o primeiro e-mail entra inteiro na conversa, com o trecho citado (é o contexto).
-        Put($"/emails/{email.Id}", new { titulo = "Impressora", status = "Aberta" }).AssertRedirect("/emails");
+        Put($"/emails/{email.Id}", new { titulo = "Impressora", status = "A fazer" }).AssertRedirect("/emails");
         var mensagem = MensagensDa(Banco.Tarefas.Single()).First();
         Assert.Equal(("A impressora não liga.\n\n> Texto citado", (string?)email.Impressao), (mensagem.Texto.Replace("\r\n", "\n"), mensagem.Impressao));
     }
@@ -586,7 +586,7 @@ public class EmailsTest : TesteBase
 
         // Aprovar a partir de qualquer e-mail da conversa cria uma tarefa só, com ela inteira e em ordem.
         var resposta = Banco.EmailsRecebidos.Single(e => e.IdExterno == "n4");
-        Put($"/emails/{resposta.Id}", new { titulo = "Nota fiscal de julho", status = "Aberta" }).AssertRedirect("/emails");
+        Put($"/emails/{resposta.Id}", new { titulo = "Nota fiscal de julho", status = "A fazer" }).AssertRedirect("/emails");
 
         var tarefa = Banco.Tarefas.Single();
         Assert.Equal(
@@ -671,7 +671,7 @@ public class EmailsTest : TesteBase
         Assert.Equal(0, Banco.Pessoas.Count(p => p.Situacao == Pessoa.Pendente));
 
         var email = Banco.EmailsRecebidos.Single();
-        Put($"/emails/{email.Id}", new { titulo = "Nota", status = "Aberta" }).AssertRedirect("/emails");
+        Put($"/emails/{email.Id}", new { titulo = "Nota", status = "A fazer" }).AssertRedirect("/emails");
         var tarefa = Banco.Tarefas.Single();
 
         // Entram o remetente e quem estava em Para/Cc; o dono da caixa e quem já existe, não.
@@ -744,7 +744,7 @@ public class EmailsTest : TesteBase
 
         _baixados = [];
         var primeiro = Banco.EmailsRecebidos.Single(e => e.IdExterno == "m1");
-        Put($"/emails/{primeiro.Id}", new { titulo = "Nota", status = "Aberta" }).AssertRedirect("/emails");
+        Put($"/emails/{primeiro.Id}", new { titulo = "Nota", status = "A fazer" }).AssertRedirect("/emails");
 
         // Na aprovação, só os e-mails com anexo são baixados de novo, uma vez cada.
         Assert.Equal(["m1", "m2"], _baixados.Order());
@@ -781,12 +781,55 @@ public class EmailsTest : TesteBase
 
         _brutos.Remove("m1"); // apagado da caixa antes da aprovação
         var email = Banco.EmailsRecebidos.Single();
-        Put($"/emails/{email.Id}", new { titulo = "Print", status = "Aberta" }).AssertRedirect("/emails");
+        Put($"/emails/{email.Id}", new { titulo = "Print", status = "A fazer" }).AssertRedirect("/emails");
 
         var tarefa = Banco.Tarefas.Single();
         Assert.Equal(0, Banco.Anexos.Count());
         Assert.Contains(MensagensDa(tarefa), m => m.Tipo == Mensagem.TipoEvento
             && m.Texto.StartsWith("Os anexos do e-mail de João Cliente") && m.Texto.EndsWith("não puderam ser baixados."));
         Assert.Equal("Veja o print.", MensagensDa(tarefa).Single(m => m.Tipo == Mensagem.TipoMensagem).Texto.Trim());
+    }
+
+    [Fact]
+    public async Task Email_para_o_endereco_de_um_quadro_vira_tarefa_nele_sem_revisao()
+    {
+        var conexao = CriarGmail();
+        var ana = CriarPessoa("Ana", "ana@teste.com");
+        CriarTarefa("Tarefa com tag", extra: t => t.Tags = ["portal"]);
+        var projeto = new Projeto { Nome = "Portal" };
+        Banco.Projetos.Add(projeto);
+        Banco.SaveChanges();
+        var quadro = Quadro.Novo(projeto.Id, "Principal");
+        (quadro.TokenDeEmail, quadro.StatusDoEmail) = ("tok123", "Backlog");
+        Banco.Quadros.Add(quadro);
+        Banco.SaveChanges();
+
+        _brutos["m1"] = Eml("m1@cliente", "RE: Login quebrado #Portal #nova @ana", "Não entra.", to: "eu+TOK123@gmail.com");
+        _brutos["m2"] = Eml("m2@cliente", "Endereço antigo", "Texto.", to: "eu+revogado@gmail.com");
+        FingirGmail([Msg("m1", "t1"), Msg("m2", "t2")]);
+        await Buscar(conexao);
+
+        var tarefa = Banco.Tarefas.Single(t => t.ProjetoId == projeto.Id);
+        Assert.Equal(("Login quebrado #nova", "Backlog", ana.Id), (tarefa.Titulo, tarefa.Status, tarefa.ResponsavelId));
+        Assert.Equal(["portal"], tarefa.Tags);
+        Assert.Contains(MensagensDa(tarefa), m => m.Texto.Trim() == "Não entra.");
+        Assert.Equal(EmailRecebido.Aprovado, Banco.EmailsRecebidos.Single(e => e.IdExterno == "m1").Situacao);
+        Assert.Equal(EmailRecebido.Pendente, Banco.EmailsRecebidos.Single(e => e.IdExterno == "m2").Situacao);
+    }
+
+    [Fact]
+    public async Task Resposta_a_um_envio_do_card_entra_na_tarefa()
+    {
+        var conexao = CriarGmail();
+        var tarefa = CriarTarefa("Impressora");
+        Banco.RegistrarEvento(tarefa.Id, "Enviada por e-mail para joao@cliente.com.").Impressao = EmailRecebido.ImpressaoDoId("envio@gsti");
+        Banco.SaveChanges();
+
+        _brutos["m1"] = Eml("r1@cliente", "Re: [#1] Impressora", "Resolvido aqui.", responde: "envio@gsti");
+        FingirGmail([Msg("m1", "t1")]);
+        await Buscar(conexao);
+
+        Assert.Equal(EmailRecebido.Adicionado, Banco.EmailsRecebidos.Single().Situacao);
+        Assert.Contains(MensagensDa(tarefa), m => m.Texto.Trim() == "Resolvido aqui.");
     }
 }

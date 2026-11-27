@@ -162,7 +162,7 @@ public class RecebimentoDeEmails(Banco banco, LeitorDeEml leitor, Disco disco, C
         await GravarMensagem(primeiro, tarefa, primeiro.Corpo);
         primeiro.Situacao = EmailRecebido.Aprovado;
         primeiro.TarefaId = tarefa.Id;
-        banco.SaveChanges();
+        Salvar(primeiro); // o que chega pelo endereço de um quadro ainda não está no banco
 
         foreach (var resposta in conversa)
         {
@@ -219,8 +219,43 @@ public class RecebimentoDeEmails(Banco banco, LeitorDeEml leitor, Disco disco, C
             return;
         }
 
+        // Enviado ao endereço de um quadro (voce+token@...): vira tarefa direto, sem revisão. Dentro de uma aprovação
+        // (respostas da conversa) já caiu na tarefa acima.
+        if (banco.Database.CurrentTransaction is null && QuadroDoEndereco(email) is { } quadro && !ConversaReprovada(email))
+        {
+            await Aprovar(email, tarefa => PreencherPeloQuadro(tarefa, email, quadro));
+            return;
+        }
+
         email.Situacao = ConversaReprovada(email) ? EmailRecebido.Reprovado : EmailRecebido.Pendente;
         Salvar(email);
+    }
+
+    private Quadro? QuadroDoEndereco(EmailRecebido email)
+    {
+        var destinatarios = $"{email.Para} {email.Cc}";
+        if (!destinatarios.Contains('+')) return null;
+        return banco.Quadros.Where(q => q.TokenDeEmail != null).ToList()
+            .FirstOrDefault(q => destinatarios.Contains("+" + q.TokenDeEmail + "@", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Título = assunto sem "Re:"/"Fwd:" e sem os atalhos; #tag (que já existe) e @apelido (começo do e-mail de uma pessoa ativa).</summary>
+    private void PreencherPeloQuadro(Tarefa tarefa, EmailRecebido email, Quadro quadro)
+    {
+        var tags = banco.Tarefas.Select(t => t.Tags).ToList().SelectMany(t => t).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var pessoas = banco.Pessoas.Where(p => p.Situacao == Pessoa.Ativa).ToList()
+            .GroupBy(p => p.Email.Split('@')[0], StringComparer.OrdinalIgnoreCase).Where(g => g.Count() == 1)
+            .ToDictionary(g => g.Key, g => g.Single(), StringComparer.OrdinalIgnoreCase);
+        var (titulo, achadas, apelidos) = Quadro.LerAtalhos(email.TituloSugerido(), tags, pessoas.Keys);
+
+        tarefa.Titulo = titulo == "" ? EmailRecebido.TituloAPreencher : titulo;
+        tarefa.Status = quadro.StatusDoEmail;
+        tarefa.ProjetoId = quadro.ProjetoId;
+        tarefa.QuadroId = quadro.Id;
+        tarefa.Tags = achadas;
+        // Sem @apelido, fica com o dono da caixa que recebeu (senão a tarefa só seria vista por quem vê todas).
+        tarefa.ResponsavelId = apelidos.Count > 0 ? pessoas[apelidos[0]].Id
+            : (email.Conexao ?? banco.Conexoes.First(c => c.Id == email.ConexaoId)).PessoaId;
     }
 
     private void Salvar(EmailRecebido email)

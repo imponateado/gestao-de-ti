@@ -1,0 +1,20 @@
+@* As abas do Kanban: as visões das mesmas tarefas (cada aba leva os filtros junto) e "Recebidos", a revisão dos e-mails
+   que viram card (a tela /emails, que mostra estas mesmas abas no topo). *@
+@model (string Atual, KanbanController.Filtro Filtro)
+@{
+    var icones = new Dictionary<string, string>
+    {
+        ["quadro"] = "kanban", ["lista"] = "tarefas", ["tabela"] = "tabela",
+        ["calendario"] = "planner", ["gantt"] = "gantt", ["eisenhower"] = "eisenhower", ["atividade"] = "atividade",
+    };
+}
+<div class="quadro-visoes" role="navigation" aria-label="Visões">
+  @foreach (var (chave, nome) in KanbanController.Visoes.Where(v => v.Key != "eisenhower" || Pode("eisenhower.ver")))
+  {
+    <a @(Se(Model.Atual == chave, "aria-current=\"page\"")) href="@Model.Filtro.Url(chave)">@Icone(icones[chave])@nome</a>
+  }
+  @if (Pode("emails.usar"))
+  {
+    <a @(Se(Model.Atual == "recebidos", "aria-current=\"page\"")) href="/emails">@Icone("emails")Recebidos</a>
+  }
+</div>

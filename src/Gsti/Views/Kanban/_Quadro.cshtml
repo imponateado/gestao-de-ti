@@ -1,0 +1,145 @@
+@* "+ Novo quadro" para qualquer projeto e, com um quadro escolhido no filtro, "+ Nova coluna" e o painel do quadro: nome, colunas (título, ordem, excluir movendo
+   as tarefas) e o endereço de e-mail que cria tarefas nele. Formulários simples, sem JS. *@
+@model KanbanController.Tela
+@{
+    var quadro = Model.Quadro;
+    var quadros = Model.Quadros ?? [];
+    var podeEditar = Pode("projetos.editar");
+    var projetoId = Model.Filtro.ProjetoId;
+    var colunas = quadro?.Colunas.OrderBy(c => c.Ordem).ThenBy(c => c.Id).ToList() ?? [];
+    var caixas = Model.Caixas ?? [];
+    // Os cards que a coluna mostra (o servidor confere de novo, contando também as concluídas antigas).
+    int CardsNa(Coluna c) => Model.Colunas.FirstOrDefault(g => g.ColunaId == c.Id)?.Cards.Count ?? 0;
+}
+
+<div class="quadro-quadros nao-imprimir">
+  @if (podeEditar && Model.Tarefas.Projetos.Count > 0)
+  {
+    <details class="quadro-mais">
+      <summary class="botao">+ Novo quadro</summary>
+      <form class="quadro-mais-painel quadro-filtros" method="post" action="/quadros">
+        @Csrf()
+        <label>Projeto
+          <select name="projeto_id" required>
+            @foreach (var p in Model.Tarefas.Projetos) { <option value="@p.Id" @(Se(p.Id == projetoId, "selected"))>@p.Nome</option> }
+          </select>
+        </label>
+        <label>Nome <input name="nome" required maxlength="60"></label>
+        <fieldset class="quadro-status">
+          <legend>Colunas</legend>
+          @foreach (var s in Tarefa.StatusPossiveis) { <label class="quadro-caixa"><input type="checkbox" name="status[]" value="@s" checked> @s</label> }
+        </fieldset>
+        <button class="botao cheio" type="submit">Criar quadro</button>
+      </form>
+    </details>
+  }
+  @if (podeEditar && quadro is not null)
+  {
+    <details class="quadro-mais">
+      <summary class="botao">+ Nova coluna</summary>
+      <div class="quadro-mais-painel">
+        <form class="quadro-filtros" method="post" action="/quadros/@quadro.Id/colunas">
+          @Csrf()
+          <label>Título <input name="titulo" required maxlength="60"></label>
+          <label>Conta como
+            <select name="status">@foreach (var s in Tarefa.StatusPossiveis) { <option @(Se(s == "Em andamento", "selected"))>@s</option> }</select>
+          </label>
+          <button class="botao cheio" type="submit">Adicionar coluna</button>
+        </form>
+        <p class="fraco">"Conta como" é o status que a tarefa ganha nesta coluna (para atraso, sprint e relatórios).</p>
+      </div>
+    </details>
+  }
+  @if (podeEditar && quadro is not null)
+  {
+    <details class="quadro-mais" @(Se(TemErros, "open"))>
+      <summary class="botao">@Icone("lapis")Quadro</summary>
+      <div class="quadro-mais-painel">
+        @ListaDeErros()
+
+        <form class="quadro-filtros" method="post" action="/quadros/@quadro.Id">
+          @Csrf() @Metodo("PUT")
+          <label>Nome <input name="nome" required maxlength="60" value="@quadro.Nome"></label>
+          <label>Tarefa que chega por e-mail entra em
+            <select name="status_do_email">
+              @foreach (var c in colunas.DistinctBy(c => c.Status)) { <option value="@c.Status" @(Se(c.Status == quadro.StatusDoEmail, "selected"))>@c.Titulo</option> }
+            </select>
+          </label>
+          <button class="botao" type="submit">Salvar</button>
+        </form>
+
+        <h3>Colunas</h3>
+        <ol class="quadro-colunas-config">
+          @foreach (var (c, i) in colunas.Select((c, i) => (c, i)))
+          {
+            <li>
+              <form class="em-linha" method="post" action="/colunas/@c.Id">
+                @Csrf() @Metodo("PUT")
+                <input name="titulo" required maxlength="60" value="@c.Titulo" aria-label="Título da coluna @c.Status">
+                <span class="fraco">(conta como @c.Status)</span>
+                <button class="botao" type="submit">Renomear</button>
+              </form>
+              @foreach (var (destino, rotulo, seta) in new[] { (i - 1, "Mover para a esquerda", "←"), (i + 1, "Mover para a direita", "→") })
+              {
+                if (destino < 0 || destino >= colunas.Count) continue;
+                <form class="em-linha" method="post" action="/colunas/@c.Id">
+                  @Csrf() @Metodo("PUT")
+                  <input type="hidden" name="ordem" value="@destino">
+                  <button class="botao so-icone" type="submit" title="@rotulo" aria-label="@rotulo">@seta</button>
+                </form>
+              }
+              @if (colunas.Count > 1 && CardsNa(c) == 0)
+              {
+                <form class="em-linha" method="post" action="/colunas/@c.Id" data-confirmar="Excluir a coluna @(c.Titulo)?" data-confirmar-acao="Excluir">
+                  @Csrf() @Metodo("DELETE")
+                  <button class="botao so-icone" type="submit" title="Excluir coluna" aria-label="Excluir coluna @c.Titulo">@Icone("lixeira")</button>
+                </form>
+              }
+              else if (colunas.Count > 1)
+              {
+                <span class="fraco">@CardsNa(c) card(s): esvazie para excluir</span>
+              }
+            </li>
+          }
+        </ol>
+        <h3>Criar tarefas por e-mail</h3>
+        @if (quadro.TokenDeEmail is null)
+        {
+          <p class="fraco">Gere um endereço: o que for enviado para ele vira tarefa neste quadro. No assunto, <code>#tag</code> marca uma tag que já existe e <code>@@nome</code> (o começo do e-mail da pessoa) define o responsável.</p>
+        }
+        else if (caixas.Count == 0)
+        {
+          <p class="fraco">Conecte uma conta de e-mail em Configurações → Conexões para ver o endereço deste quadro.</p>
+        }
+        else
+        {
+          <ul>@foreach (var caixa in caixas) { <li><code>@quadro.Endereco(caixa)</code></li> }</ul>
+          <p class="fraco">Chega na sua própria caixa (o "+" é aceito pelo Gmail e pelo Outlook) e vira tarefa na próxima busca, sem passar pela revisão.</p>
+        }
+        <form class="em-linha" method="post" action="/quadros/@quadro.Id/endereco" @(Se(quadro.TokenDeEmail is not null, "data-confirmar=\"Gerar um endereço novo? O atual para de funcionar.\" data-confirmar-acao=\"Gerar\""))>
+          @Csrf()
+          <button class="botao" type="submit">@(quadro.TokenDeEmail is null ? "Gerar endereço" : "Gerar outro endereço")</button>
+        </form>
+        @if (quadro.TokenDeEmail is not null)
+        {
+          <form class="em-linha" method="post" action="/quadros/@quadro.Id/endereco" data-confirmar="Desativar o endereço de e-mail deste quadro?" data-confirmar-acao="Desativar">
+            @Csrf() @Metodo("DELETE")
+            <button class="botao" type="submit">Desativar endereço</button>
+          </form>
+        }
+
+        @if (quadros.Count(q => q.ProjetoId == quadro.ProjetoId) > 1 && Model.Todos.Any())
+        {
+          <p class="fraco">Para excluir o quadro, esvazie-o antes (arraste os cards para outro quadro, com o filtro de quadro em "Todos").</p>
+        }
+        else if (quadros.Count(q => q.ProjetoId == quadro.ProjetoId) > 1)
+        {
+          <form class="em-linha" method="post" action="/quadros/@quadro.Id" data-confirmar="Excluir o quadro @(quadro.Nome)?" data-confirmar-acao="Excluir">
+            @Csrf() @Metodo("DELETE")
+            <button class="botao" type="submit">@Icone("lixeira")Excluir quadro</button>
+          </form>
+        }
+      </div>
+    </details>
+  }
+</div>
