@@ -112,16 +112,14 @@ public class KanbanTest : TesteBase
 
         Get("/kanban").AssertForbidden();
         Get("/kanban/tarefas.csv").AssertForbidden();
-        Get("/tarefas").AssertForbidden();
     }
 
     [Fact]
-    public void Tarefas_leva_a_tabela_do_kanban_com_as_concluidas_antigas()
+    public void Tabela_do_kanban_mostra_as_concluidas_antigas()
     {
         EntrarComo();
         CriarTarefa("Concluída faz tempo", "Concluída", t => t.UpdatedAt = Relogio.Agora.AddDays(-60));
 
-        Get("/tarefas").AssertRedirect("/kanban?visao=tabela");
         Get("/kanban?visao=tabela").AssertOk().AssertSee("Concluída faz tempo").AssertDontSee("title=\"Tarefas\"", false);
         Get("/kanban").AssertDontSee("Concluída faz tempo");
     }

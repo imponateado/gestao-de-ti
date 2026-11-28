@@ -11,10 +11,6 @@ public class TarefaController : ControladorBase
 {
     public record Tela(List<Tarefa> Tarefas, List<Pessoa> Pessoas, List<Projeto> Projetos, List<Triagem> Triagens, List<SprintController.Linha> Sprints, List<Diretriz> Diretrizes);
 
-    /// <summary>A lista de tarefas é a visão Tabela do Kanban.</summary>
-    [HttpGet("/tarefas"), Pode("tarefas.ver")]
-    public IActionResult Index() => Redirect("/kanban?visao=tabela");
-
     /// <summary>As tarefas e o que o modal da tarefa (Tarefa/_Modal) precisa para os campos. Também usado pelo quadro.</summary>
     public static Tela MontarTela(Banco banco, List<Tarefa> tarefas) => new(
         tarefas,
@@ -50,7 +46,7 @@ public class TarefaController : ControladorBase
         ["checklist"] = tarefa.Checklist,
     };
 
-    /// <summary>Para onde voltar depois de salvar: a tela de onde o modal foi aberto (_voltar, só endereço local), senão a lista.</summary>
+    /// <summary>Para onde voltar depois de salvar: a tela de onde o modal foi aberto (_voltar, só endereço local), senão o Kanban.</summary>
     private string Destino(Entrada entrada) => entrada.Texto("_voltar") is { } voltar && Url.IsLocalUrl(voltar) ? voltar : "/kanban";
 
     [HttpPost("/tarefas"), Pode("tarefas.criar")]

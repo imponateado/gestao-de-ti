@@ -40,7 +40,7 @@ public class AutenticacaoTest : TesteBase
     [Fact]
     public void Sem_login_tudo_leva_para_a_tela_de_entrar()
     {
-        foreach (var caminho in new[] { "/", "/tarefas", "/pessoas", "/configuracoes", "/papeis", "/configuracoes/aparencia", "/configuracoes/passkeys" })
+        foreach (var caminho in new[] { "/", "/kanban", "/pessoas", "/configuracoes", "/papeis", "/configuracoes/aparencia", "/configuracoes/passkeys" })
         {
             Get(caminho).AssertRedirect("/entrar");
         }
