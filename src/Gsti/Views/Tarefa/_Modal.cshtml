@@ -143,6 +143,7 @@
             data-confirmar="Excluir esta tarefa? Ela sai do quadro; a conversa e os anexos ficam guardados." data-confirmar-acao="Excluir">
         @Csrf()
         @Metodo("DELETE")
+        <input type="hidden" name="_voltar" value="@(Context.Request.Path + Context.Request.QueryString)">
       </form>
     }
 

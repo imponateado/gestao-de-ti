@@ -46,7 +46,7 @@ public class TarefaController : ControladorBase
         ["checklist"] = tarefa.Checklist,
     };
 
-    /// <summary>Para onde voltar depois de salvar: a tela de onde o modal foi aberto (_voltar, só endereço local), senão o Kanban.</summary>
+    /// <summary>Para onde voltar depois de salvar ou excluir: a tela de onde o modal foi aberto (_voltar, só endereço local), senão o Kanban.</summary>
     private string Destino(Entrada entrada) => entrada.Texto("_voltar") is { } voltar && Url.IsLocalUrl(voltar) ? voltar : "/kanban";
 
     [HttpPost("/tarefas"), Pode("tarefas.criar")]
@@ -161,7 +161,7 @@ public class TarefaController : ControladorBase
     }
 
     [HttpDelete("/tarefas/{id:int}"), Pode("tarefas.excluir")]
-    public IActionResult Excluir(int id)
+    public async Task<IActionResult> Excluir(int id)
     {
         if (Banco.Tarefas.FirstOrDefault(t => t.Id == id) is not { } tarefa)
         {
@@ -176,7 +176,7 @@ public class TarefaController : ControladorBase
         Banco.RegistrarEvento(tarefa.Id, "Tarefa excluída.");
         Banco.Excluir(tarefa);
         Banco.SaveChanges();
-        return Voltar("/kanban", "Tarefa excluída.");
+        return Voltar(Destino(await LerEntrada()), "Tarefa excluída.");
     }
 
     private static string? Data(DateOnly? data) => data?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);

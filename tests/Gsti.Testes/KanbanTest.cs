@@ -259,4 +259,15 @@ public class KanbanTest : TesteBase
         Post("/tarefas", new { titulo = "Nova", status = "Backlog", _voltar = "/kanban?importantes=1" }).AssertRedirect("/kanban?importantes=1");
         Post("/tarefas", new { titulo = "Outra", status = "Backlog", _voltar = "https://exemplo.com/" }).AssertRedirect("/kanban");
     }
+
+    [Fact]
+    public void Excluir_pelo_kanban_volta_para_a_mesma_tela()
+    {
+        EntrarComo();
+        var tarefa = CriarTarefa("Duplicada");
+        var outra = CriarTarefa("Outra duplicada");
+
+        Delete($"/tarefas/{tarefa.Id}", new { _voltar = "/kanban?visao=calendario" }).AssertRedirect("/kanban?visao=calendario");
+        Delete($"/tarefas/{outra.Id}", new { _voltar = "https://exemplo.com/" }).AssertRedirect("/kanban");
+    }
 }
