@@ -112,7 +112,7 @@ public class TarefaController : ControladorBase
         }
         if (tarefa.Status != statusAntes)
         {
-            Banco.RegistrarEvento(tarefa.Id, $"Status: {statusAntes} → {tarefa.Status}");
+            Banco.RegistrarEvento(tarefa.Id, Mensagem.EventoDeStatus(statusAntes, tarefa.Status));
         }
         if (tarefa.Importante != importanteAntes)
         {

@@ -43,7 +43,7 @@ public class InicioController : ControladorBase
             .Select(t => new
             {
                 Tarefa = t,
-                Quando = t.Mensagens.Where(m => m.Tipo == Mensagem.TipoEvento && m.Texto.EndsWith("→ Concluída")).Max(m => m.CreatedAt),
+                Quando = t.Mensagens.Where(m => m.Tipo == Mensagem.TipoEvento && m.Texto.StartsWith(Mensagem.InicioDoEventoDeStatus) && m.Texto.EndsWith(Mensagem.FimDoEventoDeConcluida)).Max(m => m.CreatedAt),
             })
             .ToList()
             .Where(c => c.Quando is not null)

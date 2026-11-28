@@ -79,6 +79,16 @@ public class Mensagem : Registro
     public const string TipoEvento = "evento";
     public const string TextoPuro = "texto";
 
+    /// <summary>
+    /// O evento de mudança de status ("Status: A fazer → Concluída"). Quem grava e quem procura (a coluna Concluída do
+    /// Kanban, o relatório do dia, o Início) usam estes, para o texto não mudar só de um lado.
+    /// </summary>
+    public const string InicioDoEventoDeStatus = "Status: ";
+    public const string Seta = " → ";
+    public const string FimDoEventoDeConcluida = Seta + "Concluída";
+
+    public static string EventoDeStatus(string antes, string depois) => InicioDoEventoDeStatus + antes + Seta + depois;
+
     /// <summary>Como o texto de uma mensagem é lido. E-mails e eventos são sempre texto puro.</summary>
     public static readonly OrderedDictionary<string, string> Formatos = new() { [TextoPuro] = "Texto puro", ["markdown"] = "Markdown", ["html"] = "HTML" };
 

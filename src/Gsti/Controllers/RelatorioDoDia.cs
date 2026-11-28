@@ -35,7 +35,7 @@ public static class RelatorioDoDia
         var indicadores = new List<Indicador>
         {
             new("Abertas hoje", tarefas.Count(t => t.CreatedAt >= inicio), "tarefas criadas desde 00:00"),
-            new("Concluídas hoje", doDia.Count(m => m.Tipo == Mensagem.TipoEvento && m.Texto.StartsWith("Status:") && m.Texto.EndsWith("→ Concluída")),
+            new("Concluídas hoje", doDia.Count(m => m.Tipo == Mensagem.TipoEvento && m.Texto.StartsWith(Mensagem.InicioDoEventoDeStatus) && m.Texto.EndsWith(Mensagem.FimDoEventoDeConcluida)),
                 "passaram para Concluída", "/kanban"),
             new("Vencem hoje", abertas.Count(t => t.Prazo == hoje), "prazo para hoje", "/kanban?visao=calendario", Alerta: true),
             new("Atrasadas", abertas.Count(t => t.Prazo < hoje), "prazo já passou", "/kanban?visao=tabela", Alerta: true),
@@ -50,10 +50,10 @@ public static class RelatorioDoDia
         // Uma linha por tarefa com o saldo do dia; ida e volta de status sem conversa não é importante.
         var resumos = doDia.Include(m => m.Tarefa).ToList().GroupBy(m => m.TarefaId).Select(g =>
         {
-            var primeira = g.Where(m => m.Tipo == Mensagem.TipoEvento && m.Texto.StartsWith("Status: "))
+            var primeira = g.Where(m => m.Tipo == Mensagem.TipoEvento && m.Texto.StartsWith(Mensagem.InicioDoEventoDeStatus))
                 .OrderBy(m => m.CreatedAt).ThenBy(m => m.Id).FirstOrDefault();
             var tarefa = g.First().Tarefa!;
-            return new Resumo(tarefa, primeira?.Texto["Status: ".Length..].Split(" → ")[0], tarefa.CreatedAt >= inicio,
+            return new Resumo(tarefa, primeira?.Texto[Mensagem.InicioDoEventoDeStatus.Length..].Split(Mensagem.Seta)[0], tarefa.CreatedAt >= inicio,
                 g.Count(m => m.Tipo == Mensagem.TipoMensagem), g.Max(m => m.CreatedAt));
         }).Where(r => r.AbertaHoje || r.MudouStatus || r.Mensagens > 0).OrderByDescending(r => r.Ultima).ToList();
 
