@@ -270,4 +270,14 @@ public class KanbanTest : TesteBase
         Delete($"/tarefas/{tarefa.Id}", new { _voltar = "/kanban?visao=calendario" }).AssertRedirect("/kanban?visao=calendario");
         Delete($"/tarefas/{outra.Id}", new { _voltar = "https://exemplo.com/" }).AssertRedirect("/kanban");
     }
+
+    [Fact]
+    public void Csv_traz_as_concluidas_antigas_como_a_tabela()
+    {
+        EntrarComo();
+        CriarTarefa("Concluída faz tempo", "Concluída", t => t.UpdatedAt = Relogio.Agora.AddDays(-60));
+
+        Get("/kanban/tarefas.csv").AssertOk().AssertSee("Concluída faz tempo");
+        Get("/kanban?visao=tabela").AssertOk().AssertSee("Concluída faz tempo");
+    }
 }

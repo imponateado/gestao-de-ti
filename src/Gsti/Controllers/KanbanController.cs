@@ -118,12 +118,15 @@ public class KanbanController : ControladorBase
         .Select(col => new Grupo(col.Id.ToString(), col.Titulo, col.Status, col.Id, cards.Where(c => c.Tarefa.QuadroId == quadro.Id && quadro.ColunaDe(c.Tarefa) == col).ToList()))
         .ToList();
 
-    /// <summary>A planilha das tarefas do quadro (com os mesmos filtros), para abrir no Excel ou no Google Planilhas.</summary>
+    /// <summary>
+    /// A planilha das tarefas (com os mesmos filtros), para abrir no Excel ou no Google Planilhas. Traz o mesmo que a
+    /// visão Tabela (e o PDF dela), inclusive as concluídas há mais de 14 dias.
+    /// </summary>
     [HttpGet("/kanban/tarefas.csv"), Pode("tarefas.ver")]
     public async Task<IActionResult> Planilha()
     {
         var filtro = LerFiltro(await LerEntrada());
-        var cards = Ordenar(ComTag(Cards(Consultar(filtro)), filtro))
+        var cards = Ordenar(ComTag(Cards(Consultar(filtro, todas: true)), filtro))
             .OrderBy(c => Array.IndexOf(Tarefa.StatusPossiveis, c.Tarefa.Status)).ToList();
         string Data(DateOnly? d) => d?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "";
         string SimNao(bool b) => b ? "Sim" : "Não";
