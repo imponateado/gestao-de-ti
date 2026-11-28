@@ -1,8 +1,10 @@
+using Gsti.Modelos;
+
 namespace Gsti.Testes;
 
 public class PlanejamentoMenuTest : TesteBase
 {
-    private static readonly string[] Ferramentas = ["/planner", "/kanban", "/lembretes"];
+    private static readonly string[] Ferramentas = ["/planner", "/ausencias", "/kanban", "/lembretes"];
 
     /// <summary>O trecho de um &lt;nav&gt; da página: o menu lateral (sem aria-label) ou a barra inferior.</summary>
     private static string Trecho(string corpo, string abertura)
@@ -44,22 +46,32 @@ public class PlanejamentoMenuTest : TesteBase
     }
 
     [Fact]
-    public void Ausencias_saem_do_menu_e_entram_pelo_planner()
+    public void Ausencias_tem_aba_propria_e_continuam_no_planner()
     {
         EntrarComo("Ana", "ana@exemplo.com", "Analista", admin: false);
         var corpo = Get("/planner").AssertOk().Corpo;
-        Assert.DoesNotContain("href=\"/ausencias\"", Trecho(corpo, "<nav aria-label=\"Principal\">"));
+        Assert.Contains("href=\"/ausencias\"", Trecho(corpo, "<nav aria-label=\"Principal\">"));
         Assert.Contains("<a class=\"botao\" href=\"/ausencias\">Ausências</a>", corpo);
+        Get("/ausencias").AssertOk().AssertSee("<a href=\"/ausencias\" title=\"Ausências\" aria-current=\"page\">", false);
     }
 
     [Fact]
-    public void Times_e_ausencias_marcam_a_aba_de_que_fazem_parte()
+    public void Aba_de_ausencias_so_com_permissao()
+    {
+        Banco.Papeis.Add(new Papel { Nome = "Restrito", Permissoes = ["planner.ver"] });
+        Banco.SaveChanges();
+        EntrarComo("Ana", "ana@exemplo.com", "Restrito", admin: false);
+
+        Assert.DoesNotContain("href=\"/ausencias\"", Trecho(Get("/planner").AssertOk().Corpo, "<nav aria-label=\"Principal\">"));
+    }
+
+    [Fact]
+    public void Times_marcam_a_aba_de_que_fazem_parte()
     {
         EntrarComo();
         var times = Get("/times").AssertOk().AssertSee("<a href=\"/pessoas\" title=\"Pessoas\" aria-current=\"page\">", false).Corpo;
         Assert.Contains("<a href=\"/times\" aria-current=\"page\">Times</a>", Trecho(times, "<nav class=\"sub\""));
         Assert.DoesNotContain("title=\"Times\"", Trecho(times, "<nav aria-label=\"Principal\">"));
-        Get("/ausencias").AssertSee("<a href=\"/planner\" title=\"Planner semanal\" aria-current=\"page\">", false);
     }
 
     [Fact]
