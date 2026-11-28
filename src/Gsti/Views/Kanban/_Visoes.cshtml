@@ -46,8 +46,8 @@ else
 @switch (Model.Visao)
 {
   case "eisenhower":
-    @* As tarefas filtradas (sem as concluídas) nos quatro quadrantes; arrastar muda importante/urgente, como em /eisenhower. *@
-    @await Html.PartialAsync("~/Views/Eisenhower/_Matriz.cshtml", (EisenhowerController.Quadrantes(Model.Todos), Model.Visiveis))
+    @* As tarefas filtradas (sem as concluídas) nos quatro quadrantes; arrastar muda importante/urgente. *@
+    @await Html.PartialAsync("~/Views/Kanban/_Matriz.cshtml", (KanbanController.Quadrantes(Model.Todos), Model.Visiveis))
     break;
 
   case "lista":

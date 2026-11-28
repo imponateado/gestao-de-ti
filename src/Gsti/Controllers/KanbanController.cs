@@ -189,7 +189,7 @@ public class KanbanController : ControladorBase
         .OrderByDescending(c => c.Tarefa.Urgente).ThenBy(c => c.Tarefa.Prazo ?? DateOnly.MaxValue).ThenBy(c => c.Tarefa.Id)
         .ToList();
 
-    /// <summary>Os cards (tarefa, mensagens, anexos) de uma consulta de tarefas, com o que o card mostra. Também usado pela matriz.</summary>
+    /// <summary>Os cards (tarefa, mensagens, anexos) de uma consulta de tarefas, com o que o card mostra. </summary>
     public static List<Card> Cards(IQueryable<Tarefa> consulta) => consulta
         .Include(t => t.Responsavel).Include(t => t.Triagem).Include(t => t.Projeto).Include(t => t.Sprint)
         .Include(t => t.RelacionadasComoA).Include(t => t.RelacionadasComoB)
@@ -197,4 +197,26 @@ public class KanbanController : ControladorBase
         .Select(t => new Card(t, t.Mensagens.Count(m => m.Tipo == Mensagem.TipoMensagem), t.Mensagens.SelectMany(m => m.Anexos).Count(),
             t.Mensagens.Any(m => m.Impressao != null)))
         .ToList();
+
+    /// <summary>Um quadrante da matriz de Eisenhower: o endereço (data-quadrante), o nome, o eixo e a frase de ação.</summary>
+    public record Quadrante(string Chave, string Nome, bool Importante, bool Urgente, string Eixo, string Acao, string Vazio, List<Card> Cards);
+
+    /// <summary>A aba Eisenhower: os quatro quadrantes (importante × urgente) das tarefas não concluídas, por prazo.</summary>
+    public static List<Quadrante> Quadrantes(IEnumerable<Card> todos)
+    {
+        // Importante e Urgente são as duas caixas do modal da tarefa.
+        var cards = todos.Where(c => c.Tarefa.Status != "Concluída")
+            .OrderBy(c => c.Tarefa.Prazo ?? DateOnly.MaxValue).ThenBy(c => c.Tarefa.Id)
+            .ToList();
+
+        List<Card> Em(bool importante, bool urgente) => cards.Where(c => c.Tarefa.Importante == importante && c.Tarefa.Urgente == urgente).ToList();
+
+        return
+        [
+            new("fazer-agora", "Fazer agora", true, true, "Importante · urgente", "Faça você mesmo, hoje", "Nada pegando fogo", Em(true, true)),
+            new("agendar", "Agendar", true, false, "Importante · não urgente", "Reserve um horário para fazer", "Solte aqui o que merece um horário", Em(true, false)),
+            new("delegar", "Delegar", false, true, "Não importante · urgente", "Passe para quem possa fazer", "Nada para repassar agora", Em(false, true)),
+            new("eliminar", "Eliminar", false, false, "Não importante · não urgente", "Corte ou deixe para depois", "Nada para cortar agora", Em(false, false)),
+        ];
+    }
 }

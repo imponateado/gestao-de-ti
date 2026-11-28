@@ -204,16 +204,15 @@ Cada bloco aparece para quem pode ver a tela correspondente. Menu e botões não
 
 ## 6. Matriz de Eisenhower
 
-A **Matriz Eisenhower** separa as tarefas em quatro quadrantes, por importância e urgência:
+A **Matriz Eisenhower** é uma aba do Kanban (para gestores). Ela separa as tarefas filtradas em quatro quadrantes, por importância e urgência:
 
 | | Urgente | Não urgente |
 | --- | --- | --- |
 | **Importante** | **Fazer agora**: faça você mesmo, hoje | **Agendar**: reserve um horário |
 | **Não importante** | **Delegar**: passe para quem possa fazer | **Eliminar**: corte ou deixe para depois |
 
-- **Importante** vem do campo de mesmo nome na tarefa.
-- **Urgente** vem da triagem **ou do prazo**: a tarefa que vence hoje ou já venceu entra sozinha num quadrante urgente.
-- Arrastar um cartão para outro quadrante muda a tarefa (marca ou desmarca importante e troca a triagem). Uma tarefa com prazo vencendo não sai dos urgentes arrastando: mude o prazo antes.
+- **Importante** e **Urgente** são as duas caixas de mesmo nome na tarefa.
+- Arrastar um cartão para outro quadrante marca ou desmarca as caixas (a triagem não muda).
 
 ---
 

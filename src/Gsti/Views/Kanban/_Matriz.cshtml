@@ -1,5 +1,5 @@
-@* A matriz (quatro quadrantes com os cards): a página /eisenhower e a aba Eisenhower do Kanban. *@
-@model (List<EisenhowerController.Quadrante> Quadrantes, ISet<int> Visiveis)
+@* A matriz de Eisenhower (quatro quadrantes com os cards), na aba Eisenhower do Kanban. *@
+@model (List<KanbanController.Quadrante> Quadrantes, ISet<int> Visiveis)
 @* Computador: eixos rotulados (colunas = urgência, linhas = importância). Tablet e celular: sem eixos; o eixo vai no subtítulo. *@
 <div class="matriz">
   <span class="matriz-eixo eixo-urgente" aria-hidden="true">Urgente</span>

@@ -18,9 +18,10 @@ public class EisenhowerTest : TesteBase
         CriarTarefa("Tarefa-eliminar");
         CriarTarefa("Tarefa-concluida", "Concluída", t => (t.Importante, t.Urgente) = (true, true));
 
-        Get("/eisenhower").AssertOk()
+        var concluida = Banco.Tarefas.Single(t => t.Titulo == "Tarefa-concluida");
+        Get("/kanban?visao=eisenhower").AssertOk()
             .AssertSeeInOrder("Fazer agora", "Tarefa-agora", "Agendar", "Tarefa-agendar", "Delegar", "Tarefa-delegar", "Eliminar", "Tarefa-eliminar")
-            .AssertDontSee("Tarefa-concluida")
+            .AssertDontSee($"data-url=\"/tarefas/{concluida.Id}\"", false)
             .AssertSee("data-quadrante=\"fazer-agora\"", false).AssertSee("data-quadrante=\"eliminar\"", false);
     }
 
@@ -49,7 +50,7 @@ public class EisenhowerTest : TesteBase
         var concluida = CriarTarefa("Já concluída", "Concluída");
         Banco.Relacionar(aberta, concluida);
 
-        Get("/eisenhower").AssertOk().AssertSee($"&quot;relacionadas&quot;:[{concluida.Id}]", false);
+        Get("/kanban?visao=eisenhower").AssertOk().AssertSee($"&quot;relacionadas&quot;:[{concluida.Id}]", false);
     }
 
     [Fact]
@@ -66,16 +67,6 @@ public class EisenhowerTest : TesteBase
         GetJson($"/tarefas/{tarefa.Id}/mensagens")
             .AssertJsonFragment("texto", "Importante: não → sim")
             .AssertJsonFragment("texto", "Urgente: sim → não");
-    }
-
-    [Fact]
-    public void So_gestor_ve()
-    {
-        EntrarComo("Ana", "ana@exemplo.com", "Analista", admin: false);
-        Get("/eisenhower").AssertForbidden();
-
-        EntrarComo();
-        Get("/eisenhower").AssertOk();
     }
 
     [Fact]

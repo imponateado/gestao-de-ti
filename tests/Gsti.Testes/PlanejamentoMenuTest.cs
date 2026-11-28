@@ -90,6 +90,6 @@ public class PlanejamentoMenuTest : TesteBase
     {
         EntrarComo();
         Get("/lembretes").AssertSee("class=\"botao cheio flutuante\"", false).AssertSee("aria-label=\"Novo lembrete\"", false);
-        Get("/eisenhower").AssertDontSee("flutuante", false);
+        Get("/relatorios").AssertDontSee("flutuante", false);
     }
 }
