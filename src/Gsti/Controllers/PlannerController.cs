@@ -21,7 +21,7 @@ public class PlannerController : ControladorBase
     public IActionResult Index(string? semana, int? pessoa_id)
     {
         var referencia = DateOnly.TryParseExact(semana, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dia) ? dia : Relogio.Hoje;
-        var segunda = Segunda(referencia);
+        var segunda = Relogio.Segunda(referencia);
         var domingo = segunda.AddDays(6);
 
         var dono = Eu;
@@ -159,8 +159,6 @@ public class PlannerController : ControladorBase
         Banco.SaveChanges();
         return await Responder("Bloco desmarcado.", new { id = bloco.Id, data });
     }
-
-    public static DateOnly Segunda(DateOnly dia) => dia.AddDays(-(((int)dia.DayOfWeek + 6) % 7));
 
     /// <summary>Cada um mexe só nos próprios blocos, nem administrador mexe no planner alheio. false = pode.</summary>
     private bool Recusou([NotNullWhen(false)] BlocoDoPlanner? bloco, [NotNullWhen(true)] out IActionResult? recusa)

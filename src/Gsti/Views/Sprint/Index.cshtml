@@ -5,7 +5,7 @@
     string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     string Periodo(DateOnly segunda) => $"{Br(segunda)} a {segunda.AddDays(6).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}";
     var podeEditar = Pode("sprints.editar");
-    var estaSemana = SprintController.Segunda(Relogio.Hoje);
+    var estaSemana = Relogio.Segunda(Relogio.Hoje);
     var colunas = new[] { ("atual", Model.Atual), ("proxima", Model.Proxima) };
     string ClasseDoStatus(string s) => s switch { "Feito" => "concluida", "Em andamento" => "andamento", "Pausado" => "pausada", _ => "" };
 }

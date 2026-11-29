@@ -32,8 +32,6 @@ public class SprintController : ControladorBase
         .Select(s => new Linha(s, s.Tarefas.Count, s.Tarefas.Count(t => t.Status == "Concluída")))
         .ToList();
 
-    public static DateOnly Segunda(DateOnly dia) => dia.AddDays(-(((int)dia.DayOfWeek + 6) % 7));
-
     public static string Endereco(DateOnly semana) => "/sprints?semana=" + semana.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     [HttpGet("/sprints"), Pode("sprints.ver")]
@@ -79,7 +77,7 @@ public class SprintController : ControladorBase
     private async Task<(DateOnly Semana, bool PodeVer, List<Pessoa> Pessoas, Coluna Atual, Coluna Proxima)> Ler()
     {
         var entrada = await LerEntrada();
-        var semana = Segunda(DateOnly.TryParseExact(entrada.Texto("semana"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : Relogio.Hoje);
+        var semana = Relogio.Segunda(DateOnly.TryParseExact(entrada.Texto("semana"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : Relogio.Hoje);
 
         Coluna Montar(string titulo, DateOnly segunda) => new(titulo, segunda, Banco.PlanosDaSprint
             .Where(p => p.Sprint!.Inicio == segunda && p.Sprint.Fim == segunda.AddDays(6))
@@ -152,7 +150,7 @@ public class SprintController : ControladorBase
             .Campo("descricao", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(2000))
             .Validar();
 
-        var semana = Segunda(DateOnly.Parse(entrada.Texto("semana")!, CultureInfo.InvariantCulture));
+        var semana = Relogio.Segunda(DateOnly.Parse(entrada.Texto("semana")!, CultureInfo.InvariantCulture));
         plano.Sprint = Banco.SprintDaSemana(semana);
         plano.PessoaId = entrada.Inteiro("pessoa_id")!.Value;
         plano.Texto = entrada.Texto("descricao")!;

@@ -10,7 +10,7 @@ public class SprintTest : TesteBase
 {
     private static string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     private static string Br(DateOnly d) => d.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-    private static DateOnly EstaSemana => SprintController.Segunda(Relogio.Hoje);
+    private static DateOnly EstaSemana => Relogio.Segunda(Relogio.Hoje);
 
     private Resposta Incluir(DateOnly semana, Pessoa pessoa, string descricao) =>
         Post("/sprints/tarefas", new { semana = Iso(semana), pessoa_id = pessoa.Id, descricao });

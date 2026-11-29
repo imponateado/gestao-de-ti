@@ -1,6 +1,6 @@
 @using System.Globalization
 @{
-    var semana = SprintController.Segunda(Relogio.Hoje).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var semana = Relogio.Segunda(Relogio.Hoje).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }
 
 <div class="barra">

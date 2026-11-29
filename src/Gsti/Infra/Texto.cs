@@ -83,6 +83,9 @@ public static class Relogio
 
     public static DateOnly Hoje => DateOnly.FromDateTime(Agora);
 
+    /// <summary>A segunda-feira da semana do dia (a semana vai de segunda a domingo): Planner, Sprint semanal e Início.</summary>
+    public static DateOnly Segunda(DateOnly dia) => dia.AddDays(-(((int)dia.DayOfWeek + 6) % 7));
+
     public static DateTime ParaFuso(DateTimeOffset momento) =>
         DateTime.SpecifyKind(TimeZoneInfo.ConvertTime(momento, Fuso).DateTime, DateTimeKind.Unspecified);
 }

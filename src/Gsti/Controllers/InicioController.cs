@@ -31,7 +31,7 @@ public class InicioController : ControladorBase
     {
         var entrada = await LerEntrada();
         var dia = DateOnly.TryParseExact(entrada.Texto("semana"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : Relogio.Hoje;
-        var semana = dia.AddDays(-(((int)dia.DayOfWeek + 6) % 7));
+        var semana = Relogio.Segunda(dia);
         var dias = Enumerable.Range(0, 7).Select(semana.AddDays).ToList();
 
         // ponytail: conclusões calculadas em memória a partir dos eventos; levar para SQL se o volume de tarefas crescer muito.

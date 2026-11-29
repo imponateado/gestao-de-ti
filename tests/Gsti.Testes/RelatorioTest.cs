@@ -38,7 +38,7 @@ public class RelatorioTest : TesteBase
     {
         EntrarComo();
         var ana = CriarPessoa("Ana", "ana@exemplo.com");
-        var segunda = SprintController.Segunda(Relogio.Hoje);
+        var segunda = Relogio.Segunda(Relogio.Hoje);
         string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         Post("/sprints/tarefas", new { semana = Iso(segunda), pessoa_id = ana.Id, descricao = "Inventário" });
         Post("/sprints/tarefas", new { semana = Iso(segunda.AddDays(7)), pessoa_id = ana.Id, descricao = "=Fórmula" });
