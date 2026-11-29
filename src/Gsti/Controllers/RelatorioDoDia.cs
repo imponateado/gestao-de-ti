@@ -42,9 +42,11 @@ public static class RelatorioDoDia
         };
         if (Eu.TemPermissao("emails.usar"))
         {
-            indicadores.Add(new("E-mails para revisar",
-                Banco.EmailsRecebidos.Count(e => e.Conexao!.PessoaId == Eu.Id && e.Situacao == EmailRecebido.Pendente),
-                "esperando aprovação", "/emails", Alerta: true));
+            // Conta conversas, como a aba Recebidos: uma conversa com várias respostas é uma linha lá e uma tarefa ao aprovar.
+            var conversas = Banco.EmailsRecebidos.Where(e => e.Conexao!.PessoaId == Eu.Id && e.Situacao == EmailRecebido.Pendente)
+                .ToList().Select(e => e.ChaveDaConversa()).Distinct().Count();
+            indicadores.Add(new("E-mails para revisar", conversas, conversas == 1 ? "conversa esperando aprovação" : "conversas esperando aprovação",
+                "/emails", Alerta: true));
         }
 
         // Uma linha por tarefa com o saldo do dia; ida e volta de status sem conversa não é importante.

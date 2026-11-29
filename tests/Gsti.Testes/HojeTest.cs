@@ -123,4 +123,26 @@ public class HojeTest : TesteBase
             .AssertSeeInOrder("O que mudou hoje", "Indicadores da semana");
         Get("/hoje").AssertNotFound();
     }
+
+    [Fact]
+    public void Emails_para_revisar_conta_conversas_como_a_aba_recebidos()
+    {
+        var eu = EntrarComo();
+        var conexao = new Conexao
+        {
+            PessoaId = eu.Id, Provedor = "google", IdExterno = "g-1", Email = "eu@gmail.com",
+            EscoposConcedidos = [.. Conexao.Escopos["google"]], Pasta = "Label_1",
+        };
+        Banco.Conexoes.Add(conexao);
+        Banco.SaveChanges();
+        EmailRecebido Email(string id, string? thread, string situacao = EmailRecebido.Pendente) => new()
+        {
+            ConexaoId = conexao.Id, IdExterno = id, ThreadId = thread, Impressao = EmailRecebido.ImpressaoDoId(id), Corpo = "x", Situacao = situacao,
+        };
+        // Uma conversa com três e-mails, um e-mail sem conversa e uma conversa já aprovada: duas para revisar.
+        Banco.EmailsRecebidos.AddRange(Email("a1", "t-a"), Email("a2", "t-a"), Email("a3", "t-a"), Email("b1", null), Email("c1", "t-c", EmailRecebido.Aprovado));
+        Banco.SaveChanges();
+
+        Assert.Matches(@"<strong>2</strong> <span>E-mails para revisar</span>", Get("/inicio").AssertOk().AssertSee("conversas esperando aprovação").Corpo);
+    }
 }

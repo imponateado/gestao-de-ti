@@ -120,7 +120,7 @@ public class EmailRecebidoController(LeitorDeEml leitor, RecebimentoDeEmails rec
     private List<Conversa> Conversas(List<EmailRecebido> emails, Dictionary<int, Pessoa> pessoas)
     {
         return emails
-            .GroupBy(e => e.ThreadId is not null and not "" ? $"{e.ConexaoId}|{e.ThreadId}" : $"email-{e.Id}")
+            .GroupBy(e => e.ChaveDaConversa())
             .Select(grupo =>
             {
                 var lista = grupo.OrderBy(e => e.RecebidoEm ?? DateTime.MaxValue).ThenBy(e => e.Id).ToList();

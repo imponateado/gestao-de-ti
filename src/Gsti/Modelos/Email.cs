@@ -126,6 +126,12 @@ public class EmailRecebido : Registro
 
     public static string ImpressaoDoId(string messageId) => Texto.Sha256("id:" + messageId.Trim('<', '>', ' ', '\t', '\r', '\n'));
 
+    /// <summary>
+    /// A que conversa o e-mail pertence: a conversa do provedor dentro da mesma caixa; sem ela, o e-mail sozinho.
+    /// A aba Recebidos mostra uma linha por conversa, e aprovar uma conversa cria uma tarefa só.
+    /// </summary>
+    public string ChaveDaConversa() => !string.IsNullOrEmpty(ThreadId) ? $"{ConexaoId}|{ThreadId}" : $"email-{Id}";
+
     /// <summary>Título inicial do formulário: o assunto sem "RE:", "ENC:" e afins.</summary>
     public string TituloSugerido()
     {
