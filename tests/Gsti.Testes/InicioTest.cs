@@ -38,7 +38,7 @@ public class InicioTest : TesteBase
     }
 
     [Fact]
-    public void Plano_horas_e_reunioes_vem_do_planner()
+    public void Plano_e_horas_vem_do_planner()
     {
         var eu = EntrarComo();
         var bruno = CriarPessoa("Bruno", "bruno@exemplo.com");
@@ -51,9 +51,7 @@ public class InicioTest : TesteBase
         var resposta = Get("/inicio?semana=2026-11-16").AssertOk();
         Indicador(resposta, "plano", "50%");
         resposta.AssertSee("1 de 2 blocos feitos");
-        // 1,5 h de reunião numa semana de 40 h
-        Indicador(resposta, "reunioes", "4%");
-        resposta.AssertSee("1,5 h · ideal até 30%");
+        resposta.AssertDontSee("Carga de reuniões");
         resposta.AssertSee("data-horas=\"1,5\" title=\"Seg 16: 1,5 h\"", false).AssertSee("data-horas=\"0,5\" title=\"Ter 17: 0,5 h\"", false);
     }
 
@@ -129,17 +127,13 @@ public class InicioTest : TesteBase
     }
 
     [Fact]
-    public void Reunioes_acima_do_ideal_e_wip_alto_viram_alerta()
+    public void Wip_alto_vira_alerta()
     {
-        var eu = EntrarComo();
-        // 13 h de reunião numa semana de 40 h = 33%, acima dos 30%.
-        Banco.BlocosDoPlanner.Add(new BlocoDoPlanner { PessoaId = eu.Id, Titulo = "Reunião geral", Data = new(2026, 11, 24), DuracaoMinutos = 13 * 60 });
-        Banco.SaveChanges();
+        EntrarComo();
         for (var i = 1; i <= InicioController.WipLimite + 1; i++) CriarTarefa($"Fazendo {i}", "Em andamento");
 
         var corpo = Get("/inicio?semana=2026-11-23").AssertOk()
             .AssertSee($"WIP alto: {InicioController.WipLimite + 1} cards em andamento.").Corpo;
-        Assert.Matches(@"class=""inicio-indicador alerta"" data-tipo=""reunioes""", corpo);
         Assert.Matches(@"class=""inicio-indicador alerta"" data-tipo=""wip""", corpo);
     }
 

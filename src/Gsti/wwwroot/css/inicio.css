@@ -8,7 +8,7 @@
 
 .inicio-indicadores {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)); /* 6 indicadores: 3 × 2, sem linha pela metade */
+  grid-template-columns: repeat(5, minmax(0, 1fr)); /* 5 indicadores numa linha */
   gap: 12px;
   margin: 16px 0;
   padding: 0;
@@ -75,7 +75,6 @@
   /* Cada indicador tem um ponto de cor pequeno no nome (sem barra lateral) */
   .inicio-nome::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; background: var(--accent); vertical-align: 0; }
   [data-tipo="no-prazo"] .inicio-nome::before, [data-tipo="plano"] .inicio-nome::before { background: var(--ok); }
-  [data-tipo="reunioes"] .inicio-nome::before { background: var(--wa); }
   [data-tipo="wip"] .inicio-nome::before { background: var(--er); }
   .inicio-indicador.alerta .inicio-detalhe { color: var(--wa-fg); font-weight: 500; }
   .inicio-painel h3 { font: 600 14px var(--font); color: var(--fg); }

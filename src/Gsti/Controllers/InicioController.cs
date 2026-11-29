@@ -12,9 +12,6 @@ namespace Gsti.Controllers;
 /// </summary>
 public class InicioController : ControladorBase
 {
-    /// <summary>Semana de trabalho usada na carga de reuniões.</summary>
-    public const int HorasNaSemana = 40;
-    public const int ReunioesIdeal = 30;
     /// <summary>Em andamento sem nada novo há este tanto conta como parada.</summary>
     public const int DiasParada = 7;
     /// <summary>Acima disto o WIP vira alerta.</summary>
@@ -77,11 +74,6 @@ public class InicioController : ControladorBase
         indicadores.Add(ocorrencias.Count == 0
             ? new("plano", "Plano cumprido", "—", "nada planejado no Planner")
             : new("plano", "Plano cumprido", Porcento(feitos, ocorrencias.Count), $"{feitos} de {ocorrencias.Count} blocos feitos"));
-
-        var minutosDeReuniao = ocorrencias.Where(o => o.Bloco.Titulo.Contains("reuni", StringComparison.OrdinalIgnoreCase)).Sum(o => o.Bloco.DuracaoMinutos);
-        var cargaDeReunioes = (int)Math.Round(minutosDeReuniao / 60m / HorasNaSemana * 100);
-        indicadores.Add(new("reunioes", "Carga de reuniões", $"{cargaDeReunioes}%",
-            $"{Horas(minutosDeReuniao)} h · ideal até {ReunioesIdeal}%", cargaDeReunioes > ReunioesIdeal));
 
         var emAndamento = visiveis.Where(t => t.Status == "Em andamento")
             .Select(t => new { t.Id, Ultima = t.Mensagens.Max(m => m.CreatedAt), t.UpdatedAt })
