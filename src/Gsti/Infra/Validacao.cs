@@ -101,7 +101,8 @@ public class Entrada
 
     /// <summary>Os campos para o old() depois de uma falha (sem token, método e arquivos).</summary>
     public Dictionary<string, object?> ParaOld() => _valores
-        .Where(p => p.Key is not ("_token" or "_method"))
+        // Senhas nunca voltam no formulário (o dontFlash do Laravel).
+        .Where(p => p.Key is not ("_token" or "_method" or "senha" or "senha_confirmation" or "senha_atual"))
         .ToDictionary(p => p.Key, p => EhLista(p.Key) ? (object?)p.Value.ToArray() : p.Value.ToString());
 
     /// <summary>"dd/mm/aaaa" vira "aaaa-mm-dd" (o datasParaOBanco() do Controller do Laravel); o resto fica para a validação recusar.</summary>
@@ -144,7 +145,7 @@ public class Validador(Entrada entrada)
         ["quando"] = "quando", ["repetir"] = "repetição", ["tocado_ate"] = "toque dispensado", ["adiado_ate"] = "adiamento",
         ["tags"] = "tags", ["checklist"] = "checklist", ["semana"] = "semana", ["para"] = "destinatários", ["na_conversa"] = "aviso por e-mail", ["situacao"] = "status", ["situacao_outro"] = "status", ["checklist.*"] = "item da checklist",
         ["status_do_email"] = "coluna do e-mail", ["quadro_id"] = "quadro", ["coluna_id"] = "coluna", ["mover_para"] = "coluna de destino", ["ordem"] = "ordem", ["quadro"] = "quadro", ["coluna"] = "coluna",
-        ["cc"] = "cópia", ["cco"] = "cópia oculta", ["assunto"] = "assunto", ["mensagem"] = "mensagem", ["incluir_anexos"] = "anexos da tarefa",
+        ["senha"] = "senha", ["senha_atual"] = "senha atual", ["cc"] = "cópia", ["cco"] = "cópia oculta", ["assunto"] = "assunto", ["mensagem"] = "mensagem", ["incluir_anexos"] = "anexos da tarefa",
     };
 
     public Entrada Entrada { get; } = entrada;
@@ -248,6 +249,13 @@ public class Validador(Entrada entrada)
 
     public static Regra Max(int maximo) => (v, campo, valor) =>
         new StringInfo(valor).LengthInTextElements > maximo ? $"O campo {Atributo(campo)} não pode ter mais de {maximo} caracteres." : null;
+
+    public static Regra Min(int minimo) => (v, campo, valor) =>
+        new StringInfo(valor).LengthInTextElements < minimo ? $"O campo {Atributo(campo)} deve ter pelo menos {minimo} caracteres." : null;
+
+    /// <summary>confirmed: o campo {campo}_confirmation tem que ser igual.</summary>
+    public static string? Confirmado(Validador v, string campo, string valor) =>
+        v.Entrada.Texto(campo + "_confirmation") == valor ? null : $"A confirmação do campo {Atributo(campo)} não confere.";
 
     public static Regra MaxItens(int maximo) => (v, campo, valor) =>
         valor.Split(',').Length > maximo ? $"O campo {Atributo(campo)} não pode ter mais de {maximo} itens." : null;

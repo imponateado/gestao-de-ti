@@ -1,6 +1,7 @@
 <nav class="sub" aria-label="Configurações">
   <a href="/configuracoes/aparencia" @(Se(RotaAtual("/configuracoes/aparencia"), "aria-current=\"page\""))>Aparência</a>
   <a href="/configuracoes/passkeys" @(Se(RotaAtual("/configuracoes/passkeys"), "aria-current=\"page\""))>Passkeys</a>
+  <a href="/configuracoes/senha" @(Se(RotaAtual("/configuracoes/senha"), "aria-current=\"page\""))>Senha</a>
   @if (Pode("emails.usar"))
   {
     <a href="/configuracoes/conexoes" @(Se(RotaAtual("/configuracoes/conexoes"), "aria-current=\"page\""))>Conexões</a>

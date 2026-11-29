@@ -1,6 +1,6 @@
 # Gestão de Serviços de TI
 
-Um gerenciador de chamados (tarefas) para equipes de TI, com uma conversa interna em cada tarefa, e-mails que viram tarefas e login só por passkey.
+Um gerenciador de chamados (tarefas) para equipes de TI, com uma conversa interna em cada tarefa, e-mails que viram tarefas e login por passkey (ou e-mail e senha).
 
 Feito em ASP.NET Core 10 (MVC + Razor) com EF Core e SQLite. O visual é sóbrio e não usa framework de CSS nem build de front-end: só HTML gerado no servidor e alguns scripts genéricos.
 
@@ -14,14 +14,14 @@ Passo a passo de uso, tela por tela: [docs/tutorial.md](docs/tutorial.md).
 - **Conversa por tarefa**: mensagens assinadas por quem está logado, em texto puro, Markdown ou HTML (higienizado), com até 5 anexos por mensagem (dá para colar um print). Toda alteração na tarefa (inclusive tags e checklist) fica registrada na conversa como um evento automático. A conversa inteira pode ser exportada em JSON.
 - **Tarefas relacionadas**: a relação vale nos dois sentidos e fica registrada nas duas conversas. Escrever `#0012` numa mensagem também relaciona as tarefas.
 - **E-mails que viram tarefas**: cada pessoa conecta a própria conta Google ou Microsoft (OAuth2) e escolhe uma pasta (no Gmail, um marcador). A cada 5 minutos o sistema traz os e-mails novos para a aba **Recebidos** do Kanban, agrupados por conversa, para aprovar (vira tarefa, com os anexos) ou reprovar. Respostas de uma conversa que já é tarefa entram direto nela. Se você quiser, as mensagens escritas no sistema saem como resposta a todos no e-mail original.
-- **Login só por passkey**: digital, rosto ou PIN do aparelho. Não existe senha. Quem não tem conta pede acesso e entra depois de aprovado. A primeira passkey é cadastrada por um link de acesso de uso único, válido por 48 horas.
+- **Login por passkey ou senha**: digital, rosto ou PIN do aparelho; quem não tem passkey entra com e-mail e senha. Quem não tem conta pede acesso e entra depois de aprovado. O primeiro acesso (passkey ou senha) é criado por um link de acesso de uso único, válido por 48 horas; esqueceu a senha, um administrador gera outro link.
 - **Sprint semanal**: uma tela à parte do Kanban, para apresentar. Há uma sprint por semana (segunda a domingo), sem projeto. Você escolhe as pessoas e descreve, em duas colunas, o que cada uma tem na **sprint da semana** e na **próxima sprint**, cada item com um status (Parado, Pausado, Em andamento, Feito ou um escrito por você) (o que vai ali não vira cartão no Kanban). Na semana seguinte, o que estava em "próxima" já aparece como "da semana". As semanas anteriores ficam acessíveis pelas setas, por uma data qualquer ("Semana de") e pela lista de **semanas anteriores**. Quem monta a sprint vê todas; quem só tem a permissão de ver enxerga apenas as semanas em que foi mencionado. "Imprimir / salvar PDF" gera o PDF da semana inteira (as duas colunas, com cada pessoa e o status).
 - **Matriz de Eisenhower**: uma aba do Kanban (para gestores) com as tarefas filtradas em quatro quadrantes, importante × urgente. As duas caixas "Importante" e "Urgente" da tarefa decidem o quadrante; arrastar o card para outro quadrante marca ou desmarca as caixas.
 - **Planner semanal**: cada pessoa planeja a própria semana em blocos, que podem repetir toda semana, se ligar a uma tarefa e ser marcados como feitos. As ausências de todos e os feriados aparecem no topo de cada dia. Quem tem a permissão "Ver o de todos" vê (só lê) o planner dos outros. O botão **Ausências** do Planner leva ao cadastro de férias, folgas, viagens e licenças (por início e quantidade de dias).
 - **Lembretes**: pessoais, com alarme no navegador, uma vez ou repetindo todo dia, em dias úteis ou toda semana; dá para adiar ou dispensar. Cada um vê só os próprios.
 - **Post-its**: um mural de anotações livres, sem data, em quatro cores. Cada pessoa vê e mexe só nos próprios.
 - **Cadastros**: pessoas e times (na mesma aba, em subabas), projetos, diretrizes (regras de trabalho que aparecem no topo das tarefas do projeto) e uma wiki em Markdown.
-- **Configurações**: aparência, passkeys, conexões de e-mail, **perfis** e **triagens** (com cor).
+- **Configurações**: aparência, passkeys, senha, conexões de e-mail, **perfis** e **triagens** (com cor).
 - **Perfis e permissões**: cada perfil marca o que pode em cada recurso (ver, criar, editar, excluir…). Administradores podem tudo, e só eles criam e excluem perfis. Ninguém consegue dar a outra pessoa mais poder do que tem. (No banco e nas rotas o perfil continua se chamando `papel`, por compatibilidade com a versão em Laravel.)
 - **Excluir não apaga**: tudo tem exclusão lógica, ou seja, o registro some das telas mas continua no banco com a data e quem excluiu.
 - **Listas**: toda tabela pode ser ordenada por coluna e filtrada por coluna, por valores e por busca. No celular as tabelas viram cartões.

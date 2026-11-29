@@ -8,7 +8,7 @@ O que cada pessoa vê no menu depende do **perfil** dela (Analista, Gestor ou ou
 
 ## 1. Primeiro acesso
 
-O sistema não tem senha. Você entra com uma **passkey**: a digital, o rosto ou o PIN do seu aparelho.
+Você entra com uma **passkey** (a digital, o rosto ou o PIN do seu aparelho) ou, se o seu aparelho não tem passkey, com **e-mail e senha**.
 
 ### Se alguém já cadastrou você
 
@@ -17,22 +17,22 @@ O sistema não tem senha. Você entra com uma **passkey**: a digital, o rosto ou
 3. Dê um nome à passkey (ex.: "Notebook") e clique em **Cadastrar passkey**. O navegador pede a digital, o rosto ou o PIN.
 4. Pronto: você já entra no sistema.
 
-> Navegador sem suporte a passkey? Use **Entrar sem passkey**. Você fica conectado só naquele navegador e, se sair, vai precisar de um link novo.
+> Aparelho sem passkey? Na mesma tela, em **Ou crie uma senha**, escolha uma senha (pelo menos 8 caracteres) e clique em **Criar senha e entrar**. Daí em diante você entra com o seu e-mail e essa senha.
 
 ### Se ninguém cadastrou você ainda
 
 1. Na tela de entrada, clique em **Pedir acesso**.
 2. Preencha nome, e-mail, times, projetos e perfil, e clique em **Continuar**.
-3. Cadastre a passkey no passo seguinte.
+3. Cadastre a passkey (ou crie uma senha) no passo seguinte.
 4. O pedido fica pendente até alguém aprovar em **Pessoas → Solicitações de adição**. Só depois disso você consegue entrar.
 
 ### Entrar nas próximas vezes
 
-Na tela de entrada, clique em **Entrar com passkey**. Marque **Manter conectado neste navegador** se o computador for só seu.
+Na tela de entrada, clique em **Entrar com passkey**, ou preencha e-mail e senha e clique em **Entrar com senha**. Marque **Manter conectado neste navegador** se o computador for só seu.
 
-### Perdeu o aparelho?
+### Perdeu o aparelho ou esqueceu a senha?
 
-Peça a um administrador um novo link de acesso. Para não depender disso, cadastre **uma passkey em cada aparelho** que você usa (veja a seção 12).
+Peça a um administrador um novo link de acesso: por ele você cadastra outra passkey ou cria uma senha nova. Para não depender disso, cadastre **uma passkey em cada aparelho** que você usa (veja a seção 12).
 
 ---
 
@@ -132,7 +132,7 @@ Vale para todas as tabelas do sistema:
 ### Conectar a sua caixa (uma vez)
 
 1. Vá em **Configurações → Conexões**.
-2. Clique em **Entrar com a conta Google** (ou **Microsoft**) e autorize. Isso permite que o sistema leia e envie e-mails por essa conta; o login no sistema continua sendo só por passkey.
+2. Clique em **Entrar com a conta Google** (ou **Microsoft**) e autorize. Isso permite que o sistema leia e envie e-mails por essa conta; o login no sistema continua sendo por passkey ou senha.
 3. Escolha a **pasta** (no Gmail, o **marcador**) cujos e-mails devem virar tarefa. Dica: crie um marcador "GSTI" no Gmail e mova para ele o que deve entrar.
 4. Se quiser, marque **Responder por e-mail**: o que for escrito na conversa de uma tarefa que veio dessa caixa sai como resposta a todos no e-mail original.
 
@@ -294,7 +294,11 @@ O que vai na sprint é só desta tela: não vira cartão no Kanban.
 
 ### Passkeys
 
-Cadastre uma passkey **em cada aparelho** que você usa: dê um nome (ex.: "Celular") e clique em **+ Adicionar passkey**. Exclua as de aparelhos que você não usa mais. Cuidado: se excluir a única, você só volta a entrar com um novo link de acesso.
+Cadastre uma passkey **em cada aparelho** que você usa: dê um nome (ex.: "Celular") e clique em **+ Adicionar passkey**. Exclua as de aparelhos que você não usa mais. Cuidado: se excluir a única (e não tiver senha), você só volta a entrar com um novo link de acesso.
+
+### Senha
+
+Crie, troque ou remova a sua senha de entrada. Para trocar, é preciso digitar a atual.
 
 ### Conexões
 

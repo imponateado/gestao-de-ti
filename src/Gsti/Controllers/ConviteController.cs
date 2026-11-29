@@ -10,8 +10,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Gsti.Controllers;
 
 /// <summary>
-/// Link de acesso: deixa uma pessoa cadastrar uma passkey sem estar logada. É como alguém ganha a primeira
-/// passkey (ou uma nova, se perdeu o aparelho), já que não existe senha. Uso único e expira.
+/// Link de acesso: deixa uma pessoa cadastrar uma passkey ou criar uma senha sem estar logada. É como alguém ganha
+/// o primeiro acesso (ou um novo, se perdeu o aparelho ou esqueceu a senha). Uso único e expira.
 /// </summary>
 public class ConviteController(Passkeys passkeys) : ControladorBase
 {
@@ -77,6 +77,32 @@ public class ConviteController(Passkeys passkeys) : ControladorBase
         Banco.SaveChanges();
         // Lembrado no navegador: sem passkey, sair significaria pedir outro link.
         await Autenticacao.Entrar(HttpContext, pessoa, lembrar: true);
+        return Redirect("/");
+    }
+
+    /// <summary>Cria a senha pelo link, para quem não tem passkey, e já entra. Vale uma vez, como o cadastro da passkey.</summary>
+    [HttpPost("/acesso/{id:int}/{codigo}/senha"), AllowAnonymous, SomenteVisitante, EnableRateLimiting("10-por-minuto")]
+    public async Task<IActionResult> CriarSenha(int id, string codigo)
+    {
+        var pessoa = PessoaComConvite(id, codigo, out var falha);
+        if (pessoa is null)
+        {
+            return falha!;
+        }
+
+        var entrada = await LerEntrada();
+        SenhaController.ValidarNova(entrada);
+        pessoa.DefinirSenha(entrada.Texto("senha")!);
+        pessoa.EncerrarConvite();
+        Banco.SaveChanges();
+
+        // Quem ainda aguarda aprovação fica com a senha pronta, mas não entra.
+        if (pessoa.Situacao != Pessoa.Ativa)
+        {
+            return Voltar("/entrar", "Senha criada. Você poderá entrar assim que um administrador aprovar o seu acesso.");
+        }
+
+        await Autenticacao.Entrar(HttpContext, pessoa);
         return Redirect("/");
     }
 

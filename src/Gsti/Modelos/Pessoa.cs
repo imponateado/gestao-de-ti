@@ -76,6 +76,9 @@ public class Pessoa : Registro, IExclusaoLogica
     public string? RememberToken { get; set; }
     public string? ConviteHash { get; set; }
     public DateTime? ConviteExpiraEm { get; set; }
+    /// <summary>Hash da senha (HashDeSenha), para quem não tem passkey; nulo = sem senha. Coluna `senha_hash`.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? SenhaHash { get; set; }
     public DateTime? DeletedAt { get; set; }
     public int? ExcluidoPorId { get; set; }
 
@@ -168,6 +171,13 @@ public class Pessoa : Registro, IExclusaoLogica
         && ConviteExpiraEm > Relogio.Agora
         && System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
             System.Text.Encoding.ASCII.GetBytes(ConviteHash), System.Text.Encoding.ASCII.GetBytes(Texto.Sha256(codigo)));
+
+    public bool TemSenha => SenhaHash is not null;
+
+    /// <summary>Guarda só o hash da senha. Quem chama salva.</summary>
+    public void DefinirSenha(string senha) => SenhaHash = HashDeSenha.Gerar(senha);
+
+    public bool SenhaConfere(string senha) => HashDeSenha.Confere(senha, SenhaHash);
 
     /// <summary>O link é de uso único: depois de usado, some. Quem chama salva.</summary>
     public void EncerrarConvite()

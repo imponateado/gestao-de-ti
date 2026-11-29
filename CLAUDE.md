@@ -78,9 +78,11 @@ The port re-creates Laravel idioms by hand instead of using ASP.NET's equivalent
 - Anti-escalation for non-admins: `Pessoa.PodeAtribuir(papel)` (a role can't grant more than your own) and `PodeGerenciar(alvo)` guard editing, deleting, approving and access links of other people.
 - Without `tarefas.ver_todas`, a person sees only tasks where they are responsável or authored any message/event.
 
-### Authentication: passkeys only
+### Authentication: passkeys, or e-mail + password
 
-No passwords. `Servicos/Passkeys.cs` implements WebAuthn with Fido2 against `wwwroot/js/passkeys.js`, storing credentials in the Laravel `web-auth/webauthn-lib` format. First passkey comes from a single-use 48h access link (`Pessoa.GerarConvite()`, `ConviteController`; only its SHA-256 is stored; "Entrar sem passkey" logs in through the link). A passkey is bound to the origin: relying party = `APP_URL` host, or the request host for origins in `PASSKEYS_ENDERECOS_EXTRAS`.
+Passkeys are the main way in. `Servicos/Passkeys.cs` implements WebAuthn with Fido2 against `wwwroot/js/passkeys.js`, storing credentials in the Laravel `web-auth/webauthn-lib` format. First access comes from a single-use 48h access link (`Pessoa.GerarConvite()`, `ConviteController`; only its SHA-256 is stored): it registers a passkey, creates a password (`POST /acesso/{id}/{codigo}/senha`), or "Entrar sem passkey" logs in through the link. A passkey is bound to the origin: relying party = `APP_URL` host, or the request host for origins in `PASSKEYS_ENDERECOS_EXTRAS`.
+
+For people without passkeys there is e-mail + password: `pessoas.senha_hash` (`Infra/HashDeSenha.cs`, PBKDF2-HMAC-SHA256, 600k iterations, salt and iterations inside the hash; never in JSON, never flashed back as old input). Login is `POST /sessoes` (same message for unknown e-mail and wrong password, hash checked in both cases, `6-por-minuto`); Configurações → Senha (`SenhaController`, `/configuracoes/senha`) creates, changes (needs the current one) or removes it. Forgotten password = an admin generates a new access link.
 
 ### E-mail
 

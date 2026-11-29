@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Gsti.Testes;
 
 /// <summary>
-/// O login é só por passkey. A cerimônia do WebAuthn em si (navegador + aparelho) não cabe num teste;
+/// O login é por passkey (ou por e-mail e senha, ver SenhaTest). A cerimônia do WebAuthn em si (navegador + aparelho) não cabe num teste;
 /// aqui ficam as regras em volta dela: quem pode o quê, links de acesso etc.
 /// </summary>
 public class AutenticacaoTest : TesteBase
@@ -50,15 +50,11 @@ public class AutenticacaoTest : TesteBase
     }
 
     [Fact]
-    public void Nao_existe_login_por_senha()
+    public void Tela_de_entrada_tem_passkey_e_senha()
     {
-        var colunas = Banco.Database.SqlQueryRaw<string>("select name as Value from pragma_table_info('pessoas')").ToList();
-        Assert.DoesNotContain("senha", colunas);
-
         Get("/entrar").AssertOk()
-            .AssertSee("Entrar com passkey").AssertSee("Pedir acesso")
-            .AssertDontSee("type=\"password\"", false);
-        Post("/entrar", new { email = "fulano@exemplo.com", senha = "qualquer" }).AssertStatus(405);
+            .AssertSee("Entrar com passkey").AssertSee("Entrar com senha").AssertSee("Pedir acesso")
+            .AssertSee("action=\"/sessoes\"", false).AssertSee("type=\"password\"", false);
         Assert.Null(Logado());
 
         // O desafio para entrar com passkey está disponível sem login.

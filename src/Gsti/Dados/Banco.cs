@@ -618,6 +618,12 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
                 """);
         }
 
+        // Entrar com e-mail e senha, para quem não tem passkey.
+        if (!TemColuna("pessoas", "senha_hash"))
+        {
+            Database.ExecuteSqlRaw("alter table pessoas add column senha_hash text null");
+        }
+
         // "Aberta" deixou de existir: a tarefa ainda não começada é "A fazer".
         Database.ExecuteSqlRaw("update tarefas set status = 'A fazer' where status = 'Aberta'");
     }
