@@ -64,7 +64,6 @@ Abaixo do card Hoje, o Início olha a semana inteira. Use ‹ › para trocar de
 - **Entregas no prazo**: das concluídas que tinham prazo, quantas terminaram até o prazo (o próprio dia do prazo conta).
 - **Lead time médio**: dias, em média, da abertura à conclusão.
 - **Plano cumprido**: quantos blocos do **seu** Planner foram marcados como feitos.
-- **Carga de reuniões**: horas de blocos com "reunião" no título, sobre uma semana de 40 h. Acima de 30% fica em alerta.
 - **WIP / parados**: tarefas em andamento e quantas estão sem movimento há 7 dias ou mais. Mais de 5 em andamento, ou alguma parada, fica em alerta.
 
 Abaixo vêm dois gráficos (horas planejadas por dia e entregas nas últimas 8 semanas) e **O que pede atenção**: tarefas atrasadas, WIP alto, tarefas paradas, feriados e ausências da semana.
