@@ -26,8 +26,8 @@ public class Papel : Registro, IExclusaoLogica
             ("ver", "Ver"), ("solicitar", "Solicitar adição"), ("criar", "Criar"), ("editar", "Editar"),
             ("excluir", "Excluir"), ("aprovar", "Aprovar e recusar solicitações"), ("gerar_link", "Gerar link de acesso"),
         ]),
-        // Sprint semanal: as sprints nascem sozinhas (uma por semana e projeto); editar = incluir, editar e tirar tarefas da sprint.
-        new("sprints", "Sprint semanal", [("ver", "Ver"), ("editar", "Montar a sprint")]),
+        // Editar = editar a sprint e montar a página dela (incluir, editar e tirar itens).
+        new("sprints", "Sprints", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar e montar"), ("excluir", "Excluir")]),
         new("times", "Times", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
         new("projetos", "Projetos", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
         new("triagens", "Triagem", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),

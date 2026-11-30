@@ -1,0 +1,205 @@
+@model SprintController.Tela
+@{
+    var podeEditar = Pode("sprints.editar");
+    var colunas = new[] { ("atual", Model.Atual), ("proxima", Model.Proxima) };
+    var opcoesDeSprint = colunas.Where(c => c.Item2.Sprint is not null).Select(c => c.Item2.Sprint!).ToList();
+    string ClasseDoStatus(string s) => s switch { "Feito" or "Concluída" => "concluida", "Em andamento" => "andamento", "Pausado" or "Pausada" => "pausada", _ => "" };
+}
+
+<div class="barra">
+  <h2>@Model.Sprint.Nome</h2>
+  <div class="barra-acoes nao-imprimir">
+    @if (podeEditar)
+    {
+      <button class="botao cheio" type="button" data-novo>+ Adicionar à sprint</button>
+      @section acao { <button class="botao cheio flutuante" type="button" data-novo title="Adicionar à sprint" aria-label="Adicionar à sprint">+</button> }
+    }
+    <a class="botao" href="/sprints/@Model.Sprint.Id/planilha.csv" download>@Icone("baixar") CSV</a>
+    @* O PDF leva as duas colunas; os botões não saem na impressão. *@
+    <button class="botao" type="button" data-imprimir>Imprimir / salvar PDF</button>
+  </div>
+</div>
+
+<div class="planner-topo nao-imprimir">
+  <div class="planner-semanas" role="navigation" aria-label="Sprints">
+    @if (Model.Anterior is { } anterior)
+    {
+      <a class="botao so-icone" href="/sprints/@anterior.Id" title="Sprint anterior: @anterior.Nome" aria-label="Sprint anterior: @anterior.Nome">‹</a>
+    }
+    <a class="botao" href="/sprints">Todas as sprints</a>
+    @if (Model.Proxima.Sprint is { } proxima)
+    {
+      <a class="botao so-icone" href="/sprints/@proxima.Id" title="Próxima sprint: @proxima.Nome" aria-label="Próxima sprint: @proxima.Nome">›</a>
+    }
+  </div>
+</div>
+<p class="fraco">@Model.Sprint.Periodo() · @Model.Sprint.Situacao()@(Model.Sprint.Objetivo is { } objetivo ? $" · {objetivo}" : "")</p>
+
+@if (Model.Filas.Count == 0)
+{
+  <p class="quadro-vazio">Nada nesta sprint ainda. As tarefas entram pelo campo Sprint da tarefa, no Kanban.@(podeEditar ? " O que não é tarefa entra em + Adicionar à sprint." : "")</p>
+}
+else
+{
+  <div class="rolagem">
+    <table class="sprint-semanal">
+      <thead>
+        <tr>
+          <th>Pessoa</th>
+          @foreach (var (chave, coluna) in colunas)
+          {
+            <th class="sprint-@chave">@coluna.Titulo <span class="fraco">@(coluna.Sprint is { } s ? $"{s.Nome} · {s.Periodo()}" : "nenhuma cadastrada")</span></th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @foreach (var fila in Model.Filas)
+        {
+          <tr>
+            <td data-rotulo="Pessoa" class="titulo">@if (fila.Pessoa is { } pessoa) {@Avatar(pessoa) @pessoa.Nome} else {<span class="fraco">Sem responsável</span>}</td>
+            @foreach (var (chave, coluna) in colunas)
+            {
+              <td data-rotulo="@coluna.Titulo" class="sprint-@chave">
+                @if (coluna.Tarefas[fila.PessoaId].Any() || coluna.Itens[fila.PessoaId].Any())
+                {
+                  <ul class="sprint-tarefas">
+                    @* As tarefas do Kanban desta sprint: o status é o da tarefa (muda no Kanban). *@
+                    @foreach (var tarefa in coluna.Tarefas[fila.PessoaId])
+                    {
+                      <li class="@(tarefa.Status == "Concluída" ? "feito" : "")">
+                        <a class="sprint-texto" href="/kanban?visao=tabela">#@tarefa.Numero() @tarefa.Titulo</a>
+                        <span class="status @ClasseDoStatus(tarefa.Status)">@tarefa.Status</span>
+                      </li>
+                    }
+                    @* Os itens da sprint: o que não é tarefa do Kanban, com status próprio. *@
+                    @foreach (var t in coluna.Itens[fila.PessoaId])
+                    {
+                      var podeMarcar = podeEditar || t.PessoaId == Eu!.Id;
+                      var proprio = !PlanoDaSprint.Status.Contains(t.Situacao);
+                      <li class="@(t.Feito ? "feito" : "")">
+                        <span class="sprint-texto">@t.Texto</span>
+                        @if (podeMarcar)
+                        {
+                          @* Escolher um status já salva (app.js, data-status). Um status escrito à mão aparece como opção do próprio
+                             seletor; "Outro…" abre o campo de escrever numa linha embaixo do item (form=), e o Enter salva. *@
+                          <form id="status-@t.Id" class="sprint-status nao-imprimir" method="post" action="/sprints/itens/@t.Id">
+                            @Csrf()
+                            @Metodo("PUT")
+                            <input type="hidden" name="_pagina" value="@Model.Sprint.Id">
+                            <select name="situacao" data-status class="status @ClasseDoStatus(t.Situacao)" aria-label="Status de: @t.Texto">
+                              @foreach (var s in PlanoDaSprint.Status)
+                              {
+                                <option @(Se(s == t.Situacao, "selected"))>@s</option>
+                              }
+                              @if (proprio)
+                              {
+                                <option selected>@t.Situacao</option>
+                              }
+                              <option value="">Outro…</option>
+                            </select>
+                            <button class="botao" type="submit" data-status-salvar hidden>Salvar</button>
+                            <noscript><button class="botao" type="submit">Salvar</button></noscript>
+                          </form>
+                          <span class="so-impressao">@t.Situacao</span>
+                        }
+                        else
+                        {
+                          <span class="status @ClasseDoStatus(t.Situacao)">@t.Situacao</span>
+                        }
+                        @if (podeEditar)
+                        {
+                          <span class="sprint-acoes nao-imprimir">
+                            <button title="Editar" aria-label="Editar" class="botao so-icone" type="button"
+                                    data-editar="@ParaJson(new { id = t.Id, pessoa_id = t.PessoaId.ToString(), sprint_id = coluna.Sprint!.Id.ToString(), descricao = t.Texto })">@Icone("lapis")</button>
+                            <form class="em-linha" method="post" action="/sprints/itens/@t.Id" data-confirmar="Tirar isto da sprint de @(fila.Pessoa?.Nome)?" data-confirmar-acao="Tirar">
+                              @Csrf()
+                              @Metodo("DELETE")
+                              <input type="hidden" name="_pagina" value="@Model.Sprint.Id">
+                              <button title="Tirar da sprint" aria-label="Tirar da sprint" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+                            </form>
+                          </span>
+                        }
+                        @if (podeMarcar)
+                        {
+                          <input class="campo-solto sprint-outro nao-imprimir" form="status-@t.Id" name="situacao_outro" maxlength="40"
+                                 placeholder="Escreva o status e tecle Enter" aria-label="Outro status de: @t.Texto" hidden>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+                else
+                {
+                  <span class="fraco">—</span>
+                }
+                @if (podeEditar && fila.Pessoa is { } dono && coluna.Sprint is { } daColuna)
+                {
+                  @* Já abre o modal com a pessoa e a sprint desta célula. Dentro de um div: botão solto na última
+                     célula é tratado como coluna de ações (estreita) pelo devboard.css. *@
+                  <div class="sprint-mais nao-imprimir">
+                    <button class="botao so-icone" type="button" data-novo
+                            data-extra="@ParaJson(new { pessoa_id = dono.Id.ToString(), sprint_id = daColuna.Id.ToString() })"
+                            title="Adicionar um item para @dono.Nome (@coluna.Titulo)" aria-label="Adicionar um item para @dono.Nome (@coluna.Titulo)">+</button>
+                  </div>
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (!Model.VeItens)
+  {
+    <p class="fraco">Os itens da sprint (o que não é tarefa) aparecem só para quem monta a sprint e para quem foi incluído nela.</p>
+  }
+}
+
+@if (podeEditar)
+{
+  @* Modal único: escolher a pessoa e a sprint (esta ou a próxima) e descrever o que ela tem que não é tarefa. *@
+  <dialog id="modal"
+          data-url="/sprints/itens"
+          data-titulo-novo="Adicionar à sprint"
+          data-titulo-editar="Editar item da sprint"
+          data-padrao="@ParaJson(new { pessoa_id = "", sprint_id = Model.Sprint.Id.ToString(), descricao = "" })"
+          @Reabrir()>
+    <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+    <form method="post">
+      @Csrf()
+      <input type="hidden" name="_method" value="POST">
+      <input type="hidden" name="_id">
+      <input type="hidden" name="numero">
+      <input type="hidden" name="_pagina" value="@Model.Sprint.Id">
+      <h2></h2>
+
+      @ListaDeErros()
+
+      <div class="campos">
+        <label>Pessoa
+          <select name="pessoa_id" required>
+            <option value="">— escolha a pessoa —</option>
+            @foreach (var pessoa in Model.Escolhiveis)
+            {
+              <option value="@pessoa.Id">@pessoa.Nome</option>
+            }
+          </select>
+        </label>
+        <label>Sprint
+          <select name="sprint_id">
+            @foreach (var s in opcoesDeSprint)
+            {
+              <option value="@s.Id">@s.Nome (@s.Periodo())</option>
+            }
+          </select>
+        </label>
+        <label>O que a pessoa tem <textarea name="descricao" required maxlength="2000" rows="5"></textarea></label>
+        <p class="fraco">Para uma tarefa do Kanban, escolha a sprint no campo Sprint da própria tarefa.</p>
+      </div>
+      <div class="modal-acoes">
+        <button class="botao" type="button" data-cancelar>Cancelar</button>
+        <button class="botao cheio" type="submit">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+}

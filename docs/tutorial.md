@@ -195,7 +195,7 @@ Em todas as visões, clicar no título abre a tarefa.
 **Relatórios**, no menu lateral, é só a tela de exportar:
 
 - **Quadro Kanban**: **CSV** baixa as tarefas do quadro (com tags e checklist), que abre direto no Excel ou no Google Planilhas; **PDF** abre a tabela do Kanban em outra aba já com a janela de impressão: escolha "Salvar como PDF".
-- **Sprint semanal**: escolha um dia da semana em **Semana de** e clique em **CSV** (os itens das duas colunas, com quem e o status) ou **PDF** (a semana inteira, com as duas colunas, pronta para imprimir).
+- **Sprint atual**: **CSV** ou **PDF** da sprint em andamento hoje (as duas colunas, com as tarefas e os itens de cada pessoa). Para outra sprint, abra a página dela em **Sprints**.
 
 Cada bloco aparece para quem pode ver a tela correspondente. Menu e botões não saem no papel.
 
@@ -262,25 +262,24 @@ Os **Post-its** são o seu mural de anotações, sem data nem alarme. Também s�
 
 ---
 
-## 11. Sprint semanal
+## 11. Sprints
 
-A **Sprint semanal** é uma tela à parte do Kanban, feita para **apresentar** a semana. Há uma sprint por semana (segunda a domingo), sem projeto.
+Em **Sprints** fica a lista das sprints: nome, objetivo, início, fim, situação (Planejada, Em andamento ou Encerrada, pelas datas) e quantas tarefas estão concluídas. **+ Adicionar sprint** cria uma nova (as datas são livres: uma semana, duas, um mês). **Sprint atual** abre a sprint cujas datas incluem hoje.
 
-1. Clique em **+ Adicionar à sprint**.
-2. Escolha a **Pessoa** (qualquer pessoa ativa), a **Sprint** (da semana ou próxima) e descreva **o que a pessoa tem**. Salve.
-3. A pessoa vira uma linha da tabela, com duas colunas: **Sprint da semana** e **Próxima sprint**. O **+** de cada célula abre o mesmo modal já com a pessoa e a coluna escolhidas.
-4. Use o lápis para editar (inclusive trocar a pessoa ou a coluna) e a lixeira para tirar da sprint.
-5. Cada item tem um **status**: **Parado** (o padrão), **Pausado**, **Em andamento** ou **Feito**. Escolher no seletor já salva. Para outro status, escolha **Outro…**, escreva (ex.: "Esperando fornecedor") e tecle **Enter**. Quem monta a sprint troca o status de qualquer item; a própria pessoa troca o dos itens dela.
+As tarefas entram na sprint pelo campo **Sprint** da própria tarefa, no Kanban.
 
-O que vai na sprint é só desta tela: não vira cartão no Kanban.
+### A página da sprint
 
-**A virada da semana**: o que você colocou em **Próxima sprint** já aparece como **Sprint da semana** na semana seguinte.
+Clique no nome de uma sprint para abrir a página dela, feita para **apresentar**: uma linha por pessoa, com duas colunas, **Esta sprint** e **Próxima sprint** (a seguinte pelas datas).
 
-**Semanas anteriores**: use ‹ › e **Esta semana**, escolha qualquer data em **Semana de** (a tela abre na semana que contém a data) ou clique num dos períodos em **Semanas anteriores**, no fim da tela.
+- Em cada célula aparecem as **tarefas do Kanban** da pessoa naquela sprint, com o status da tarefa (que muda no Kanban). Tarefas sem responsável ficam numa linha **Sem responsável**, no fim.
+- O que não é tarefa entra como **item**: clique em **+ Adicionar à sprint** (ou no **+** da célula), escolha a pessoa, a sprint (esta ou a próxima) e descreva. Use o lápis para editar e a lixeira para tirar.
+- Cada item tem um **status**: **Parado** (o padrão), **Pausado**, **Em andamento** ou **Feito**. Escolher no seletor já salva. Para outro status, escolha **Outro…**, escreva e tecle **Enter**. Quem monta a sprint troca o status de qualquer item; a própria pessoa troca o dos itens dela.
+- Use ‹ › para ir à sprint anterior ou à próxima.
 
-**Quem vê**: quem monta a sprint (permissão "Montar a sprint") vê todas as semanas. Quem só tem a permissão de ver enxerga apenas as semanas em que foi mencionado (em qualquer das duas colunas).
+**Quem vê**: as tarefas seguem a regra de sempre (sem "ver todas", só as suas). Os itens aparecem para quem monta a sprint (permissão "Editar e montar") e para quem foi incluído em alguma das duas colunas.
 
-**Imprimir / salvar PDF** gera o PDF da semana inteira: as duas colunas, cada pessoa e o status de cada item (os botões não saem no papel).
+**CSV** e **Imprimir / salvar PDF** levam as duas colunas: cada pessoa, as tarefas e os itens, com o status.
 
 ---
 

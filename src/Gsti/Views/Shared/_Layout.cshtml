@@ -17,7 +17,7 @@
     // [ícone, endereço, prefixos em que a aba fica marcada (separados por |), nome, permissão para ver (null = todos)]
     var abas = new (string Grupo, (string Icone, string Url, string Ativa, string Nome, string? Permissao)[] Links)[]
     {
-        ("Trabalho", [("inicio", "/inicio", "/inicio", "Início", "tarefas.ver"), ("sprints", "/sprints", "/sprints", "Sprint semanal", "sprints.ver"), ("relatorios", "/relatorios", "/relatorios", "Relatórios", null)]),
+        ("Trabalho", [("inicio", "/inicio", "/inicio", "Início", "tarefas.ver"), ("sprints", "/sprints", "/sprints", "Sprints", "sprints.ver"), ("relatorios", "/relatorios", "/relatorios", "Relatórios", null)]),
         ("Planejamento", [("planner", "/planner", "/planner", "Planner semanal", "planner.ver"), ("ausencias", "/ausencias", "/ausencias", "Ausências", "ausencias.ver"), ("kanban", "/kanban", "/kanban|/emails", "Kanban", "tarefas.ver"), ("lembretes", "/lembretes", "/lembretes", "Lembretes", "lembretes.usar"), ("postits", "/post-its", "/post-its", "Post-its", "postits.usar")]),
         ("Cadastros", [
             ("pessoas", "/pessoas", "/pessoas|/times", "Pessoas", "pessoas.ver"),

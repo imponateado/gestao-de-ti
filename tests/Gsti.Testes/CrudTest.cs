@@ -597,6 +597,51 @@ public class CrudTest : TesteBase
     }
 
     [Fact]
+    public void Sprints_sao_um_crud_e_a_tarefa_pertence_a_uma()
+    {
+        Get("/sprints").AssertOk().AssertSee("Nenhuma sprint cadastrada");
+        var ontem = Data(Relogio.Hoje.AddDays(-1));
+        var amanha = Data(Relogio.Hoje.AddDays(1));
+
+        // Datas em dia/mês/ano; o fim não pode vir antes do início.
+        Post("/sprints", new { nome = "Sprint 1", inicio = amanha, fim = ontem }).AssertSessionHasErrors("fim");
+        Post("/sprints", new { nome = "Sprint 1", inicio = "31/02/2026", fim = amanha }).AssertSessionHasErrors("inicio");
+        Post("/sprints", new { nome = " Sprint 1 ", objetivo = "Entregar o portal", inicio = ontem, fim = amanha }).AssertRedirect("/sprints");
+        Post("/sprints", new { nome = "Sprint 1", inicio = ontem, fim = amanha }).AssertSessionHasErrors("nome");
+        var sprint = Banco.Sprints.Single();
+        Assert.Equal(("Sprint 1", "Entregar o portal", "Em andamento"), (sprint.Nome, sprint.Objetivo, sprint.Situacao()));
+        Get("/sprints").AssertSee($"href=\"/sprints/{sprint.Id}\">Sprint atual", false);
+
+        // A situação sai das datas.
+        sprint.Inicio = Relogio.Hoje.AddDays(2);
+        sprint.Fim = Relogio.Hoje.AddDays(9);
+        Banco.SaveChanges();
+        Assert.Equal("Planejada", sprint.Situacao());
+        Put($"/sprints/{sprint.Id}", new { nome = "Sprint 1", objetivo = "", inicio = "01/01/2020", fim = "15/01/2020" }).AssertRedirect("/sprints");
+        sprint = Banco.Sprints.Single();
+        Assert.Equal(("Encerrada", "01/01 a 15/01/2020", (string?)null), (sprint.Situacao(), sprint.Periodo(), sprint.Objetivo));
+
+        // Na tarefa: escolhe-se no modal, aparece na tabela, e a sprint conta as concluídas.
+        Post("/tarefas", new { titulo = "Na sprint", status = "A fazer", sprint_id = 999 }).AssertSessionHasErrors("sprint_id");
+        Post("/tarefas", new { titulo = "Na sprint", status = "Concluída", sprint_id = sprint.Id }).AssertSessionHasNoErrors();
+        Post("/tarefas", new { titulo = "Também", status = "A fazer", sprint_id = sprint.Id }).AssertSessionHasNoErrors();
+        var tarefa = Banco.Tarefas.Single(t => t.Titulo == "Na sprint");
+        Get("/kanban?visao=tabela").AssertOk().AssertSee("Sprint 1 (01/01 a 15/01/2020)");
+        Get("/sprints").AssertSee("1 de 2 concluídas").AssertSee("Encerrada");
+
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Na sprint", status = "Concluída", sprint_id = "" }).AssertSessionHasNoErrors();
+        GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertJsonFragment("texto", "Sprint: Sprint 1 → nenhuma");
+
+        // Excluir a sprint não apaga as tarefas dela.
+        Delete($"/sprints/{sprint.Id}").AssertRedirect("/sprints");
+        Assert.Equal([null, null], Banco.Tarefas.Include(t => t.Sprint).OrderBy(t => t.Id).Select(t => t.Sprint).ToList());
+
+        EntrarComo("Comum", "comum@teste.com", admin: false);
+        Get("/sprints").AssertOk().AssertDontSee("Adicionar sprint");
+        Post("/sprints", new { nome = "Outra", inicio = ontem, fim = amanha }).AssertForbidden();
+    }
+
+    [Fact]
     public void Tarefa_com_prazo_vencido_aparece_como_atrasada()
     {
         var hoje = Relogio.Hoje.ToString("yyyy-MM-dd");
