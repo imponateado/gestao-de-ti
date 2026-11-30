@@ -217,7 +217,7 @@ public class TarefaController : ControladorBase
             .Campo("triagem_id", Validador.Inteiro, Existe(banco.Triagens))
             .Campo("sprint_id", Validador.Inteiro, Existe(banco.Sprints))
             .Campo("prazo", Validador.Data)
-            .Campo("tags", Validador.ComoTexto, Validador.Max(500))
+            .Campo("tags", Validador.ComoTexto, Validador.Max(500), TagsCurtas)
             .Lista("checklist", [Validador.MaxItens(MaximoNaChecklist)], [Validador.Max(300)])
             .Validar();
     }
@@ -244,10 +244,15 @@ public class TarefaController : ControladorBase
     }
 
     public const int MaximoNaChecklist = 50;
+    public const int MaximoDaTag = 40;
+
+    /// <summary>Tag longa demais é recusada com aviso, em vez de ser cortada em silêncio.</summary>
+    private static string? TagsCurtas(Validador v, string campo, string valor) =>
+        valor.Split(',').Any(t => t.Trim().Length > MaximoDaTag) ? $"Cada tag pode ter no máximo {MaximoDaTag} caracteres." : null;
 
     /// <summary>"Infra, rede ,infra" → ["Infra", "rede"]: separadas por vírgula, sem repetir (sem olhar maiúsculas).</summary>
     public static List<string> Tags(string? texto) => (texto ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-        .Select(t => t.Length > 40 ? t[..40] : t).DistinctBy(t => t.ToLowerInvariant()).ToList();
+        .Select(t => t.Length > MaximoDaTag ? t[..MaximoDaTag] : t).DistinctBy(t => t.ToLowerInvariant()).ToList();
 
     /// <summary>Itens vindos do formulário: sem o prefixo vira "a fazer"; item vazio some.</summary>
     public static List<string> Checklist(IEnumerable<string> itens) => itens

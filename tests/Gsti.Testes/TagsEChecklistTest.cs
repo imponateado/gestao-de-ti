@@ -55,4 +55,20 @@ public class TagsEChecklistTest : TesteBase
         Get("/kanban?tag=INFRA").AssertOk().AssertSee("Servidor novo").AssertDontSee("Folha de pagamento");
         Get("/kanban/tarefas.csv?tag=rh").AssertOk().AssertSee("Folha de pagamento").AssertDontSee("Servidor novo");
     }
+
+    [Fact]
+    public void Tag_longa_demais_e_recusada_com_aviso()
+    {
+        EntrarComo();
+        var longa = new string('x', 41);
+        Cliente.DefaultRequestHeaders.Referrer = new Uri("http://localhost/kanban");
+
+        Post("/tarefas", new { titulo = "Com tag longa", status = "A fazer", tags = $"rede, {longa}" }).AssertSessionHasErrors("tags");
+        Assert.False(Banco.Tarefas.Any());
+        Post("/tarefas", new { titulo = "Com tag longa", status = "A fazer", tags = $"rede, {longa}" }).Seguir()
+            .AssertSee("Cada tag pode ter no máximo 40 caracteres.");
+
+        Post("/tarefas", new { titulo = "Com tag no limite", status = "A fazer", tags = new string('x', 40) }).AssertSessionHasNoErrors();
+        Assert.Equal(40, Banco.Tarefas.Single().Tags.Single().Length);
+    }
 }
