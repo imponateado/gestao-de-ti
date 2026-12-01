@@ -52,8 +52,6 @@ dotnet run
 
 Abra http://localhost:8000. Use `localhost`, não `127.0.0.1`, porque a passkey só vale no endereço em que foi cadastrada.
 
-Em desenvolvimento (`dotnet run`, que usa `ASPNETCORE_ENVIRONMENT=Development`), quem abre por `localhost` nesta mesma máquina entra sozinho como o primeiro administrador ativo, sem passkey. Acesso pela rede, por túnel ou por proxy continua pedindo passkey. Por isso, nunca rode em `Development` num servidor.
-
 O banco (`database/database.sqlite`) é criado sozinho na primeira execução, já com os perfis e as triagens padrão. A `APP_KEY` também é gerada e gravada no `.env` se estiver vazia.
 
 Para criar o primeiro acesso:

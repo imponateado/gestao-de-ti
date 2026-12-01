@@ -13,7 +13,6 @@ The owner writes in Brazilian Portuguese: identifiers, comments, UI text, valida
 ```sh
 cd src/Gsti
 dotnet run                                    # http://localhost:8000 (launchSettings); open via localhost, not 127.0.0.1 (passkeys)
-                                              # Development + request from this machine (Autenticacao.PedidoLocal) = auto-login as the first active admin, no passkey
 dotnet run -- gsti:admin email@exemplo.com    # create/promote an admin and print a one-time access link (also the lock-out escape hatch)
 dotnet run -- gsti:buscar-emails              # fetch mail now (the site already does it every 5 min)
 

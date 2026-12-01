@@ -108,15 +108,6 @@ public static class Autenticacao
         contexto.Items[Chave] = pessoa;
     }
 
-    /// <summary>
-    /// Pedido feito nesta mesma máquina, por localhost e sem passar por proxy/túnel (que também chega por
-    /// loopback, mas com outro Host ou X-Forwarded-For). Só isso libera a entrada sem passkey do desenvolvimento.
-    /// </summary>
-    public static bool PedidoLocal(HttpContext contexto) =>
-        contexto.Connection.RemoteIpAddress is { } ip && System.Net.IPAddress.IsLoopback(ip)
-        && contexto.Request.Host.Host is "localhost" or "127.0.0.1" or "[::1]"
-        && !contexto.Request.Headers.ContainsKey("X-Forwarded-For");
-
     public static async Task Sair(HttpContext contexto)
     {
         await contexto.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
