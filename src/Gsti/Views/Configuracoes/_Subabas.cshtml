@@ -14,8 +14,4 @@
   {
     <a href="/triagens" @(Se(RotaAtual("/triagens"), "aria-current=\"page\""))>Triagem</a>
   }
-  @if (Pode("administrar"))
-  {
-    <a href="/configuracoes/backup" @(Se(RotaAtual("/configuracoes/backup"), "aria-current=\"page\""))>Backup</a>
-  }
 </nav>
