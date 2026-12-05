@@ -106,7 +106,7 @@ public class ConexoesTest : TesteBase
         Retorno("code=abc");
         Assert.Equal("456", Banco.Conexoes.Single(c => c.PessoaId == pessoa.Id).IdExterno);
 
-        // O login continua sendo só por passkey: a conexão não mudou nada na pessoa.
+        // A conexão não é forma de login: não mudou nada na pessoa.
         Assert.Equal(0, Banco.Passkeys.Count(p => p.UserId == pessoa.Id));
 
         Delete("/configuracoes/conexoes/microsoft").AssertRedirect("/configuracoes/conexoes");

@@ -65,7 +65,7 @@ public class PessoaController : ControladorBase
         Banco.SaveChanges();
         Banco.AssumirMensagensDeEmail(pessoa);
 
-        // Sem senha, a pessoa nova entra pelo link de acesso, onde cadastra a passkey dela.
+        // Sem senha, a pessoa nova entra pelo link de acesso, onde cadastra a passkey ou cria uma senha.
         var url = pessoa.GerarConvite(HttpContext.EnderecoBase());
         Banco.SaveChanges();
         Flash.Gravar(HttpContext, "convite", new { nome = pessoa.Nome, url });

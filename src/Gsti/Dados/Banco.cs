@@ -1,5 +1,5 @@
 using System.Globalization;
-using System.Text;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using Gsti.Infra;
 using Gsti.Modelos;
@@ -269,20 +269,8 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         }
     }
 
-    private static string SnakeCase(string nome)
-    {
-        var texto = new StringBuilder();
-        foreach (var (letra, i) in nome.Select((c, i) => (c, i)))
-        {
-            if (char.IsUpper(letra) && i > 0)
-            {
-                texto.Append('_');
-            }
-            texto.Append(char.ToLowerInvariant(letra));
-        }
-
-        return texto.ToString();
-    }
+    // "CreatedAt" → "created_at"
+    private static string SnakeCase(string nome) => Regex.Replace(nome, @"(?<!^)\p{Lu}", "_$0").ToLowerInvariant();
 
     /// <summary>created_at e updated_at, como o Eloquent: created_at já preenchido (data do e-mail) é respeitado.</summary>
     public override int SaveChanges(bool aceitar)
@@ -394,9 +382,9 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         Papeis.Add(new Papel { Nome = "Gestor", Permissoes = [.. Papel.Padrao, "tarefas.ver_todas", "diretrizes.ver", "diretrizes.criar", "diretrizes.excluir", "wiki.excluir", .. Papel.ExtrasDoGestor] });
         // As triagens padrão seguem a classificação de Manchester (no Laravel, a migration 000018 tinha só três).
         Triagens.AddRange(
-            new Triagem { Titulo = "Emergência", Cor = "#d32f2f", Urgente = true },
-            new Triagem { Titulo = "Muito urgente", Cor = "#f57c00", Urgente = true },
-            new Triagem { Titulo = "Urgente", Cor = "#fbc02d", Urgente = true },
+            new Triagem { Titulo = "Emergência", Cor = "#d32f2f" },
+            new Triagem { Titulo = "Muito urgente", Cor = "#f57c00" },
+            new Triagem { Titulo = "Urgente", Cor = "#fbc02d" },
             new Triagem { Titulo = "Pouco urgente", Cor = "#388e3c" },
             new Triagem { Titulo = "Não urgente", Cor = "#1976d2" });
         SaveChanges();

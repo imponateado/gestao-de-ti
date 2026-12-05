@@ -214,6 +214,6 @@ public class AnexoController(Disco disco) : ControladorBase
         disposicao.SetHttpFileName(anexo.Nome);
         Response.Headers[HeaderNames.ContentDisposition] = disposicao.ToString();
         Response.Headers[HeaderNames.XContentTypeOptions] = "nosniff";
-        return PhysicalFile(disco.CaminhoCompleto(anexo.Caminho), anexo.EhImagem() ? anexo.Tipo : "application/octet-stream");
+        return PhysicalFile(disco.Caminho(anexo.Caminho), anexo.EhImagem() ? anexo.Tipo : "application/octet-stream");
     }
 }

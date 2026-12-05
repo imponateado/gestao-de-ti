@@ -83,7 +83,7 @@ public class AutenticacaoTest : TesteBase
         Assert.Equal(Modelos.Pessoa.Pendente, pessoa.Situacao);
         Assert.False(pessoa.Admin);
 
-        // Vai direto para o link de acesso dela, onde cadastra a passkey.
+        // Vai direto para o link de acesso dela, onde cadastra a passkey ou cria uma senha.
         var link = Caminho(resposta.Http.Headers.Location!.ToString());
         Assert.StartsWith($"/acesso/{pessoa.Id}/", link);
         Get(link).AssertOk().AssertSee("Cadastrar passkey").AssertSee("Nova");

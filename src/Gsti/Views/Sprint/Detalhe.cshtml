@@ -169,7 +169,7 @@ else
       @Csrf()
       <input type="hidden" name="_method" value="POST">
       <input type="hidden" name="_id">
-      <input type="hidden" name="numero">
+      <input type="hidden" name="numero" disabled>
       <input type="hidden" name="_pagina" value="@Model.Sprint.Id">
       <h2></h2>
 
@@ -197,8 +197,8 @@ else
         <p class="fraco">Para uma tarefa do Kanban, escolha a sprint no campo Sprint da própria tarefa.</p>
       </div>
       <div class="modal-acoes">
-        <button class="botao" type="button" data-cancelar>Cancelar</button>
-        <button class="botao cheio" type="submit">Salvar</button>
+        <button class="botao" type="button" data-cancelar>@Icone("fechar")Cancelar</button>
+        <button class="botao cheio" type="submit">@Icone("salvar")Salvar</button>
       </div>
     </form>
   </dialog>

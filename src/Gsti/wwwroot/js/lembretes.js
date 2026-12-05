@@ -116,7 +116,7 @@
   });
 
   // --- Sino: quantos tocam até o fim de hoje (como o LembretesDeHoje do servidor), a cada busca.
-  // ponytail: meia-noite do navegador, não do APP_TIMEZONE; só difere com o navegador em outro fuso.
+  // shortcut: meia-noite do navegador, não do APP_TIMEZONE, usar o fuso do servidor se houver gente em outro fuso.
   const contarHoje = (lista) => {
     if (!sino) { return; }
     const fim = new Date();

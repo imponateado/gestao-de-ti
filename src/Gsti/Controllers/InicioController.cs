@@ -34,7 +34,7 @@ public class InicioController : ControladorBase
         var semana = Relogio.Segunda(dia);
         var dias = Enumerable.Range(0, 7).Select(semana.AddDays).ToList();
 
-        // ponytail: conclusões calculadas em memória a partir dos eventos; levar para SQL se o volume de tarefas crescer muito.
+        // shortcut: conclusões calculadas em memória a partir dos eventos, levar para SQL se o volume de tarefas crescer muito.
         var visiveis = Banco.TarefasVisiveisPara(Eu);
         var conclusoes = visiveis.Where(t => t.Status == "Concluída")
             .Select(t => new

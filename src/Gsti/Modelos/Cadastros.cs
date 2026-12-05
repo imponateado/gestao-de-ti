@@ -96,7 +96,7 @@ public class Triagem : Registro, IExclusaoLogica
 {
     public string Titulo { get; set; } = "";
     public string Cor { get; set; } = "";
-    /// <summary>Tarefas com esta triagem contam como urgentes (a matriz de Eisenhower).</summary>
+    /// <summary>Sem efeito: a matriz de Eisenhower usa só tarefas.urgente/importante. A coluna fica pelo esquema do Laravel.</summary>
     public bool Urgente { get; set; }
     public List<Tarefa> Tarefas { get; set; } = [];
     public DateTime? DeletedAt { get; set; }

@@ -6,7 +6,7 @@ namespace Gsti.Modelos;
 
 /// <summary>
 /// Conta de e-mail que uma pessoa conectou (OAuth2), autorizando o sistema a receber e enviar e-mails
-/// em nome dela. Não é forma de login: quem entra é sempre a passkey.
+/// em nome dela. Não é forma de login: entra-se com passkey ou com e-mail e senha.
 /// </summary>
 public class Conexao : Registro
 {

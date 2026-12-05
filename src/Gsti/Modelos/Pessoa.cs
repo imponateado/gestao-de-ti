@@ -22,7 +22,7 @@ public interface IExclusaoLogica
 }
 
 /// <summary>
-/// Pessoa é o usuário do sistema: entra com passkey (não existe senha), pode ser responsável
+/// Pessoa é o usuário do sistema: entra com passkey ou com e-mail e senha, pode ser responsável
 /// por tarefas e escrever nas conversas. Administradores têm Admin ligado.
 /// </summary>
 public class Pessoa : Registro, IExclusaoLogica

@@ -181,10 +181,6 @@ public class TarefaController : ControladorBase
 
     private static string? Data(DateOnly? data) => data?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
-    /// <summary>
-    /// Regras dos campos da tarefa. Valem também ao aprovar um e-mail, que cria a tarefa por outra tela.
-    /// O prazo chega em dd/mm/aaaa e é convertido aqui.
-    /// </summary>
     /// <summary>A coluna (do arrastar ou do "+ Criar tarefa") tem de ser de um quadro do projeto da tarefa; senão o Banco a
     /// descartaria em silêncio e o card voltaria ao recarregar.</summary>
     private void ValidarColuna(Entrada entrada, int? projetoAtual)
@@ -197,6 +193,10 @@ public class TarefaController : ControladorBase
         }
     }
 
+    /// <summary>
+    /// Regras dos campos da tarefa. Valem também ao aprovar um e-mail, que cria a tarefa por outra tela.
+    /// O prazo chega em dd/mm/aaaa e é convertido aqui.
+    /// </summary>
     public static void ValidarCampos(Banco banco, Entrada entrada, bool parcial = false)
     {
         entrada.DatasParaOBanco("prazo");
@@ -252,7 +252,7 @@ public class TarefaController : ControladorBase
 
     /// <summary>"Infra, rede ,infra" → ["Infra", "rede"]: separadas por vírgula, sem repetir (sem olhar maiúsculas).</summary>
     public static List<string> Tags(string? texto) => (texto ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-        .Select(t => t.Length > MaximoDaTag ? t[..MaximoDaTag] : t).DistinctBy(t => t.ToLowerInvariant()).ToList();
+        .DistinctBy(t => t.ToLowerInvariant()).ToList();
 
     /// <summary>Itens vindos do formulário: sem o prefixo vira "a fazer"; item vazio some.</summary>
     public static List<string> Checklist(IEnumerable<string> itens) => itens

@@ -219,7 +219,6 @@ public class CrudTest : TesteBase
     public void Papeis_sao_cadastrados_em_configuracoes()
     {
         Get("/configuracoes").AssertRedirect("/configuracoes/aparencia");
-        Get("/configuracoes/papeis").AssertRedirect("/papeis");
         Get("/papeis").AssertOk().AssertSeeInOrder("Analista", "Gestor");
 
         Post("/papeis", new { nome = " Estagiário " }).AssertRedirect("/papeis");
@@ -544,10 +543,6 @@ public class CrudTest : TesteBase
             [("Emergência", "#d32f2f"), ("Muito urgente", "#f57c00"), ("Não urgente", "#1976d2"), ("Pouco urgente", "#388e3c"), ("Urgente", "#fbc02d")],
             Banco.Triagens.ToList().EmOrdemAlfabetica(t => t.Titulo).Select(t => (t.Titulo, t.Cor)));
         Get("/triagens").AssertOk().AssertSeeInOrder("Emergência", "Muito urgente", "Não urgente", "Pouco urgente", "Urgente");
-        Assert.Equal(["Emergência", "Muito urgente", "Urgente"], Banco.Triagens.Where(t => t.Urgente).Select(t => t.Titulo).ToList().Order());
-        Assert.All(Banco.Triagens.Where(t => t.Titulo == "Pouco urgente" || t.Titulo == "Não urgente"), t => Assert.False(t.Urgente));
-        Post("/triagens", new { titulo = "Crítica 2", cor = "#000000", urgente = 1 }).AssertRedirect("/triagens");
-        Assert.True(Banco.Triagens.Single(t => t.Titulo == "Crítica 2").Urgente);
 
         Post("/triagens", new { titulo = " Prioritária ", cor = "#D32F2F" }).AssertRedirect("/triagens");
         Post("/triagens", new { titulo = "Prioritária", cor = "#000000" }).AssertSessionHasErrors("titulo");
@@ -586,7 +581,7 @@ public class CrudTest : TesteBase
     {
         Get("/kanban").AssertOk()
             .AssertSee("data-titulo-editar=\"Tarefa\"", false)
-            .AssertSee("<button class=\"botao\" type=\"button\" data-cancelar>Cancelar</button>", false)
+            .AssertSee("<button class=\"botao\" type=\"button\" data-cancelar><svg class=\"icone\" aria-hidden=\"true\"><use href=\"#i-fechar\"/></svg>Cancelar</button>", false)
             .AssertSee("form=\"excluir-tarefa\" data-excluir hidden", false)
             .AssertSee("<form id=\"excluir-tarefa\" method=\"post\" hidden", false);
 

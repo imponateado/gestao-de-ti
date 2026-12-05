@@ -77,38 +77,35 @@ else
             <span class="status @ClasseDoStatus(status)">@grupo.Titulo</span>
             <span class="lista-total">@cards.Count @(cards.Count == 1 ? "tarefa" : "tarefas")</span>
           </summary>
-          @if (cards.Count > 0)
-          {
-            <div class="lista-cabeca" aria-hidden="true">
-              <span>Nome</span><span>Responsável</span><span>Prazo</span><span>Triagem</span><span>Tags</span>
-            </div>
-            <ul>
-              @foreach (var t in cards.Select(c => c.Tarefa))
-              {
-                <li class="lista-linha">
-                  <span class="lista-nome">
-                    <span class="card-numero">#@t.Numero()</span>
-                    <button class="visao-titulo" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@t.Titulo</button>
-                    @if (t.Importante) { <span class="card-importante" title="Importante" role="img" aria-label="Importante">@Icone("estrela")</span> }
-                    @if (t.ResumoDaChecklist() is { } checklist) { <span class="visao-meta" title="Checklist">☑ @t.ChecklistFeitos()/@t.Checklist.Count</span> }
-                  </span>
-                  <span class="lista-campo" data-rotulo="Responsável">
-                    @if (t.Responsavel is { } r) { @Avatar(r) <span>@r.Nome</span> } else { <span class="visao-meta">—</span> }
-                  </span>
-                  <span class="lista-campo visao-meta @(t.Atrasada() ? "vencendo" : "")" data-rotulo="Prazo">@Data(t.Prazo)</span>
-                  <span class="lista-campo" data-rotulo="Triagem">
-                    @if (t.Triagem is { } tr) { @CorDaTriagem(tr) <span class="visao-meta">@tr.Titulo</span> } else { <span class="visao-meta">—</span> }
-                  </span>
-                  <span class="lista-campo" data-rotulo="Tags">
-                    @if (t.Tags.Count > 0)
-                    {
-                      <ul class="card-tags" aria-label="Tags">@foreach (var tag in t.Tags) { <li>@tag</li> }</ul>
-                    }
-                  </span>
-                </li>
-              }
-            </ul>
-          }
+          <div class="lista-cabeca" aria-hidden="true">
+            <span>Nome</span><span>Responsável</span><span>Prazo</span><span>Triagem</span><span>Tags</span>
+          </div>
+          <ul>
+            @foreach (var t in cards.Select(c => c.Tarefa))
+            {
+              <li class="lista-linha">
+                <span class="lista-nome">
+                  <span class="card-numero">#@t.Numero()</span>
+                  <button class="visao-titulo" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@t.Titulo</button>
+                  @if (t.Importante) { <span class="card-importante" title="Importante" role="img" aria-label="Importante">@Icone("estrela")</span> }
+                  @if (t.ResumoDaChecklist() is { } checklist) { <span class="visao-meta" title="Checklist">☑ @t.ChecklistFeitos()/@t.Checklist.Count</span> }
+                </span>
+                <span class="lista-campo" data-rotulo="Responsável">
+                  @if (t.Responsavel is { } r) { @Avatar(r) <span>@r.Nome</span> } else { <span class="visao-meta">—</span> }
+                </span>
+                <span class="lista-campo visao-meta @(t.Atrasada() ? "vencendo" : "")" data-rotulo="Prazo">@Data(t.Prazo)</span>
+                <span class="lista-campo" data-rotulo="Triagem">
+                  @if (t.Triagem is { } tr) { @CorDaTriagem(tr) <span class="visao-meta">@tr.Titulo</span> } else { <span class="visao-meta">—</span> }
+                </span>
+                <span class="lista-campo" data-rotulo="Tags">
+                  @if (t.Tags.Count > 0)
+                  {
+                    <ul class="card-tags" aria-label="Tags">@foreach (var tag in t.Tags) { <li>@tag</li> }</ul>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
           @if (Pode("tarefas.criar"))
           {
             <button class="lista-criar" type="button" data-novo data-extra="@ParaJson(new { status, projeto_id = q?.ProjetoId.ToString() ?? "", quadro_id = q?.Id.ToString() ?? "", coluna_id = grupo.ColunaId?.ToString() ?? "" })">+ Nova tarefa</button>
@@ -117,7 +114,7 @@ else
       }
         </section>
       }
-      @if (Model.Todos.Count() == 0 && Model.Secoes is null) { <p class="quadro-vazio">Nenhuma tarefa com estes filtros.</p> }
+      @if (!Model.Todos.Any() && Model.Secoes is null) { <p class="quadro-vazio">Nenhuma tarefa com estes filtros.</p> }
     </div>
     }
     break;
@@ -266,7 +263,6 @@ else
         var dias = ate.DayNumber - de.DayNumber + 1;
         var linhas = tarefas.OrderBy(Inicio).ThenBy(Fim).ToList();
         int Coluna(DateOnly dia) => dia.DayNumber - de.DayNumber + 2;
-        var ptBr = CultureInfo.GetCultureInfo("pt-BR");
           @* Cada célula tem linha e coluna explícitas: as faixas de fim de semana e de hoje ocupam a altura toda e
              empurrariam as barras para outra linha se o navegador as posicionasse sozinho. *@
           <div class="visao-gantt" style="--dias: @dias">
@@ -281,7 +277,7 @@ else
             @for (var dia = de; dia <= ate; dia = dia.AddDays(1))
             {
               <div class="gantt-dia @(dia == hoje ? "hoje" : "")" style="grid-column: @Coluna(dia); grid-row: 1" title="@Data(dia)@(dia == hoje ? " (hoje)" : "")">
-                @if (dia == de || dia.Day == 1) { <small>@dia.ToString("MMM", ptBr).TrimEnd('.')</small> }
+                @if (dia == de || dia.Day == 1) { <small>@dia.ToString("MMM", ptBR).TrimEnd('.')</small> }
                 <span>@dia.Day</span>
               </div>
             }

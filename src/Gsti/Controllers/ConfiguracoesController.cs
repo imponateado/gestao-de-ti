@@ -212,10 +212,6 @@ public class AparenciaController : ControladorBase
     [HttpGet("/configuracoes")]
     public IActionResult Configuracoes() => Redirect("/configuracoes/aparencia");
 
-    /// <summary>Endereço antigo, de quando Papéis era sub-aba.</summary>
-    [HttpGet("/configuracoes/papeis")]
-    public IActionResult PapeisAntigo() => Redirect("/papeis");
-
     [HttpGet("/configuracoes/aparencia")]
     public IActionResult Editar()
     {

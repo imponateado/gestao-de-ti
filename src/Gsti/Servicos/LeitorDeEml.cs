@@ -10,13 +10,11 @@ namespace Gsti.Servicos;
 /// <summary>O disco privado dos anexos (o disco "local" do Laravel, em storage/app/private).</summary>
 public class Disco(string raiz)
 {
-    public string Raiz { get; } = raiz;
-
-    private string Caminho(string relativo)
+    public string Caminho(string relativo)
     {
-        var completo = Path.GetFullPath(Path.Combine(Raiz, relativo));
+        var completo = Path.GetFullPath(Path.Combine(raiz, relativo));
         // O caminho vem do banco, mas nunca sai da pasta do disco.
-        return completo.StartsWith(Path.GetFullPath(Raiz)) ? completo : throw new InvalidOperationException("Caminho fora do disco.");
+        return completo.StartsWith(Path.GetFullPath(raiz)) ? completo : throw new InvalidOperationException("Caminho fora do disco.");
     }
 
     public void Gravar(string relativo, byte[] conteudo)
@@ -26,19 +24,9 @@ public class Disco(string raiz)
         File.WriteAllBytes(completo, conteudo);
     }
 
-    public async Task Gravar(string relativo, Stream conteudo)
-    {
-        var completo = Caminho(relativo);
-        Directory.CreateDirectory(Path.GetDirectoryName(completo)!);
-        await using var arquivo = File.Create(completo);
-        await conteudo.CopyToAsync(arquivo);
-    }
-
     public bool Existe(string relativo) => File.Exists(Caminho(relativo));
 
     public byte[] Ler(string relativo) => File.ReadAllBytes(Caminho(relativo));
-
-    public string CaminhoCompleto(string relativo) => Caminho(relativo);
 }
 
 public record EmailLido(

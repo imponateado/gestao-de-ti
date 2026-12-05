@@ -241,7 +241,15 @@ nav a[aria-current="page"] {
   padding-inline: 8px;
 }
 
-.so-icone .icone {
+/* Botão com ícone e texto (Cancelar, Salvar…): o ícone vem antes do texto; o cabeçalho fica de fora (Sair). */
+:where(main, dialog) :where(.botao[data-cancelar], .botao[type="submit"]):has(> .icone) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.so-icone .icone,
+:where(main, dialog) :where(.botao[data-cancelar], .botao[type="submit"]) > .icone {
   display: block;
   width: 16px;
   height: 16px;

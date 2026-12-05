@@ -1,5 +1,5 @@
-@* "+ Novo quadro" para qualquer projeto e, com um quadro escolhido no filtro, "+ Nova coluna" e o painel do quadro: nome, colunas (título, ordem, excluir movendo
-   as tarefas) e o endereço de e-mail que cria tarefas nele. Formulários simples, sem JS. *@
+@* "+ Novo quadro" para qualquer projeto e, com um quadro escolhido no filtro, "+ Nova coluna" e o painel do quadro: nome, colunas (título, ordem, excluir
+   quando vazia) e o endereço de e-mail que cria tarefas nele. Formulários simples, sem JS. *@
 @model KanbanController.Tela
 @{
     var quadro = Model.Quadro;
@@ -65,7 +65,7 @@
               @foreach (var c in colunas.DistinctBy(c => c.Status)) { <option value="@c.Status" @(Se(c.Status == quadro.StatusDoEmail, "selected"))>@c.Titulo</option> }
             </select>
           </label>
-          <button class="botao" type="submit">Salvar</button>
+          <button class="botao" type="submit">@Icone("salvar")Salvar</button>
         </form>
 
         <h3>Colunas</h3>

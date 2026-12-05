@@ -126,14 +126,14 @@
       </div>
       <div class="modal-acoes">
         @* Um só jeito de fechar sem salvar em todas as telas: o texto "Cancelar" (o × do canto também fecha). *@
-        <button class="botao" type="button" data-cancelar>Cancelar</button>
+        <button class="botao" type="button" data-cancelar>@Icone("fechar")Cancelar</button>
         @* Os endereços são preenchidos pelo chat.js com a tarefa aberta *@
         <a aria-label="Exportar conversa" title="Exportar conversa" class="botao so-icone" data-exportar hidden>@Icone("baixar")</a>
         @if (Pode("tarefas.excluir"))
         {
           <button aria-label="Excluir tarefa" title="Excluir tarefa" class="botao so-icone" type="submit" form="excluir-tarefa" data-excluir hidden>@Icone("lixeira")</button>
         }
-        <button class="botao cheio" type="submit" data-salvar>Salvar</button>
+        <button class="botao cheio" type="submit" data-salvar>@Icone("salvar")Salvar</button>
       </div>
     </form>
     @if (Pode("tarefas.excluir"))
