@@ -183,7 +183,7 @@ public class KanbanController : ControladorBase
         if (todas) return consulta;
         var limite = Relogio.Agora.AddDays(-DiasDeConcluidas);
         return consulta.Where(t => t.Status != "Concluída"
-            || (t.Mensagens.Where(m => m.Tipo == Mensagem.TipoEvento && m.Texto.StartsWith(Mensagem.InicioDoEventoDeStatus) && m.Texto.EndsWith(Mensagem.FimDoEventoDeConcluida)).Max(m => m.CreatedAt)
+            || (t.Mensagens.AsQueryable().Where(Mensagem.EventoDeConcluida).Max(m => m.CreatedAt)
                 ?? t.UpdatedAt) >= limite);
     }
 

@@ -255,7 +255,7 @@ public class RecebimentoDeEmails(Banco banco, LeitorDeEml leitor, Disco disco, C
         tarefa.Tags = achadas;
         // Sem @apelido, fica com o dono da caixa que recebeu (senão a tarefa só seria vista por quem vê todas).
         tarefa.ResponsavelId = apelidos.Count > 0 ? pessoas[apelidos[0]].Id
-            : (email.Conexao ?? banco.Conexoes.First(c => c.Id == email.ConexaoId)).PessoaId;
+            : banco.ConexaoDe(email)!.PessoaId;
     }
 
     private void Salvar(EmailRecebido email)
@@ -487,7 +487,7 @@ public class RecebimentoDeEmails(Banco banco, LeitorDeEml leitor, Disco disco, C
     /// <summary>O e-mail em formato bruto, baixado de novo da caixa; null se não der (acesso vencido, apagado).</summary>
     private async Task<byte[]?> Baixar(EmailRecebido email)
     {
-        var conexao = email.Conexao ?? banco.Conexoes.Find(email.ConexaoId);
+        var conexao = banco.ConexaoDe(email);
         var token = conexao is null ? null : await contas.TokenDeAcesso(conexao);
         if (token is null)
         {
@@ -518,7 +518,7 @@ public class RecebimentoDeEmails(Banco banco, LeitorDeEml leitor, Disco disco, C
         }
 
         // O dono da caixa já está no sistema, mesmo que o e-mail da conta seja outro.
-        var conexao = email.Conexao ?? banco.Conexoes.Find(email.ConexaoId);
+        var conexao = banco.ConexaoDe(email);
         var dono = conexao is null ? null : banco.Pessoas.FirstOrDefault(p => p.Id == conexao.PessoaId);
         var donos = new[] { conexao?.Email, dono?.Email }.Where(e => !string.IsNullOrEmpty(e)).Select(e => e!.ToLowerInvariant()).ToList();
 

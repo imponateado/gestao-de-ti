@@ -128,6 +128,9 @@ public partial class Banco
             .ExecuteUpdate(s => s.SetProperty(m => m.AutorId, pessoa.Id));
     }
 
+    /// <summary>A caixa que recebeu o e-mail: a já carregada ou, se não, a do banco.</summary>
+    public Conexao? ConexaoDe(EmailRecebido email) => email.Conexao ?? Conexoes.Find(email.ConexaoId);
+
     /// <summary>
     /// Quem mandou o e-mail, se for alguém do sistema: o dono da caixa (resposta que ele mesmo enviou) ou
     /// uma pessoa ativa com aquele e-mail.
@@ -140,7 +143,7 @@ public partial class Banco
         }
 
         var endereco = email.DeEmail.ToLowerInvariant();
-        var conexao = email.Conexao ?? Conexoes.Find(email.ConexaoId);
+        var conexao = ConexaoDe(email);
         if (conexao is not null && (conexao.Email ?? "").ToLowerInvariant() == endereco)
         {
             return conexao.PessoaId;

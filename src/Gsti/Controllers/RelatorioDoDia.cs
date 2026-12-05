@@ -35,7 +35,7 @@ public static class RelatorioDoDia
         var indicadores = new List<Indicador>
         {
             new("Abertas hoje", tarefas.Count(t => t.CreatedAt >= inicio), "tarefas criadas desde 00:00"),
-            new("Concluídas hoje", doDia.Count(m => m.Tipo == Mensagem.TipoEvento && m.Texto.StartsWith(Mensagem.InicioDoEventoDeStatus) && m.Texto.EndsWith(Mensagem.FimDoEventoDeConcluida)),
+            new("Concluídas hoje", doDia.Count(Mensagem.EventoDeConcluida),
                 "passaram para Concluída", "/kanban"),
             new("Vencem hoje", abertas.Count(t => t.Prazo == hoje), "prazo para hoje", "/kanban?visao=calendario", Alerta: true),
             new("Atrasadas", abertas.Count(t => t.Prazo < hoje), "prazo já passou", "/kanban?visao=tabela", Alerta: true),

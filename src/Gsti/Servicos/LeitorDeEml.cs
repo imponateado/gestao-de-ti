@@ -13,8 +13,9 @@ public class Disco(string raiz)
     public string Caminho(string relativo)
     {
         var completo = Path.GetFullPath(Path.Combine(raiz, relativo));
-        // O caminho vem do banco, mas nunca sai da pasta do disco.
-        return completo.StartsWith(Path.GetFullPath(raiz)) ? completo : throw new InvalidOperationException("Caminho fora do disco.");
+        // O caminho vem do banco, mas nunca sai da pasta do disco; com a barra no fim, "private-x" não passa por "private".
+        var pasta = Path.TrimEndingDirectorySeparator(Path.GetFullPath(raiz)) + Path.DirectorySeparatorChar;
+        return completo.StartsWith(pasta, StringComparison.Ordinal) ? completo : throw new InvalidOperationException("Caminho fora do disco.");
     }
 
     public void Gravar(string relativo, byte[] conteudo)
@@ -96,7 +97,7 @@ public class LeitorDeEml
         new(@"^(Em|On)\s.{0,300}?(escreveu|wrote)\s*:\s*$", RegexOptions.Multiline | RegexOptions.Singleline),
         new(@"^-{2,}\s*(Original Message|Mensagem original|Forwarded message|Mensagem encaminhada)", RegexOptions.Multiline | RegexOptions.IgnoreCase),
         new(@"^_{10,}\s*$", RegexOptions.Multiline),
-        new(@"^\*?(De|From)\s*:\*?\s.+(?:\r\n|[\n\r\u000B\f\u0085  ])\*?(Enviad[oa]|Sent|Data|Date)\s*:", RegexOptions.Multiline | RegexOptions.IgnoreCase),
+        new(@"^\*?(De|From)\s*:\*?\s.+(?:\r\n|[\n\r\u000B\f\u0085])\*?(Enviad[oa]|Sent|Data|Date)\s*:", RegexOptions.Multiline | RegexOptions.IgnoreCase),
         new(@"^>", RegexOptions.Multiline),
     ];
 

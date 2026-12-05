@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Ganss.Xss;
 using Gsti.Infra;
 using Markdig;
@@ -88,6 +89,10 @@ public class Mensagem : Registro
     public const string FimDoEventoDeConcluida = Seta + "Concluída";
 
     public static string EventoDeStatus(string antes, string depois) => InicioDoEventoDeStatus + antes + Seta + depois;
+
+    /// <summary>É um evento "Status: … → Concluída". Expressão, para o EF traduzir para SQL.</summary>
+    public static readonly Expression<Func<Mensagem, bool>> EventoDeConcluida =
+        m => m.Tipo == TipoEvento && m.Texto.StartsWith(InicioDoEventoDeStatus) && m.Texto.EndsWith(FimDoEventoDeConcluida);
 
     /// <summary>Como o texto de uma mensagem é lido. E-mails e eventos são sempre texto puro.</summary>
     public static readonly OrderedDictionary<string, string> Formatos = new() { [TextoPuro] = "Texto puro", ["markdown"] = "Markdown", ["html"] = "HTML" };

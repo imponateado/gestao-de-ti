@@ -401,6 +401,19 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     /// O que entrou no modelo depois do banco existente ter sido criado (pelo Laravel ou por EnsureCreated).
     /// Cada passo é independente e idempotente: confere o que falta e só então mexe.
     /// </summary>
+    /// <summary>Soma a cada papel (também os excluídos) as permissões que a função der para ele, e grava.</summary>
+    private void AcrescentarPermissoes(Func<Papel, IEnumerable<string>> novas)
+    {
+        foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
+        {
+            papel.Permissoes = [.. (papel.Permissoes ?? []).Union(novas(papel))];
+        }
+        SaveChanges();
+    }
+
+    /// <summary>O pragma user_version: quais atualizações de uma vez só o banco já recebeu.</summary>
+    private int VersaoDoBanco() => Database.SqlQuery<int>($"select user_version as Value from pragma_user_version").Single();
+
     private void AtualizarBancoExistente()
     {
         if (!TemTabela("paginas_wiki"))
@@ -411,16 +424,9 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
                 create unique index "IX_paginas_wiki_titulo" on paginas_wiki ("titulo") where deleted_at is null;
                 """);
             // Os papéis que já existiam ganham o que um papel novo ganha da Wiki; quem já exclui diretrizes, também exclui páginas.
-            foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
-            {
-                var novas = new List<string> { "wiki.ver", "wiki.criar", "wiki.editar" };
-                if (papel.Permissoes?.Contains("diretrizes.excluir") == true)
-                {
-                    novas.Add("wiki.excluir");
-                }
-                papel.Permissoes = [.. (papel.Permissoes ?? []).Union(novas)];
-            }
-            SaveChanges();
+            AcrescentarPermissoes(papel => papel.Permissoes?.Contains("diretrizes.excluir") == true
+                ? ["wiki.ver", "wiki.criar", "wiki.editar", "wiki.excluir"]
+                : ["wiki.ver", "wiki.criar", "wiki.editar"]);
         }
 
         if (!TemTabela("ausencias"))
@@ -528,30 +534,17 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
 
         // Ferramentas de planejamento, uma vez só (user_version < 1): senão uma permissão que o admin
         // tirou voltaria a cada inicialização. Todo papel ganha o padrão novo; os extras, só o Gestor.
-        if (Database.SqlQuery<int>($"select user_version as Value from pragma_user_version").Single() < 1)
+        if (VersaoDoBanco() < 1)
         {
-            foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
-            {
-                var atuais = papel.Permissoes ?? [];
-                var novas = Papel.Padrao.Where(p => p.Split('.')[0] is "planner" or "ausencias" or "lembretes").ToList();
-                if (papel.Nome == "Gestor")
-                {
-                    novas.AddRange(Papel.ExtrasDoGestor);
-                }
-                papel.Permissoes = [.. atuais.Union(novas)];
-            }
-            SaveChanges();
+            var planejamento = Papel.Padrao.Where(p => p.Split('.')[0] is "planner" or "ausencias" or "lembretes").ToList();
+            AcrescentarPermissoes(papel => papel.Nome == "Gestor" ? [.. planejamento, .. Papel.ExtrasDoGestor] : planejamento);
             Database.ExecuteSqlRaw("pragma user_version = 1");
         }
 
         // Post-its, uma vez só (user_version < 2), pelo mesmo motivo: todo papel ganha postits.usar.
-        if (Database.SqlQuery<int>($"select user_version as Value from pragma_user_version").Single() < 2)
+        if (VersaoDoBanco() < 2)
         {
-            foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
-            {
-                papel.Permissoes = [.. (papel.Permissoes ?? []).Union(["postits.usar"])];
-            }
-            SaveChanges();
+            AcrescentarPermissoes(_ => ["postits.usar"]);
             Database.ExecuteSqlRaw("pragma user_version = 2");
         }
 

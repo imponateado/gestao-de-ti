@@ -57,15 +57,7 @@ public class ContasOAuth(IHttpClientFactory fabrica, IConfiguration config, Banc
             ? "https://www.googleapis.com/oauth2/v3/userinfo"
             : "https://graph.microsoft.com/v1.0/me");
         pedido.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        pedido.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        var resposta = await fabrica.CreateClient(Provedores.ClienteHttp).SendAsync(pedido);
-        var corpo = await resposta.Content.ReadAsStringAsync();
-        if (!resposta.IsSuccessStatusCode)
-        {
-            throw new ErroDoProvedor((int)resposta.StatusCode, corpo);
-        }
-
-        var usuario = JsonNode.Parse(corpo)!;
+        var usuario = await Enviar(pedido);
         string? Ler(string chave) => usuario[chave]?.ToString();
         return new ContaExterna(
             Id: (provedor == "google" ? Ler("sub") ?? Ler("id") : Ler("id")) ?? "",
@@ -116,9 +108,12 @@ public class ContasOAuth(IHttpClientFactory fabrica, IConfiguration config, Banc
         return conexao.Token;
     }
 
-    private async Task<JsonNode> PedirToken(string provedor, Dictionary<string, string> campos)
+    private Task<JsonNode> PedirToken(string provedor, Dictionary<string, string> campos) =>
+        Enviar(new HttpRequestMessage(HttpMethod.Post, EnderecoDoToken(provedor)) { Content = new FormUrlEncodedContent(campos) });
+
+    /// <summary>Envia pedindo JSON e devolve o corpo lido; resposta de erro vira ErroDoProvedor.</summary>
+    private async Task<JsonNode> Enviar(HttpRequestMessage pedido)
     {
-        var pedido = new HttpRequestMessage(HttpMethod.Post, EnderecoDoToken(provedor)) { Content = new FormUrlEncodedContent(campos) };
         pedido.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         var resposta = await fabrica.CreateClient(Provedores.ClienteHttp).SendAsync(pedido);
         var corpo = await resposta.Content.ReadAsStringAsync();
