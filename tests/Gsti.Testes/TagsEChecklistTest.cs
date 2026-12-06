@@ -53,7 +53,9 @@ public class TagsEChecklistTest : TesteBase
         Get("/kanban").AssertOk().AssertSee("<li>infra</li>", false).AssertSee("aria-label=\"Checklist: 1 de 2 feitos\"", false).AssertSee("#i-checklist\"/></svg>1/2", false).AssertSee("Folha de pagamento")
             .AssertSee(">RH</option>", false);
         Get("/kanban?tag=INFRA").AssertOk().AssertSee("Servidor novo").AssertDontSee("Folha de pagamento");
-        Get("/kanban/tarefas.csv?tag=rh").AssertOk().AssertSee("Folha de pagamento").AssertDontSee("Servidor novo");
+        var textos = Get("/kanban/tarefas.xlsx?tag=rh").AssertOk().TextosDaPlanilha();
+        Assert.Contains("Folha de pagamento", textos);
+        Assert.DoesNotContain("Servidor novo", textos);
     }
 
     [Fact]

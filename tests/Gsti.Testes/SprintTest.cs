@@ -136,7 +136,7 @@ public class SprintTest : TesteBase
         Sair();
 
         Entrar(lia);
-        Get($"/sprints/{atual.Id}").AssertOk().AssertSee("Inventário").AssertDontSee("+ Adicionar à sprint").AssertSee("data-imprimir", false)
+        Get($"/sprints/{atual.Id}").AssertOk().AssertSee("Inventário").AssertDontSee("+ Adicionar à sprint").AssertSee($"href=\"/sprints/{atual.Id}/sprint.pdf\"", false)
             .AssertSee("class=\"sprint-proxima\"", false);
         // Na sprint antiga a Lia não foi incluída: não vê os itens, e das tarefas só a dela (sem tarefas.ver_todas).
         Get($"/sprints/{antiga.Id}").AssertOk().AssertSee("Tarefa da Lia").AssertDontSee("Tarefa do Rui").AssertDontSee("Coisa do Rui")
@@ -156,13 +156,21 @@ public class SprintTest : TesteBase
         Incluir(atual, ana, "Inventário");
         Incluir(proxima, ana, "=Fórmula");
 
-        var resposta = Get($"/sprints/{atual.Id}/planilha.csv").AssertOk();
-        Assert.StartsWith("text/csv", resposta.Cabecalho("Content-Type"));
-        var linhas = resposta.Corpo.TrimStart('﻿').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal("Sprint;Período;Pessoa;Tipo;O que tem;Status", linhas[0]);
-        Assert.Equal($"Sprint 7;{atual.Periodo()};Ana;Tarefa #{tarefa.Numero()};Login;Em andamento", linhas[1]);
-        Assert.Equal($"Sprint 7;{atual.Periodo()};Ana;Item;Inventário;Parado", linhas[2]);
-        Assert.StartsWith("Sprint 8;", linhas[3]);
-        Assert.Contains("'=Fórmula", linhas[3]);
+        var resposta = Get($"/sprints/{atual.Id}/planilha.xlsx").AssertOk();
+        Assert.Equal(Gsti.Servicos.Exportacao.TipoXlsx, resposta.Cabecalho("Content-Type"));
+        using var planilha = resposta.Planilha();
+        var linhas = planilha.Worksheet("Sprint").Table("Sprint").DataRange.Rows()
+            .Select(l => string.Join(";", l.Cells().Select(c => c.GetFormattedString()))).ToList();
+        Assert.Equal([
+            $"Sprint 7;{atual.Periodo()};Ana;Tarefa;{tarefa.Numero()};Login;Em andamento",
+            $"Sprint 7;{atual.Periodo()};Ana;Item;;Inventário;Parado",
+            $"Sprint 8;{proxima.Periodo()};Ana;Item;;=Fórmula;Parado",
+        ], linhas);
+        Assert.False(planilha.Worksheet("Sprint").Search("=Fórmula").Single().HasFormula);
+
+        var pdf = Get($"/sprints/{atual.Id}/sprint.pdf").AssertOk();
+        Assert.Equal("application/pdf", pdf.Cabecalho("Content-Type"));
+        Assert.StartsWith("%PDF", pdf.Corpo);
+        Get("/sprints/999/sprint.pdf").AssertNotFound();
     }
 }

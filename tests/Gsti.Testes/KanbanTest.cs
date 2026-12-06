@@ -110,7 +110,8 @@ public class KanbanTest : TesteBase
         EntrarComPapel("planner.ver");
 
         Get("/kanban").AssertForbidden();
-        Get("/kanban/tarefas.csv").AssertForbidden();
+        Get("/kanban/tarefas.xlsx").AssertForbidden();
+        Get("/kanban/tarefas.pdf").AssertForbidden();
     }
 
     [Fact]
@@ -140,7 +141,7 @@ public class KanbanTest : TesteBase
             .AssertSeeInOrder("Quadro", "Lista", "Tabela", "Calendário", "Gantt", "Atividade")
             .AssertSee("href=\"/kanban?visao=tabela&amp;importantes=1\"", false)
             .AssertSee("aria-current=\"page\" href=\"/kanban?visao=gantt&amp;importantes=1\"", false)
-            .AssertDontSee("tarefas.csv", false);
+            .AssertDontSee("tarefas.xlsx", false);
     }
 
     [Theory]
@@ -220,34 +221,64 @@ public class KanbanTest : TesteBase
     }
 
     [Fact]
-    public void Csv_exporta_as_tarefas_filtradas_para_a_planilha()
+    public void Planilha_exporta_as_tarefas_filtradas_com_resumo()
     {
         EntrarComo();
         var bruno = CriarPessoa("Bruno", "bruno@exemplo.com");
-        CriarTarefa("Trocar toner; 2º andar", extra: t => (t.ResponsavelId, t.Prazo) = (bruno.Id, new DateOnly(2026, 11, 24)));
+        var toner = CriarTarefa("Trocar toner", extra: t => (t.ResponsavelId, t.Prazo, t.Triagem, t.Checklist) =
+            (bruno.Id, Relogio.Hoje.AddDays(-3), "Emergência", ["[x] Comprar", "[ ] Trocar"]));
         CriarTarefa("=HYPERLINK(\"x\")", extra: t => t.ResponsavelId = bruno.Id);
         CriarTarefa("De outro");
 
-        var resposta = Get($"/kanban/tarefas.csv?responsavel_id={bruno.Id}").AssertOk();
-        Assert.StartsWith("text/csv", resposta.Cabecalho("Content-Type"));
+        var resposta = Get($"/kanban/tarefas.xlsx?responsavel_id={bruno.Id}").AssertOk();
+        Assert.Equal(Gsti.Servicos.Exportacao.TipoXlsx, resposta.Cabecalho("Content-Type"));
         Assert.Contains("attachment", resposta.Cabecalho("Content-Disposition"));
-        var linhas = resposta.Corpo.TrimStart('﻿').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal("Número;Título;Status;Triagem;Importante;Responsável;Projeto;Sprint;Abertura;Prazo;Atrasada;Tags;Checklist", linhas[0]);
-        Assert.Equal(3, linhas.Length);
-        Assert.Contains(linhas, l => l.Contains("\"Trocar toner; 2º andar\";A fazer;;Não;Bruno;;;") && l.Contains(";24/11/2026;"));
-        // Fórmula não vira fórmula no Excel.
-        Assert.Contains(linhas, l => l.Contains("\"'=HYPERLINK(\"\"x\"\")\""));
-        Assert.DoesNotContain(linhas, l => l.Contains("De outro"));
+        using var planilha = resposta.Planilha();
+        Assert.Equal(["Tarefas", "Resumo"], planilha.Worksheets.Select(a => a.Name));
+        var aba = planilha.Worksheet("Tarefas");
+        Assert.Equal("Responsável: Bruno", aba.Cell("A2").GetString());
+        var tabela = aba.Table("Tarefas");
+        Assert.Equal(["Nº", "Título", "Status", "Triagem", "Responsável", "Projeto", "Quadro", "Sprint", "Abertura", "Prazo", "Dias de atraso", "Tags", "Checklist", "Progresso"],
+            tabela.Fields.Select(f => f.Name));
+        Assert.Equal(2, tabela.DataRange.RowCount());
+        var linha = tabela.DataRange.Rows().Single(l => l.Field("Título").GetString() == "Trocar toner");
+        Assert.Equal(toner.Numero(), linha.Field("Nº").GetFormattedString());
+        Assert.Equal("Emergência", linha.Field("Triagem").GetString());
+        Assert.Equal(Relogio.Hoje.AddDays(-3).ToDateTime(TimeOnly.MinValue), linha.Field("Prazo").GetDateTime());
+        Assert.Equal(3, linha.Field("Dias de atraso").GetValue<int>());
+        Assert.Equal(0.5, linha.Field("Progresso").GetDouble());
+        // Fórmula vira texto, não fórmula.
+        var formula = tabela.DataRange.Rows().Single(l => l.Field("Título").GetString().StartsWith('='));
+        Assert.False(formula.Field("Título").HasFormula);
+        Assert.DoesNotContain("De outro", resposta.TextosDaPlanilha());
+        // No resumo, os números grandes: 2 tarefas, 2 em aberto, 1 atrasada, 0 concluídas.
+        var resumo = planilha.Worksheet("Resumo");
+        Assert.Equal([2, 2, 1, 0], new[] { "A5", "C5", "E5", "G5" }.Select(c => resumo.Cell(c).GetValue<int>()));
+        Assert.Equal(1, resumo.Table("PorTriagem").DataRange.Rows().Single(l => l.Field("Triagem").GetString() == "Emergência").Field("Tarefas").GetValue<int>());
     }
 
     [Fact]
-    public void Csv_so_com_as_tarefas_visiveis_e_com_permissao()
+    public void Pdf_das_tarefas_abre_na_aba()
+    {
+        EntrarComo();
+        CriarTarefa("Trocar toner", extra: t => t.Triagem = "Urgência");
+
+        var resposta = Get("/kanban/tarefas.pdf").AssertOk();
+        Assert.Equal("application/pdf", resposta.Cabecalho("Content-Type"));
+        Assert.StartsWith("inline", resposta.Cabecalho("Content-Disposition"));
+        Assert.StartsWith("%PDF", resposta.Corpo);
+    }
+
+    [Fact]
+    public void Planilha_so_com_as_tarefas_visiveis_e_com_permissao()
     {
         var eu = EntrarComPapel("tarefas.ver");
         CriarTarefa("Minha", extra: t => t.ResponsavelId = eu.Id);
         CriarTarefa("De outro");
 
-        Get("/kanban/tarefas.csv").AssertOk().AssertSee("Minha").AssertDontSee("De outro");
+        var textos = Get("/kanban/tarefas.xlsx").AssertOk().TextosDaPlanilha();
+        Assert.Contains("Minha", textos);
+        Assert.DoesNotContain("De outro", textos);
     }
 
     [Fact]
@@ -271,12 +302,12 @@ public class KanbanTest : TesteBase
     }
 
     [Fact]
-    public void Csv_traz_as_concluidas_antigas_como_a_tabela()
+    public void Planilha_traz_as_concluidas_antigas_como_a_tabela()
     {
         EntrarComo();
         CriarTarefa("Concluída faz tempo", "Concluída", t => t.UpdatedAt = Relogio.Agora.AddDays(-60));
 
-        Get("/kanban/tarefas.csv").AssertOk().AssertSee("Concluída faz tempo");
+        Assert.Contains("Concluída faz tempo", Get("/kanban/tarefas.xlsx").AssertOk().TextosDaPlanilha());
         Get("/kanban?visao=tabela").AssertOk().AssertSee("Concluída faz tempo");
     }
 }

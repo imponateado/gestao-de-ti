@@ -249,7 +249,7 @@ nav a[aria-current="page"] {
 }
 
 .so-icone .icone,
-:where(main, dialog) :where(.botao[data-cancelar], .botao[type="submit"]) > .icone {
+:where(main, dialog) :where(.botao[data-cancelar], .botao[type="submit"], .relatorio-acoes .botao) > .icone {
   display: block;
   width: 16px;
   height: 16px;
@@ -2512,11 +2512,17 @@ dialog .chat-envio {
   }
 }
 /* Impressão (relatórios, "Salvar como PDF"): só o conteúdo da tela, sem menu, botões nem modais. */
-.relatorio-secao { margin-top: 20px; }
+/* Relatórios: um cartão por relatório, com os botões de exportar embaixo. */
+.relatorios { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; }
+.relatorio { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--borda); }
+.relatorio h3, .relatorio p { margin: 0; }
+.relatorio .campos { padding: 0; }
+.relatorio-acoes .botao { display: inline-flex; align-items: center; gap: 6px; }
+.relatorio-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 8px; }
 @media print {
   header, nav, .barra-inferior, .flutuante, .nao-imprimir, dialog, .aviso, .botao { display: none !important; }
   main { margin: 0; padding: 0; }
-  .relatorio-secao { break-inside: avoid-page; }
+  .relatorio { break-inside: avoid-page; }
 }
 
 /* Sprint semanal: as duas colunas por pessoa; a impressão (PDF) leva a semana inteira, com o status em texto. */

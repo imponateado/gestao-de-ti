@@ -222,9 +222,10 @@ public class QuadroTest : TesteBase
         CriarTarefa("Do principal", extra: t => t.ProjetoId = principal.ProjetoId);
         CriarTarefa("Do infra", extra: t => (t.ProjetoId, t.QuadroId) = (principal.ProjetoId, infra.Id));
 
-        var csv = Get($"/kanban/tarefas.csv?quadro_id={infra.Id}").AssertOk().Corpo;
-        Assert.Contains("Do infra", csv);
-        Assert.DoesNotContain("Do principal", csv);
+        var textos = Get($"/kanban/tarefas.xlsx?quadro_id={infra.Id}").AssertOk().TextosDaPlanilha();
+        Assert.Contains("Do infra", textos);
+        Assert.Contains("Quadro: Infra", textos);
+        Assert.DoesNotContain("Do principal", textos);
     }
 
     [Fact]

@@ -1,38 +1,80 @@
+@model RelatorioController.Tela
+@{
+    const string dicaDoPdf = "Abre o PDF em uma nova aba";
+    // Por pessoa, sprint ou projeto: escolhe-se no seletor e os dois botões exportam o Kanban filtrado por ele.
+    void Area(string titulo, string descricao, string rotulo, string filtro, List<RelatorioController.Linha> linhas)
+    {
+        <form class="relatorio" method="get" action="/kanban/tarefas.xlsx">
+          <h3>@titulo</h3>
+          <p class="fraco">@descricao</p>
+          @if (linhas.Count == 0)
+          {
+            <p class="fraco">Nada cadastrado ainda.</p>
+          }
+          else
+          {
+            <div class="campos">
+              <label>@rotulo
+                <select name="@filtro" required>
+                  @foreach (var linha in linhas)
+                  {
+                    <option value="@linha.Id">@linha.Nome@(linha.Detalhe is null ? "" : $" · {linha.Detalhe}") (@linha.Tarefas @(linha.Tarefas == 1 ? "tarefa" : "tarefas"))</option>
+                  }
+                </select>
+              </label>
+            </div>
+            <div class="relatorio-acoes">
+              <button class="botao" type="submit">@Icone("baixar")Planilha</button>
+              <button class="botao" type="submit" formaction="/kanban/tarefas.pdf" formtarget="_blank" title="@dicaDoPdf">@Icone("relatorios")PDF</button>
+            </div>
+          }
+        </form>
+    }
+}
 <div class="barra">
   <h2>Relatórios</h2>
 </div>
 
-@* O PDF abre a tela em outra aba já com a impressão do navegador: lá, escolha "Salvar como PDF". *@
-@if (Pode("tarefas.ver"))
-{
-  <section class="relatorio-secao">
-    <h3>Quadro Kanban</h3>
-    <p class="fraco">Todas as tarefas, inclusive as concluídas há mais tempo, com tags e checklist.</p>
-    <div class="barra-acoes">
-      <a class="botao" href="/kanban/tarefas.csv" download>@Icone("baixar") CSV</a>
-      <a class="botao" href="/kanban?visao=tabela&amp;imprimir=1" target="_blank" title="Abre em uma nova aba, já com a impressão do navegador: escolha Salvar como PDF">PDF (nova aba)</a>
-    </div>
-  </section>
-}
-
-@if (Pode("sprints.ver"))
-{
-  <section class="relatorio-secao">
-    <h3>Sprint atual</h3>
-    @if (SprintController.Atual(Context.RequestServices.GetRequiredService<Gsti.Dados.Banco>()) is { } atual)
-    {
-      <p class="fraco">@atual.Nome (@atual.Periodo()) e a próxima, com cada pessoa, as tarefas e os itens. Para outra sprint, abra a página dela em Sprints.</p>
-      <div class="barra-acoes">
-        <a class="botao" href="/sprints/@atual.Id/planilha.csv" download>@Icone("baixar") CSV</a>
-        <a class="botao" href="/sprints/@atual.Id?imprimir=1" target="_blank" title="Abre em uma nova aba, já com a impressão do navegador: escolha Salvar como PDF">PDF (nova aba)</a>
+@* Planilha (XLSX) e PDF gerados no servidor; o PDF abre numa nova aba. *@
+<div class="relatorios">
+  @if (Pode("tarefas.ver"))
+  {
+    <section class="relatorio">
+      <h3>Quadro Kanban</h3>
+      <p class="fraco">Todas as tarefas, inclusive as concluídas há mais tempo, com tags e checklist.</p>
+      <div class="relatorio-acoes">
+        <a class="botao" href="/kanban/tarefas.xlsx" download>@Icone("baixar")Planilha</a>
+        <a class="botao" href="/kanban/tarefas.pdf" target="_blank" title="@dicaDoPdf">@Icone("relatorios")PDF</a>
       </div>
-    }
-    else
-    {
-      <p class="fraco">Nenhuma sprint em andamento hoje. Para exportar outra, abra a página dela em Sprints.</p>
-    }
-  </section>
-}
+    </section>
+  }
+
+  @if (Pode("sprints.ver"))
+  {
+    <section class="relatorio">
+      <h3>Sprint atual</h3>
+      @if (SprintController.Atual(Context.RequestServices.GetRequiredService<Gsti.Dados.Banco>()) is { } atual)
+      {
+        <p class="fraco">@atual.Nome (@atual.Periodo()) e a próxima, com cada pessoa, as tarefas e os itens. Para outra sprint, abra a página dela em Sprints.</p>
+        <div class="relatorio-acoes">
+          <a class="botao" href="/sprints/@atual.Id/planilha.xlsx" download>@Icone("baixar")Planilha</a>
+          <a class="botao" href="/sprints/@atual.Id/sprint.pdf" target="_blank" title="@dicaDoPdf">@Icone("relatorios")PDF</a>
+        </div>
+      }
+      else
+      {
+        <p class="fraco">Nenhuma sprint em andamento hoje. Para exportar outra, abra a página dela em Sprints.</p>
+      }
+    </section>
+  }
+
+  @if (Pode("tarefas.ver"))
+  {
+    Area("Por pessoa", "As tarefas em que a pessoa é a responsável.", "Pessoa", "responsavel_id", Model.Pessoas);
+    Area("Por sprint", "As tarefas da sprint, da mais recente para a mais antiga.", "Sprint", "sprint_id", Model.Sprints);
+    Area("Por projeto", "As tarefas do projeto.", "Projeto", "projeto_id", Model.Projetos);
+  }
+</div>
 
 @if (!PodeAlgum("tarefas.ver", "sprints.ver"))
 {

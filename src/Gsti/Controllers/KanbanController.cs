@@ -1,7 +1,7 @@
 using System.Globalization;
-using System.Text;
 using Gsti.Infra;
 using Gsti.Modelos;
+using Gsti.Servicos;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -119,45 +119,40 @@ public class KanbanController : ControladorBase
         .ToList();
 
     /// <summary>
-    /// A planilha das tarefas (com os mesmos filtros), para abrir no Excel ou no Google Planilhas. Traz o mesmo que a
-    /// visão Tabela (e o PDF dela), inclusive as concluídas há mais de 14 dias.
+    /// A planilha (XLSX) e o PDF das tarefas, com os mesmos filtros, gerados no servidor (Servicos/Exportacao). Trazem o
+    /// mesmo que a visão Tabela, inclusive as concluídas há mais de 14 dias.
     /// </summary>
-    [HttpGet("/kanban/tarefas.csv"), Pode("tarefas.ver")]
-    public async Task<IActionResult> Planilha()
+    [HttpGet("/kanban/tarefas.xlsx"), Pode("tarefas.ver")]
+    public async Task<IActionResult> Planilha() =>
+        File(Exportacao.Planilha(await ParaExportar()), Exportacao.TipoXlsx, $"tarefas-{Relogio.Hoje:yyyy-MM-dd}.xlsx");
+
+    [HttpGet("/kanban/tarefas.pdf"), Pode("tarefas.ver")]
+    public async Task<IActionResult> Pdf() => PdfNaAba(Exportacao.Pdf(await ParaExportar()), $"tarefas-{Relogio.Hoje:yyyy-MM-dd}.pdf");
+
+    private async Task<RelatorioDeTarefas> ParaExportar()
     {
         var filtro = LerFiltro(await LerEntrada());
-        var cards = Ordenar(ComTag(Cards(Consultar(filtro, todas: true)), filtro))
-            .OrderBy(c => Array.IndexOf(Tarefa.StatusPossiveis, c.Tarefa.Status)).ToList();
-        string Data(DateOnly? d) => d?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "";
-        string SimNao(bool b) => b ? "Sim" : "Não";
-
-        var csv = new StringBuilder();
-        Linha(csv, "Número", "Título", "Status", "Triagem", "Importante", "Responsável", "Projeto", "Sprint", "Abertura", "Prazo", "Atrasada", "Tags", "Checklist");
-        foreach (var t in cards.Select(c => c.Tarefa))
-        {
-            Linha(csv, t.Numero(), t.Titulo, t.Status, t.Triagem, SimNao(t.Importante()), t.Responsavel?.Nome,
-                t.Projeto?.Nome, t.Sprint?.Nome, Data(t.Abertura), Data(t.Prazo), SimNao(t.Atrasada()),
-                string.Join(", ", t.Tags), t.ResumoDaChecklist());
-        }
-
-        return Csv(csv, $"tarefas-{Relogio.Hoje:yyyy-MM-dd}.csv");
+        var tarefas = ComTag(Cards(Consultar(filtro, todas: true)), filtro).Select(c => c.Tarefa).ToList();
+        return new RelatorioDeTarefas(DescreverFiltro(filtro), Eu.Nome, Relogio.Agora, tarefas,
+            Banco.Quadros.IgnoreQueryFilters().ToDictionary(q => q.Id, q => q.Nome));
     }
 
-    /// <summary>BOM + ";" é o que o Excel em português abre direto, com acentos e colunas certas.</summary>
-    public static FileContentResult Csv(StringBuilder csv, string nome) =>
-        new(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(), "text/csv; charset=utf-8") { FileDownloadName = nome };
-
-    /// <summary>Uma linha do CSV. Texto que o Excel leria como fórmula (=, +, -, @) ganha um apóstrofo na frente.</summary>
-    public static void Linha(StringBuilder csv, params string?[] campos)
+    /// <summary>O filtro em texto, para o cabeçalho dos arquivos: "Projeto: Portal · Responsável: Bruno". Null sem filtro.</summary>
+    private string? DescreverFiltro(Filtro filtro)
     {
-        csv.Append(string.Join(";", campos.Select(campo =>
-        {
-            var valor = campo ?? "";
-            var formula = valor.Length > 0 && "=+-@\t\r".Contains(valor[0]);
-            if (formula) valor = "'" + valor;
-            return formula || valor.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? $"\"{valor.Replace("\"", "\"\"")}\"" : valor;
-        })));
-        csv.Append("\r\n");
+        string? Nome<T>(IQueryable<T> tabela, int? id, Func<T, string> nome) where T : Registro =>
+            id is null ? null : tabela.IgnoreQueryFilters().Where(x => x.Id == id).AsEnumerable().Select(nome).FirstOrDefault();
+        string?[] partes =
+        [
+            Nome(Banco.Projetos, filtro.ProjetoId, p => p.Nome) is { } projeto ? "Projeto: " + projeto : null,
+            Nome(Banco.Quadros, filtro.QuadroId, q => q.Nome) is { } quadro ? "Quadro: " + quadro : null,
+            Nome(Banco.Pessoas, filtro.ResponsavelId, p => p.Nome) is { } pessoa ? "Responsável: " + pessoa : null,
+            Nome(Banco.Sprints, filtro.SprintId, s => s.Nome) is { } sprint ? "Sprint: " + sprint : null,
+            filtro.Importantes ? "Só importantes" : null,
+            filtro.Tag is { } tag ? "Tag: " + tag : null,
+        ];
+        var texto = string.Join(" · ", partes.Where(p => p is not null));
+        return texto == "" ? null : texto;
     }
 
     private static Filtro LerFiltro(Entrada entrada) =>

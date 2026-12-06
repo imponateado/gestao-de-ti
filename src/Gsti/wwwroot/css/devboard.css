@@ -540,6 +540,9 @@
   .campos label.em-linha-campo { font-size: 14px; font-weight: 400; color: var(--fg); }
   .campo-data .botao { width: 40px; min-height: 40px; padding: 0; }
 
+  .relatorio .campos { padding: 0; }
+  .relatorio { border: 0; border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-1); }
+
   .campos fieldset.opcoes {
     padding: 10px 12px;
     border: 1px solid var(--line-2);

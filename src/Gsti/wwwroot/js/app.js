@@ -295,11 +295,6 @@ document.querySelectorAll('[data-tema-botao]').forEach((botao) => {
   botao.setAttribute('aria-label', texto);
 });
 
-// Botão "Imprimir / salvar PDF": o PDF sai do diálogo de impressão do navegador. Em Relatórios, o PDF abre a
-// tela com ?imprimir=1, que já chama a impressão.
-document.addEventListener('click', (evento) => {
-  if (evento.target.closest('[data-imprimir]')) window.print();
-});
 // Status do item da Sprint semanal: escolher com o mouse ou o dedo já salva; pelo teclado (setas num seletor fechado
 // disparam "change" a cada passo) aparece o botão Salvar, para não recarregar a página a cada tecla (WCAG 3.2.2).
 // "Outro…" (valor vazio) abre o campo de escrever.
@@ -359,4 +354,3 @@ document.addEventListener('change', (evento) => {
   });
 })();
 
-if (new URLSearchParams(location.search).get('imprimir') === '1') addEventListener('load', () => window.print());

@@ -14,9 +14,9 @@
       <button class="botao cheio" type="button" data-novo>+ Adicionar à sprint</button>
       @section acao { <button class="botao cheio flutuante" type="button" data-novo title="Adicionar à sprint" aria-label="Adicionar à sprint">+</button> }
     }
-    <a class="botao" href="/sprints/@Model.Sprint.Id/planilha.csv" download>@Icone("baixar") CSV</a>
-    @* O PDF leva as duas colunas; os botões não saem na impressão. *@
-    <button class="botao" type="button" data-imprimir>Imprimir / salvar PDF</button>
+    @* Gerados no servidor, com as duas colunas (esta sprint e a próxima). *@
+    <a class="botao" href="/sprints/@Model.Sprint.Id/planilha.xlsx" download>@Icone("baixar") Planilha</a>
+    <a class="botao" href="/sprints/@Model.Sprint.Id/sprint.pdf" target="_blank">@Icone("relatorios") PDF</a>
   </div>
 </div>
 

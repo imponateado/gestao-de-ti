@@ -85,34 +85,14 @@ public class SprintController : ControladorBase
     [HttpGet("/sprints/{id:int}"), Pode("sprints.ver")]
     public IActionResult Mostrar(int id) => Ler(id) is { } tela ? View("Detalhe", tela) : NotFound();
 
-    /// <summary>A planilha da página da sprint (também em Relatórios): uma linha por tarefa ou item, das duas colunas.</summary>
-    [HttpGet("/sprints/{id:int}/planilha.csv"), Pode("sprints.ver")]
-    public IActionResult Planilha(int id)
-    {
-        if (Ler(id) is not { } tela)
-        {
-            return NotFound();
-        }
+    /// <summary>A planilha (XLSX) e o PDF da página da sprint (também em Relatórios), gerados no servidor.</summary>
+    [HttpGet("/sprints/{id:int}/planilha.xlsx"), Pode("sprints.ver")]
+    public IActionResult Planilha(int id) => Ler(id) is { } tela
+        ? File(Servicos.Exportacao.Planilha(tela, Eu.Nome, Relogio.Agora), Servicos.Exportacao.TipoXlsx, $"sprint-{id}.xlsx")
+        : NotFound();
 
-        var csv = new System.Text.StringBuilder();
-        KanbanController.Linha(csv, "Sprint", "Período", "Pessoa", "Tipo", "O que tem", "Status");
-        foreach (var coluna in new[] { tela.Atual, tela.Proxima }.Where(c => c.Sprint is not null))
-        {
-            foreach (var fila in tela.Filas)
-            {
-                var nome = fila.Pessoa?.Nome ?? "Sem responsável";
-                foreach (var tarefa in coluna.Tarefas[fila.PessoaId])
-                {
-                    KanbanController.Linha(csv, coluna.Sprint!.Nome, coluna.Sprint.Periodo(), nome, $"Tarefa #{tarefa.Numero()}", tarefa.Titulo, tarefa.Status);
-                }
-                foreach (var item in coluna.Itens[fila.PessoaId])
-                {
-                    KanbanController.Linha(csv, coluna.Sprint!.Nome, coluna.Sprint.Periodo(), nome, "Item", item.Texto, item.Situacao);
-                }
-            }
-        }
-        return KanbanController.Csv(csv, $"sprint-{tela.Sprint.Id}.csv");
-    }
+    [HttpGet("/sprints/{id:int}/sprint.pdf"), Pode("sprints.ver")]
+    public IActionResult Pdf(int id) => Ler(id) is { } tela ? PdfNaAba(Servicos.Exportacao.Pdf(tela, Eu.Nome, Relogio.Agora), $"sprint-{id}.pdf") : NotFound();
 
     /// <summary>"+ Adicionar à sprint": um item (o que a pessoa tem que não é tarefa do Kanban) nesta sprint ou na próxima.</summary>
     [HttpPost("/sprints/itens"), Pode("sprints.editar")]

@@ -112,6 +112,13 @@ public abstract class ControladorBase : Controller
 
     protected StatusCodeResult Proibido() => StatusCode(StatusCodes.Status403Forbidden);
 
+    /// <summary>Um PDF que o navegador abre na aba (inline), e não baixa direto.</summary>
+    protected FileContentResult PdfNaAba(byte[] pdf, string nome)
+    {
+        Response.Headers.ContentDisposition = $"inline; filename=\"{nome}\"";
+        return File(pdf, "application/pdf");
+    }
+
     /// <summary>JSON com os nomes de propriedade como escritos (autor_id, não autorId).</summary>
     protected JsonResult Json(object? dados, int status) => new(dados) { StatusCode = status };
 }

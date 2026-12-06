@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Text.Unicode;
+using ClosedXML.Excel;
 using Gsti.Dados;
 using Gsti.Infra;
 using Gsti.Modelos;
@@ -354,6 +355,16 @@ public class Resposta(HttpResponseMessage resposta, string corpo, TesteBase test
         var achado = Http.Headers.TryGetValues(nome, out var v) ? v.First() : Http.Content.Headers.TryGetValues(nome, out var c) ? c.First() : null;
         Assert.Equal(valor, achado);
         return this;
+    }
+
+    /// <summary>A planilha (XLSX) da resposta, aberta pelo ClosedXML.</summary>
+    public XLWorkbook Planilha() => new(new MemoryStream(Http.Content.ReadAsByteArrayAsync().Result));
+
+    /// <summary>O texto de cada célula preenchida da primeira aba, como o Excel mostra.</summary>
+    public List<string> TextosDaPlanilha()
+    {
+        using var planilha = Planilha();
+        return planilha.Worksheet(1).CellsUsed().Select(c => c.GetFormattedString()).ToList();
     }
 
     public string? Cabecalho(string nome) =>
