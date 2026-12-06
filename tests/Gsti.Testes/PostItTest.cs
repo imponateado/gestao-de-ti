@@ -37,6 +37,25 @@ public class PostItTest : TesteBase
     }
 
     [Fact]
+    public void Cinco_cores_padrao_ou_outra_em_rgb()
+    {
+        EntrarComo();
+        Post("/anotacoes", new { texto = "Laranja", cor = "laranja" }).AssertSessionHasNoErrors();
+        Post("/anotacoes", new { texto = "Minha cor", cor = "outro", cor_rgb = "#12AB34" }).AssertSessionHasNoErrors();
+        Assert.Equal(["laranja", "#12ab34"], Banco.PostIts.OrderBy(p => p.Id).Select(p => p.Cor));
+
+        // A cor de "Outro" pinta o papel e volta como "outro" no modal de edição.
+        Get("/anotacoes").AssertOk().AssertSee("<input type=\"radio\" name=\"cor\" value=\"outro\">Outro…", false)
+            .AssertSee("data-cor=\"#12ab34\" data-cor-livre style=\"--papel: #12ab34\"", false)
+            .AssertSee("&quot;cor&quot;:&quot;outro&quot;,&quot;cor_rgb&quot;:&quot;#12ab34&quot;", false);
+
+        Post("/anotacoes", new { texto = "Sem rgb", cor = "outro" }).AssertSessionHasErrors("cor_rgb");
+        Post("/anotacoes", new { texto = "Rgb torto", cor = "outro", cor_rgb = "red;}" }).AssertSessionHasErrors("cor_rgb");
+        Post("/anotacoes", new { texto = "Rgb direto", cor = "#000000" }).AssertSessionHasErrors("cor");
+        Assert.Equal(2, Banco.PostIts.Count());
+    }
+
+    [Fact]
     public void Sem_a_permissao_nao_entra()
     {
         Banco.Papeis.Add(new Papel { Nome = "Sem mural", Permissoes = ["tarefas.ver"] });

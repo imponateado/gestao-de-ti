@@ -1725,7 +1725,7 @@ header > #tema { position: absolute; top: 10px; right: 16px; }
   .checklist-tirar { color: var(--fg-2); }
 }
 
-/* Mural de post-its. Clássico: monocromático (a cor fica só no DevBoard). */
+/* Mural de anotações. Clássico: o papel continua monocromático e a cor vem numa faixa no topo; DevBoard: o papel todo colorido. */
 .postits {
   list-style: none;
   margin: 0;
@@ -1735,20 +1735,59 @@ header > #tema { position: absolute; top: 10px; right: 16px; }
   gap: 12px;
 }
 .postit {
+  --papel: #fff3a8;
   display: flex;
   flex-direction: column;
   min-height: 160px;
   padding: 12px;
   border: 1px solid var(--borda);
+  /* Misturada com a cor do texto, a faixa aparece tanto em fundo claro quanto escuro. */
+  border-top: 8px solid color-mix(in srgb, var(--papel) 75%, var(--texto));
 }
+.amostra-cor { --papel: #fff3a8; }
+:is(.postit, .amostra-cor)[data-cor="rosa"] { --papel: #ffd1dc; }
+:is(.postit, .amostra-cor)[data-cor="verde"] { --papel: #c8f2c2; }
+:is(.postit, .amostra-cor)[data-cor="azul"] { --papel: #cde4ff; }
+:is(.postit, .amostra-cor)[data-cor="laranja"] { --papel: #ffd8a8; }
+.campos:not(:has(input[name="cor"][value="outro"]:checked)) .cor-personalizada { display: none; }
+
+/* Controle segmentado: rádios escondidos, os rótulos colados viram os botões; o marcado fica invertido. */
+.segmentos { grid-column: 1 / -1; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.segmentos legend { margin-bottom: 4px; padding: 0; font-size: 12px; text-transform: uppercase; color: var(--texto-fraco); }
+.segmentos-opcoes { display: flex; flex-wrap: wrap; }
+.campos label.segmento {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: 6px 10px;
+  border: 1px solid var(--borda);
+  font-size: 13px;
+  text-transform: none;
+  color: var(--texto);
+  cursor: pointer;
+}
+.segmento + .segmento { margin-left: -1px; }
+.segmento input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.campos label.segmento:has(input:checked) { background: var(--texto); color: var(--fundo); }
+.segmento:has(input:focus-visible) { z-index: 1; outline: 2px solid var(--texto); outline-offset: 2px; }
+.amostra-cor { width: 12px; height: 12px; border: 1px solid var(--borda); background: var(--papel); }
 .postit p { flex: 1; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .postit-acoes { display: flex; justify-content: flex-end; gap: 4px; }
 
 [data-estilo="devboard"] {
   /* A cor do papel misturada com a superfície: pastel cheio no claro, só um tom no escuro (--postit-forca). */
-  .postit { --papel: #fff3a8; border: 0; border-radius: var(--r-md); box-shadow: var(--shadow-1); color: var(--fg); background: color-mix(in srgb, var(--papel) var(--postit-forca), var(--surface)); }
-  .postit[data-cor="rosa"] { --papel: #ffd1dc; }
-  .postit[data-cor="verde"] { --papel: #c8f2c2; }
-  .postit[data-cor="azul"] { --papel: #cde4ff; }
+  .postit { border: 0; border-radius: var(--r-md); box-shadow: var(--shadow-1); color: var(--fg); background: color-mix(in srgb, var(--papel) var(--postit-forca), var(--surface)); }
   .postit .botao { color: var(--fg); background: transparent; border-color: transparent; }
+  /* Cor livre: pode ser escura demais para o texto; o papel fica num tom pastel dela. */
+  .postit[data-cor-livre] { background: color-mix(in srgb, var(--papel) calc(var(--postit-forca) * 0.35), var(--surface)); }
+  .segmentos-opcoes { gap: 2px; padding: 2px; border-radius: var(--r-sm); background: var(--hover); }
+  .segmentos legend { margin-bottom: 6px; font-size: 12px; font-weight: 500; text-transform: none; color: var(--fg-2); }
+  .campos label.segmento { margin: 0; border: 0; border-radius: 2px; font-weight: 500; color: var(--fg); }
+  .campos label.segmento:hover { background: var(--active); }
+  .campos label.segmento:has(input:checked) { background: var(--btn); color: #ffffff; }
+  .segmento:has(input:focus-visible) { outline-color: var(--accent); }
+  .amostra-cor { border-color: var(--line); border-radius: 2px; }
 }

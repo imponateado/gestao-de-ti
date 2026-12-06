@@ -16,10 +16,11 @@ else
   <ul class="postits">
     @foreach (var postIt in Model)
     {
-      <li class="postit" data-cor="@postIt.Cor">
+      @* A cor de "Outro" já passou pelo formato #rrggbb ao salvar. *@
+      <li class="postit" data-cor="@postIt.Cor" @(Se(postIt.CorPersonalizada(), $"data-cor-livre style=\"--papel: {postIt.Cor}\""))>
         <p>@postIt.Texto</p>
         <div class="postit-acoes">
-          <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = postIt.Id, texto = postIt.Texto, cor = postIt.Cor })">@Icone("lapis")</button>
+          <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = postIt.Id, texto = postIt.Texto, cor = postIt.CorPersonalizada() ? "outro" : postIt.Cor, cor_rgb = postIt.CorPersonalizada() ? postIt.Cor : "#fff3a8" })">@Icone("lapis")</button>
           <form class="em-linha" method="post" action="/anotacoes/@postIt.Id" data-confirmar="Excluir esta anotação?" data-confirmar-acao="Excluir">
             @Csrf()
             @Metodo("DELETE")
@@ -36,7 +37,7 @@ else
         data-url="/anotacoes"
         data-titulo-novo="Nova anotação"
         data-titulo-editar="Editar anotação"
-        data-padrao="@ParaJson(new { texto = "", cor = "amarelo" })"
+        data-padrao="@ParaJson(new { texto = "", cor = "amarelo", cor_rgb = "#fff3a8" })"
         @Reabrir()>
   <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
   <form method="post">
@@ -50,14 +51,19 @@ else
 
     <div class="campos">
       <label>Anotação <textarea name="texto" required maxlength="2000" rows="6"></textarea></label>
-      <label>Cor
-        <select name="cor">
+      @* Controle segmentado: um botão de rádio por cor *@
+      <fieldset class="segmentos">
+        <legend>Cor</legend>
+        <div class="segmentos-opcoes">
           @foreach (var (chave, nome) in PostIt.Cores)
           {
-            <option value="@chave">@nome</option>
+            <label class="segmento"><input type="radio" name="cor" value="@chave"><span class="amostra-cor" data-cor="@chave" aria-hidden="true"></span>@nome</label>
           }
-        </select>
-      </label>
+          <label class="segmento"><input type="radio" name="cor" value="outro">Outro…</label>
+        </div>
+      </fieldset>
+      @* Só aparece com "Outro" escolhido (CSS :has) *@
+      <label class="cor-personalizada">Cor personalizada <input type="color" name="cor_rgb"></label>
     </div>
     <div class="modal-acoes">
       <button class="botao" type="button" data-cancelar>@Icone("fechar")Cancelar</button>

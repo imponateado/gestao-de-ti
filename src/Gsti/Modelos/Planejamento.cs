@@ -99,10 +99,16 @@ public class Lembrete : Registro, IExclusaoLogica
 /// <summary>Uma anotação solta do mural de anotações. Cada pessoa vê e mexe só nos próprios.</summary>
 public class PostIt : Registro, IExclusaoLogica
 {
+    /// <summary>As cores de post-it de sempre. Fora delas, a pessoa escolhe "Outro" e a cor fica gravada como #rrggbb.</summary>
     public static readonly Dictionary<string, string> Cores = new()
     {
-        ["amarelo"] = "Amarelo", ["rosa"] = "Rosa", ["verde"] = "Verde", ["azul"] = "Azul",
+        ["amarelo"] = "Amarelo", ["rosa"] = "Rosa", ["verde"] = "Verde", ["azul"] = "Azul", ["laranja"] = "Laranja",
     };
+
+    public const string FormatoDaCor = "^#[0-9a-f]{6}$";
+
+    /// <summary>Uma cor escolhida em "Outro" (#rrggbb), e não uma das Cores.</summary>
+    public bool CorPersonalizada() => System.Text.RegularExpressions.Regex.IsMatch(Cor, FormatoDaCor);
 
     public int PessoaId { get; set; }
     public Pessoa? Pessoa { get; set; }

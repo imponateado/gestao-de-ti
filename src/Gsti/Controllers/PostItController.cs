@@ -45,11 +45,15 @@ public class PostItController : ControladorBase
     private async Task Preencher(PostIt postIt)
     {
         var entrada = await LerEntrada();
+        entrada.Mesclar("cor_rgb", entrada.Texto("cor_rgb")?.ToLowerInvariant());
+        var outra = entrada.Texto("cor") == "outro";
+        Validador.Regra[] rgb = outra ? [Validador.Obrigatorio, Validador.Formato(PostIt.FormatoDaCor)] : [];
         new Validador(entrada)
             .Campo("texto", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(2000))
-            .Campo("cor", Validador.Em(PostIt.Cores.Keys))
+            .Campo("cor", Validador.Em([.. PostIt.Cores.Keys, "outro"]))
+            .Campo("cor_rgb", rgb)
             .Validar();
         postIt.Texto = entrada.Texto("texto")!;
-        postIt.Cor = entrada.Texto("cor") ?? "amarelo";
+        postIt.Cor = outra ? entrada.Texto("cor_rgb")! : entrada.Texto("cor") ?? "amarelo";
     }
 }
