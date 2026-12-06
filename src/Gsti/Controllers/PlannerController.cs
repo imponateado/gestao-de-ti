@@ -13,7 +13,7 @@ namespace Gsti.Controllers;
 /// </summary>
 public class PlannerController : ControladorBase
 {
-    public record Dia(DateOnly Data, string? Feriado, List<(string Tipo, List<string> Nomes)> Ausencias, List<BlocoDoPlanner> Blocos);
+    public record Dia(DateOnly Data, string? Feriado, bool Ausente, List<BlocoDoPlanner> Blocos);
 
     public record Tela(DateOnly Segunda, Pessoa Dono, bool SoLeitura, List<Dia> Dias, List<Pessoa> Pessoas, List<Tarefa> Tarefas, ISet<int> TarefasVisiveis);
 
@@ -41,12 +41,12 @@ public class PlannerController : ControladorBase
         var blocos = Banco.BlocosDoPlanner.Include(b => b.Tarefa)
             .Where(b => b.PessoaId == dono.Id && b.Data <= domingo && (b.RepetirSemanalmente || b.Data >= segunda))
             .ToList();
-        var ausencias = Banco.AusenciasEntre(segunda, domingo);
+        // Só as do dono do planner: as dos outros ficam na aba Ausências.
+        var ausencias = Banco.AusenciasEntre(segunda, domingo).Where(a => a.PessoaId == dono.Id).ToList();
         var dias = Enumerable.Range(0, 7).Select(i => segunda.AddDays(i)).Select(d => new Dia(
             d,
             Feriados.Em(d),
-            ausencias.Where(a => a.Inicio <= d && a.Fim() >= d).GroupBy(a => a.Tipo)
-                .Select(g => (g.Key, g.Select(a => a.Pessoa?.Nome ?? "").ToList().EmOrdemAlfabetica(n => n))).ToList(),
+            ausencias.Any(a => a.Inicio <= d && a.Fim() >= d),
             blocos.Where(b => b.OcorreEm(d)).OrderBy(b => b.Hora is null).ThenBy(b => b.Hora).ThenBy(b => b.Id).ToList())).ToList();
 
         var ligadas = blocos.Where(b => b.TarefaId is not null).Select(b => b.TarefaId!.Value).Distinct().ToList();

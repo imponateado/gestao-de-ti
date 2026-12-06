@@ -38,7 +38,6 @@ public class Papel : Registro, IExclusaoLogica
         new("papeis", "Perfis", [("ver", "Ver"), ("editar", "Criar e editar")]),
         new("eisenhower", "Matriz de Eisenhower", [("ver", "Ver")]),
         new("planner", "Planner", [("ver", "Ver"), ("ver_todos", "Ver o de todos")]),
-        new("ausencias", "Ausências", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
         new("lembretes", "Lembretes", [("usar", "Usar")]),
         new("postits", "Anotações", [("usar", "Usar")]),
         new("aparencias", "Aparências dos usuários", [("moderar", "Editar e excluir as de outras pessoas")]),
@@ -54,11 +53,11 @@ public class Papel : Registro, IExclusaoLogica
         // Wiki é de todos: ler, escrever e corrigir. Excluir fica com quem cuida dos cadastros.
         "wiki.ver", "wiki.criar", "wiki.editar",
         "papeis.ver",
-        "planner.ver", "ausencias.ver", "ausencias.criar", "ausencias.editar", "lembretes.usar", "postits.usar",
+        "planner.ver", "lembretes.usar", "postits.usar",
     ];
 
     /// <summary>O que o Gestor tem além do padrão (e o que quem já tinha tarefas.ver_todas ganha no backfill).</summary>
-    public static readonly string[] ExtrasDoGestor = ["eisenhower.ver", "planner.ver_todos", "ausencias.excluir", "papeis.editar"];
+    public static readonly string[] ExtrasDoGestor = ["eisenhower.ver", "planner.ver_todos", "papeis.editar"];
 
     private static readonly string[] Todas = PermissoesExistentes.SelectMany(g => g.Acoes.Select(a => $"{g.Recurso}.{a.Acao}")).ToArray();
 

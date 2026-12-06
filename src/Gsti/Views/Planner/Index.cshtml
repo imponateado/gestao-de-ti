@@ -22,11 +22,6 @@
   <div class="planner-acoes">
     @* Preferência de quem olha, guardada no navegador (o script no fim da página). *@
     <label class="quadro-caixa"><input type="checkbox" data-ocultar-fim-de-semana> Ocultar sábado e domingo</label>
-    @* As ausências não têm aba no menu: entram por aqui. *@
-    @if (Pode("ausencias.ver"))
-    {
-      <a class="botao" href="/ausencias">Ausências</a>
-    }
     @if (editavel)
     {
       <button class="botao cheio" type="button" data-novo>+ Novo bloco</button>
@@ -74,7 +69,7 @@
     <button type="button" data-dia="@Iso(dia.Data)" aria-pressed="@(dia.Data == escolhido ? "true" : "false")" aria-label="@nomes[i], @dia.Data.ToString("dd/MM", CultureInfo.InvariantCulture)">
       <span>@(nomes[i][..3])</span>
       <strong>@dia.Data.Day</strong>
-      <i class="planner-ponto" @(Se(dia.Blocos.Count == 0 && dia.Ausencias.Count == 0 && dia.Feriado is null, "hidden"))></i>
+      <i class="planner-ponto" @(Se(dia.Blocos.Count == 0 && !dia.Ausente && dia.Feriado is null, "hidden"))></i>
     </button>
   }
 </div>
@@ -103,9 +98,9 @@
       {
         <p class="planner-etiqueta feriado">Feriado: @dia.Feriado</p>
       }
-      @foreach (var (tipo, pessoas) in dia.Ausencias)
+      @if (dia.Ausente)
       {
-        <p class="planner-etiqueta ausencia">@tipo: @string.Join(", ", pessoas)</p>
+        <p class="planner-etiqueta ausencia">Ausente</p>
       }
       <ol class="quadro-cards planner-blocos" data-itens>
         @foreach (var bloco in dia.Blocos)

@@ -107,7 +107,7 @@ public class TarefaPlanejamentoTest : TesteBase
         var pessoa = Banco.Pessoas.First();
         pessoa.TemaEscolhido = "escuro";
         var tarefa = CriarTarefa("Ligada");
-        Banco.Ausencias.Add(new Ausencia { PessoaId = pessoa.Id, Tipo = "Férias", Inicio = new DateOnly(2026, 12, 1), Dias = 5, Observacao = "Praia" });
+        Banco.Ausencias.Add(new Ausencia { PessoaId = pessoa.Id, Inicio = new DateOnly(2026, 12, 1), Dias = 5, Observacao = "Praia" });
         Banco.BlocosDoPlanner.Add(new BlocoDoPlanner { PessoaId = pessoa.Id, Titulo = "Foco", Data = new DateOnly(2026, 11, 23), Hora = new TimeOnly(9, 30),
             DuracaoMinutos = 60, RepetirSemanalmente = true, ConcluidoEm = ["2026-11-23"], TarefaId = tarefa.Id });
         Banco.Lembretes.Add(new Lembrete { PessoaId = pessoa.Id, Titulo = "Água", Quando = new DateTime(2026, 11, 20, 9, 5, 0), Repetir = "diario",

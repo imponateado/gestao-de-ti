@@ -6,16 +6,17 @@ using Microsoft.EntityFrameworkCore;
 namespace Gsti.Controllers;
 
 /// <summary>Ausências (férias, folgas, viagens…) por início e quantidade de dias; aparecem no planner de todos.</summary>
+/// <summary>Ausências: cadastro e lista só de administradores; cada pessoa vê as suas no próprio planner.</summary>
 public class AusenciaController : ControladorBase
 {
     public record Tela(List<Ausencia> Ausencias, List<Pessoa> Pessoas);
 
-    [HttpGet("/ausencias"), Pode("ausencias.ver")]
+    [HttpGet("/ausencias"), Pode("administrar")]
     public IActionResult Index() => View(new Tela(
         Banco.Ausencias.Include(a => a.Pessoa).OrderByDescending(a => a.Inicio).ThenByDescending(a => a.Id).ToList(),
         Banco.PessoasAtivasEmOrdem()));
 
-    [HttpPost("/ausencias"), Pode("ausencias.criar")]
+    [HttpPost("/ausencias"), Pode("administrar")]
     public async Task<IActionResult> Salvar()
     {
         var ausencia = new Ausencia();
@@ -25,7 +26,7 @@ public class AusenciaController : ControladorBase
         return Voltar("/ausencias", "Ausência adicionada.");
     }
 
-    [HttpPut("/ausencias/{id:int}"), Pode("ausencias.editar")]
+    [HttpPut("/ausencias/{id:int}"), Pode("administrar")]
     public async Task<IActionResult> Atualizar(int id)
     {
         if (Banco.Ausencias.FirstOrDefault(a => a.Id == id) is not { } ausencia)
@@ -38,7 +39,7 @@ public class AusenciaController : ControladorBase
         return Voltar("/ausencias", "Ausência atualizada.");
     }
 
-    [HttpDelete("/ausencias/{id:int}"), Pode("ausencias.excluir")]
+    [HttpDelete("/ausencias/{id:int}"), Pode("administrar")]
     public IActionResult Excluir(int id)
     {
         if (Banco.Ausencias.FirstOrDefault(a => a.Id == id) is not { } ausencia)
@@ -57,7 +58,6 @@ public class AusenciaController : ControladorBase
         entrada.DatasParaOBanco("inicio");
         new Validador(entrada)
             .Campo("pessoa_id", Validador.Obrigatorio, Validador.Inteiro, Validador.Existe(v => int.TryParse(v, out var id) && Banco.Pessoas.Any(p => p.Id == id && p.Situacao == Pessoa.Ativa)))
-            .Campo("tipo", Validador.Obrigatorio, Validador.ComoTexto, Validador.Em(Ausencia.Tipos))
             .Campo("inicio", Validador.Obrigatorio, Validador.Data)
             .Campo("dias", Validador.Obrigatorio, Validador.Inteiro, (v, campo, valor) =>
                 int.TryParse(valor, out var n) && n is >= 1 and <= 366 ? null : $"O campo {Validador.Atributo(campo)} deve ser entre 1 e 366.")
@@ -65,7 +65,6 @@ public class AusenciaController : ControladorBase
             .Validar();
 
         ausencia.PessoaId = entrada.Inteiro("pessoa_id")!.Value;
-        ausencia.Tipo = entrada.Texto("tipo")!;
         ausencia.Inicio = DateOnly.Parse(entrada.Texto("inicio")!);
         ausencia.Dias = entrada.Inteiro("dias")!.Value;
         ausencia.Observacao = entrada.Texto("observacao");

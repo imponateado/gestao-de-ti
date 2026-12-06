@@ -7,7 +7,7 @@ public class AusenciaTest : TesteBase
 {
     private Ausencia Criar(Pessoa pessoa, string inicio, int dias)
     {
-        var ausencia = new Ausencia { PessoaId = pessoa.Id, Tipo = "Férias", Inicio = DateOnly.Parse(inicio), Dias = dias };
+        var ausencia = new Ausencia { PessoaId = pessoa.Id, Inicio = DateOnly.Parse(inicio), Dias = dias };
         Banco.Ausencias.Add(ausencia);
         Banco.SaveChanges();
         return ausencia;
@@ -18,7 +18,7 @@ public class AusenciaTest : TesteBase
     {
         var eu = EntrarComo();
 
-        Post("/ausencias", new { pessoa_id = eu.Id, tipo = "Férias", inicio = "16/11/2026", dias = 15 }).AssertSessionHasNoErrors();
+        Post("/ausencias", new { pessoa_id = eu.Id, inicio = "16/11/2026", dias = 15 }).AssertSessionHasNoErrors();
 
         var ausencia = Banco.Ausencias.Single();
         Assert.Equal(new DateOnly(2026, 11, 30), ausencia.Fim());
@@ -33,7 +33,7 @@ public class AusenciaTest : TesteBase
         Banco.Ausencias.Single().Observacao = "Praia";
         Banco.SaveChanges();
 
-        Put($"/ausencias/{ausencia.Id}", new { pessoa_id = eu.Id, tipo = "Férias", inicio = "16/11/2026", dias = 5, observacao = "" }).AssertSessionHasNoErrors();
+        Put($"/ausencias/{ausencia.Id}", new { pessoa_id = eu.Id, inicio = "16/11/2026", dias = 5, observacao = "" }).AssertSessionHasNoErrors();
 
         Assert.Null(Banco.Ausencias.AsNoTracking().Single().Observacao);
     }
@@ -46,16 +46,30 @@ public class AusenciaTest : TesteBase
     {
         var eu = EntrarComo();
 
-        Post("/ausencias", new { pessoa_id = eu.Id, tipo = "Férias", inicio = "16/11/2026", dias }).AssertSessionHasErrors("dias");
+        Post("/ausencias", new { pessoa_id = eu.Id, inicio = "16/11/2026", dias }).AssertSessionHasErrors("dias");
         Assert.Empty(Banco.Ausencias);
     }
 
     [Fact]
-    public void Pessoa_e_tipo_precisam_ser_validos()
+    public void Pessoa_precisa_ser_valida_e_nao_ha_mais_tipo()
     {
         EntrarComo();
 
-        Post("/ausencias", new { pessoa_id = 999, tipo = "Inventado", inicio = "16/11/2026", dias = 3 }).AssertSessionHasErrors("pessoa_id", "tipo");
+        Post("/ausencias", new { pessoa_id = 999, inicio = "16/11/2026", dias = 3 }).AssertSessionHasErrors("pessoa_id");
+        Get("/ausencias").AssertOk().AssertDontSee("name=\"tipo\"", false).AssertDontSee("Férias");
+    }
+
+    [Fact]
+    public void Banco_antigo_perde_a_coluna_tipo()
+    {
+        var eu = EntrarComo();
+        Banco.Database.ExecuteSqlRaw("alter table ausencias add column tipo text not null default 'Férias'");
+
+        Banco.CriarSeNaoExistir();
+
+        Assert.False(Banco.TemColuna("ausencias", "tipo"));
+        Post("/ausencias", new { pessoa_id = eu.Id, inicio = "16/11/2026", dias = 3 }).AssertSessionHasNoErrors();
+        Assert.Single(Banco.Ausencias);
     }
 
     [Fact]
@@ -73,14 +87,29 @@ public class AusenciaTest : TesteBase
     }
 
     [Fact]
-    public void Excluir_e_logico_e_so_com_permissao()
+    public void So_administradores_cadastram_e_a_pessoa_ve_as_suas_no_planner()
     {
-        var analista = EntrarComo("Ana", "ana@exemplo.com", "Analista", admin: false);
-        var ausencia = Criar(analista, "2026-11-16", 3);
+        var ana = EntrarComo("Ana", "ana@exemplo.com", "Analista", admin: false);
+        var ausencia = Criar(ana, "2026-11-16", 3);
+        Get("/ausencias").AssertForbidden();
+        Post("/ausencias", new { pessoa_id = ana.Id, inicio = "16/11/2026", dias = 3 }).AssertForbidden();
+        Put($"/ausencias/{ausencia.Id}", new { pessoa_id = ana.Id, inicio = "16/11/2026", dias = 5 }).AssertForbidden();
         Delete($"/ausencias/{ausencia.Id}").AssertForbidden();
+        // A própria ausência continua no planner dela.
+        Get("/planner?semana=2026-11-16").AssertOk().AssertSee("<p class=\"planner-etiqueta ausencia\">Ausente</p>", false);
+        Assert.DoesNotContain(Banco.Papeis.AsNoTracking().ToList(), p => p.Permissoes!.Any(c => c.StartsWith("ausencias.")));
 
         Sair();
         EntrarComo("Gil", "gil@exemplo.com", "Gestor", admin: false);
+        Get("/ausencias").AssertForbidden();
+    }
+
+    [Fact]
+    public void Excluir_e_logico()
+    {
+        var ana = CriarPessoa("Ana", "ana@exemplo.com");
+        EntrarComo();
+        var ausencia = Criar(ana, "2026-11-16", 3);
         Delete($"/ausencias/{ausencia.Id}").AssertRedirect();
 
         Get("/ausencias").AssertOk().AssertDontSee("16/11/2026 a 18/11/2026");

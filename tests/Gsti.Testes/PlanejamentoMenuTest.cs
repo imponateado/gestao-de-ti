@@ -6,6 +6,9 @@ public class PlanejamentoMenuTest : TesteBase
 {
     private static readonly string[] Ferramentas = ["/planner", "/ausencias", "/kanban", "/lembretes"];
 
+    /// <summary>Ausências são só de administradores.</summary>
+    private static readonly string[] SemAusencias = ["/planner", "/kanban", "/lembretes"];
+
     /// <summary>O trecho de um &lt;nav&gt; da página: o menu lateral (sem aria-label) ou a barra inferior.</summary>
     private static string Trecho(string corpo, string abertura)
     {
@@ -22,7 +25,7 @@ public class PlanejamentoMenuTest : TesteBase
     {
         EntrarComo("Ana", "ana@exemplo.com", "Analista", admin: false);
         var menu = Trecho(Get("/kanban?visao=tabela").AssertOk().Corpo, "<nav aria-label=\"Principal\">");
-        Assert.Equal(Ferramentas, Links(menu));
+        Assert.Equal(SemAusencias, Links(menu));
     }
 
     [Fact]
@@ -30,7 +33,7 @@ public class PlanejamentoMenuTest : TesteBase
     {
         EntrarComo("Gil", "gil@exemplo.com", "Gestor", admin: false);
         var corpo = Get("/kanban?visao=tabela").AssertOk().Corpo;
-        Assert.Equal(Ferramentas, Links(Trecho(corpo, "<nav aria-label=\"Principal\">")));
+        Assert.Equal(SemAusencias, Links(Trecho(corpo, "<nav aria-label=\"Principal\">")));
         Assert.DoesNotContain("href=\"/eisenhower\"", corpo);
         Assert.Contains("visao=eisenhower", corpo);
     }
@@ -40,18 +43,19 @@ public class PlanejamentoMenuTest : TesteBase
     {
         EntrarComo("Ana", "ana@exemplo.com", "Analista", admin: false);
         var barra = Trecho(Get("/kanban").AssertOk().Corpo, "<nav class=\"barra-inferior\" aria-label=\"Planejamento\"");
-        Assert.Equal(Ferramentas, Links(barra));
+        Assert.Equal(SemAusencias, Links(barra));
         Assert.Contains("href=\"/kanban\" aria-current=\"page\"", barra);
         Assert.DoesNotContain("href=\"/planner\" aria-current", barra);
     }
 
     [Fact]
-    public void Ausencias_tem_aba_propria_e_continuam_no_planner()
+    public void Ausencias_tem_aba_propria_so_para_administradores_e_nao_tem_botao_no_planner()
     {
-        EntrarComo("Ana", "ana@exemplo.com", "Analista", admin: false);
+        EntrarComo();
         var corpo = Get("/planner").AssertOk().Corpo;
+        Assert.Equal(Ferramentas, Links(Trecho(corpo, "<nav aria-label=\"Principal\">")));
         Assert.Contains("href=\"/ausencias\"", Trecho(corpo, "<nav aria-label=\"Principal\">"));
-        Assert.Contains("<a class=\"botao\" href=\"/ausencias\">Ausências</a>", corpo);
+        Assert.DoesNotContain("<a class=\"botao\" href=\"/ausencias\">", corpo);
         Get("/ausencias").AssertOk().AssertSee("<a href=\"/ausencias\" title=\"Ausências\" aria-current=\"page\">", false);
     }
 

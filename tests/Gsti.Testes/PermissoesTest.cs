@@ -321,7 +321,7 @@ public class PermissoesTest : TesteBase
         // Todo papel ganha o padrão novo; os extras só o Gestor, não qualquer um que veja as tarefas de todos.
         var antigo = Banco.Papeis.AsNoTracking().Single(p => p.Nome == "Antigo").Permissoes!;
         var gestor = Banco.Papeis.AsNoTracking().Single(p => p.Nome == "Gestor").Permissoes!;
-        foreach (var chave in new[] { "planner.ver", "ausencias.ver", "ausencias.criar", "ausencias.editar", "lembretes.usar" })
+        foreach (var chave in new[] { "planner.ver", "lembretes.usar" })
         {
             Assert.Single(antigo, chave);
         }

@@ -117,10 +117,11 @@ public class InicioController : ControladorBase
         {
             insights.Add(new($"Feriado: {feriado.Nome} ({DiaCurto(feriado.Dia).ToLowerInvariant()} {feriado.Dia:dd/MM}). Revise prazos e o que vence no período.", false));
         }
-        var ausentes = Banco.AusenciasEntre(dias[0], dias[^1]);
+        // Quem fica ausente só aparece para administradores, como a aba Ausências.
+        var ausentes = Eu.Admin ? Banco.AusenciasEntre(dias[0], dias[^1]) : [];
         if (ausentes.Count > 0)
         {
-            insights.Add(new("Ausentes nesta semana: " + string.Join(", ", ausentes.Select(a => $"{a.Pessoa?.Nome} ({a.Tipo})")) +
+            insights.Add(new("Ausentes nesta semana: " + string.Join(", ", ausentes.Select(a => a.Pessoa?.Nome).Distinct()) +
                 ". Confira cards e reuniões com essas pessoas.", false));
         }
 

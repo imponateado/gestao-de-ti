@@ -1,30 +1,25 @@
 @model AusenciaController.Tela
 @{
-    var acoes = PodeAlgum("ausencias.editar", "ausencias.excluir");
     string Data(DateOnly data) => data.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
 }
 
 <div class="barra">
   <h2>@if (Pode("planner.ver")) {<a class="botao so-icone" href="/planner" title="Voltar ao Planner" aria-label="Voltar ao Planner">‹</a>} Ausências</h2>
-  @if (Pode("ausencias.criar"))
-  {
-    <button class="botao" type="button" data-novo>+ Adicionar ausência</button>
-    @section acao { <button class="botao cheio flutuante" type="button" data-novo title="Nova ausência" aria-label="Nova ausência">+</button> }
-  }
+  <button class="botao" type="button" data-novo>+ Adicionar ausência</button>
+  @section acao { <button class="botao cheio flutuante" type="button" data-novo title="Nova ausência" aria-label="Nova ausência">+</button> }
 </div>
 
-@Filtros("Tipo")
+@Filtros("Pessoa")
 
 <div class="rolagem">
   <table>
     <thead>
       <tr>
-        <th data-sem-filtro>Pessoa</th>
-        <th data-abas="@string.Join("|", Ausencia.Tipos)">Tipo</th>
+        <th>Pessoa</th>
         <th data-sem-filtro>Período</th>
         <th data-sem-filtro>Dias</th>
         <th data-sem-filtro>Observação</th>
-        @if (acoes) {<th>Ações</th>}
+        <th>Ações</th>
       </tr>
     </thead>
     <tbody>
@@ -32,33 +27,23 @@
       {
         <tr>
           <td class="titulo">@ausencia.Pessoa?.Nome</td>
-          <td>@ausencia.Tipo</td>
           <td>@Data(ausencia.Inicio) a @Data(ausencia.Fim())</td>
           <td>@ausencia.Dias</td>
           <td class="@(ausencia.Observacao is null ? "objetivo fraco" : "objetivo")">@(ausencia.Observacao ?? "—")</td>
-          @if (acoes)
-          {
-            <td>
-              @if (Pode("ausencias.editar"))
-              {
-                <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = ausencia.Id, pessoa_id = ausencia.PessoaId, tipo = ausencia.Tipo, inicio = Data(ausencia.Inicio), dias = ausencia.Dias, observacao = ausencia.Observacao })">@Icone("lapis")</button>
-              }
-              @if (Pode("ausencias.excluir"))
-              {
-                <form class="em-linha" method="post" action="/ausencias/@ausencia.Id"
-                      data-confirmar="Excluir a ausência de @(ausencia.Pessoa?.Nome) (@Data(ausencia.Inicio))?" data-confirmar-acao="Excluir">
-                  @Csrf()
-                  @Metodo("DELETE")
-                  <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
-                </form>
-              }
-            </td>
-          }
+          <td>
+            <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = ausencia.Id, pessoa_id = ausencia.PessoaId, inicio = Data(ausencia.Inicio), dias = ausencia.Dias, observacao = ausencia.Observacao })">@Icone("lapis")</button>
+            <form class="em-linha" method="post" action="/ausencias/@ausencia.Id"
+                  data-confirmar="Excluir a ausência de @(ausencia.Pessoa?.Nome) (@Data(ausencia.Inicio))?" data-confirmar-acao="Excluir">
+              @Csrf()
+              @Metodo("DELETE")
+              <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+            </form>
+          </td>
         </tr>
       }
       @if (Model.Ausencias.Count == 0)
       {
-        <tr><td class="vazio" colspan="@(acoes ? 6 : 5)">Nenhuma ausência cadastrada</td></tr>
+        <tr><td class="vazio" colspan="5">Nenhuma ausência cadastrada</td></tr>
       }
     </tbody>
   </table>
@@ -68,67 +53,56 @@
   @Model.Ausencias.Count @(Model.Ausencias.Count == 1 ? "ausência" : "ausências")
 </p>
 
-@if (PodeAlgum("ausencias.criar", "ausencias.editar"))
-{
-  <dialog id="modal"
-          data-url="/ausencias"
-          data-titulo-novo="Adicionar ausência"
-          data-titulo-editar="Editar ausência"
-          data-padrao="@ParaJson(new { pessoa_id = Eu.Id, tipo = "Férias", inicio = Data(Relogio.Hoje), dias = 1, observacao = "" })"
-          @Reabrir()>
-    <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
-    <form method="post">
-      @Csrf()
-      <input type="hidden" name="_method" value="POST">
-      <input type="hidden" name="_id">
-      <h2></h2>
+<dialog id="modal"
+        data-url="/ausencias"
+        data-titulo-novo="Adicionar ausência"
+        data-titulo-editar="Editar ausência"
+        data-padrao="@ParaJson(new { pessoa_id = Eu.Id, inicio = Data(Relogio.Hoje), dias = 1, observacao = "" })"
+        @Reabrir()>
+  <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
+  <form method="post">
+    @Csrf()
+    <input type="hidden" name="_method" value="POST">
+    <input type="hidden" name="_id">
+    <h2></h2>
 
-      @ListaDeErros()
+    @ListaDeErros()
 
-      <div class="campos">
-        <label># <input name="numero" disabled></label>
-        <label>Pessoa
-          <select name="pessoa_id" required>
-            @foreach (var pessoa in Model.Pessoas)
-            {
-              <option value="@pessoa.Id">@pessoa.Nome</option>
-            }
-          </select>
-        </label>
-        <label>Tipo
-          <select name="tipo">
-            @foreach (var tipo in Ausencia.Tipos)
-            {
-              <option>@tipo</option>
-            }
-          </select>
-        </label>
-        <label>Início @CampoData("inicio", obrigatorio: true)</label>
-        <label>Dias <input name="dias" type="number" min="1" max="366" required></label>
-        <p class="fraco" data-volta></p>
-        <label>Observação (opcional) <input name="observacao" maxlength="500" autocomplete="off"></label>
-      </div>
-      <div class="modal-acoes">
-        <button class="botao" type="button" data-cancelar>@Icone("fechar")Cancelar</button>
-        <button class="botao cheio" type="submit">@Icone("salvar")Salvar</button>
-      </div>
-    </form>
-  </dialog>
+    <div class="campos">
+      <label># <input name="numero" disabled></label>
+      <label>Pessoa
+        <select name="pessoa_id" required>
+          @foreach (var pessoa in Model.Pessoas)
+          {
+            <option value="@pessoa.Id">@pessoa.Nome</option>
+          }
+        </select>
+      </label>
+      <label>Início @CampoData("inicio", obrigatorio: true)</label>
+      <label>Dias <input name="dias" type="number" min="1" max="366" required></label>
+      <p class="fraco" data-volta></p>
+      <label>Observação (opcional) <input name="observacao" maxlength="500" autocomplete="off"></label>
+    </div>
+    <div class="modal-acoes">
+      <button class="botao" type="button" data-cancelar>@Icone("fechar")Cancelar</button>
+      <button class="botao cheio" type="submit">@Icone("salvar")Salvar</button>
+    </div>
+  </form>
+</dialog>
 
-  @* "Volta em …": o dia seguinte ao último (início + dias), calculado aqui mesmo *@
-  <script>
-    (() => {
-      const modal = document.getElementById('modal');
-      const form = modal.querySelector('form');
-      const mostrar = () => {
-        const [d, m, a] = (form.elements.inicio.value || '').split('/').map(Number);
-        const dias = parseInt(form.elements.dias.value, 10);
-        form.querySelector('[data-volta]').textContent =
-          a && dias >= 1 ? 'Volta em ' + new Date(a, m - 1, d + dias).toLocaleDateString('pt-BR') : '';
-      };
-      form.addEventListener('input', mostrar);
-      form.addEventListener('change', mostrar);
-      modal.addEventListener('modal:aberto', mostrar);
-    })();
-  </script>
-}
+@* "Volta em …": o dia seguinte ao último (início + dias), calculado aqui mesmo *@
+<script>
+  (() => {
+    const modal = document.getElementById('modal');
+    const form = modal.querySelector('form');
+    const mostrar = () => {
+      const [d, m, a] = (form.elements.inicio.value || '').split('/').map(Number);
+      const dias = parseInt(form.elements.dias.value, 10);
+      form.querySelector('[data-volta]').textContent =
+        a && dias >= 1 ? 'Volta em ' + new Date(a, m - 1, d + dias).toLocaleDateString('pt-BR') : '';
+    };
+    form.addEventListener('input', mostrar);
+    form.addEventListener('change', mostrar);
+    modal.addEventListener('modal:aberto', mostrar);
+  })();
+</script>

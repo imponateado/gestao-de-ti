@@ -64,7 +64,7 @@ public class InicioTest : TesteBase
         CriarTarefa("Andando", "Em andamento");
         CriarTarefa("Vencida", extra: t => t.Prazo = new DateOnly(2020, 1, 1));
         var bruno = CriarPessoa("Bruno", "bruno@exemplo.com");
-        Banco.Ausencias.Add(new Ausencia { PessoaId = bruno.Id, Tipo = "Férias", Inicio = new(2026, 11, 10), Dias = 10 });
+        Banco.Ausencias.Add(new Ausencia { PessoaId = bruno.Id, Inicio = new(2026, 11, 10), Dias = 10 });
         Banco.SaveChanges();
 
         var resposta = Get("/inicio?semana=2026-11-16").AssertOk();
@@ -72,7 +72,13 @@ public class InicioTest : TesteBase
         resposta.AssertSee("1 card atrasado. O mais antigo: #").AssertSee("Vencida")
             .AssertSee("1 card em andamento sem movimento há 7 dias ou mais")
             .AssertSee("Dia Nacional de Zumbi e da Consciência Negra (sex 20/11)")
-            .AssertSee("Ausentes nesta semana: Bruno (Férias)");
+            .AssertSee("Ausentes nesta semana: Bruno. Confira");
+
+        // Sem acesso à aba Ausências, não sabe quem vai faltar.
+        Banco.Papeis.Add(new Papel { Nome = "Sem ausências", Permissoes = ["tarefas.ver"] });
+        Banco.SaveChanges();
+        EntrarComo("Lia", "lia@exemplo.com", "Sem ausências", admin: false);
+        Get("/inicio?semana=2026-11-16").AssertOk().AssertDontSee("Ausentes nesta semana").AssertDontSee("Bruno");
     }
 
     [Fact]

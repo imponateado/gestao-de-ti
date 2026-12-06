@@ -416,7 +416,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         if (!TemTabela("ausencias"))
         {
             Database.ExecuteSqlRaw("""
-                create table ausencias ("id" integer primary key autoincrement not null, "pessoa_id" integer not null, "tipo" text not null,
+                create table ausencias ("id" integer primary key autoincrement not null, "pessoa_id" integer not null,
                     "inicio" text not null, "dias" integer not null, "observacao" text,
                     "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer,
                     foreign key ("pessoa_id") references pessoas ("id") on delete cascade);
@@ -509,7 +509,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         // tirou voltaria a cada inicialização. Todo papel ganha o padrão novo; os extras, só o Gestor.
         if (VersaoDoBanco() < 1)
         {
-            var planejamento = Papel.Padrao.Where(p => p.Split('.')[0] is "planner" or "ausencias" or "lembretes").ToList();
+            var planejamento = Papel.Padrao.Where(p => p.Split('.')[0] is "planner" or "lembretes").ToList();
             AcrescentarPermissoes(papel => papel.Nome == "Gestor" ? [.. planejamento, .. Papel.ExtrasDoGestor] : planejamento);
             Database.ExecuteSqlRaw("pragma user_version = 1");
         }
@@ -566,6 +566,12 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             Database.ExecuteSqlRaw("alter table pessoas add column senha_hash text null");
         }
 
+        // A ausência deixou de ter tipo (férias, folga…): é só pessoa, período e observação.
+        if (TemColuna("ausencias", "tipo"))
+        {
+            Database.ExecuteSqlRaw("alter table ausencias drop column tipo");
+        }
+
         // A triagem virou uma lista fixa no código (Tarefa.Triagens). Fica por último: refaz tarefas com todas as colunas acima.
         if (TemTabela("triagens"))
         {
@@ -620,10 +626,10 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         }
 
 #pragma warning restore EF1002
-        // A aba Triagem saiu: a permissão dela não fica sobrando nos papéis.
+        // Saíram da matriz: a aba Triagem e as Ausências (agora só de administradores). As chaves não ficam sobrando nos papéis.
         foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
         {
-            papel.Permissoes = [.. (papel.Permissoes ?? []).Where(p => !p.StartsWith("triagens."))];
+            papel.Permissoes = [.. (papel.Permissoes ?? []).Where(p => !p.StartsWith("triagens.") && !p.StartsWith("ausencias."))];
         }
         SaveChanges();
     }
