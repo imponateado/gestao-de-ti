@@ -37,7 +37,12 @@ if (modal) {
     form.elements._id.value = id || '';
     form.elements._method.value = id ? 'PUT' : 'POST';
     form.action = id ? `${modal.dataset.url}/${id}` : modal.dataset.url;
-    form.elements.numero.value = id ? String(id).padStart(4, '0') : 'automático';
+    // O "#" só aparece ao editar: um registro novo ainda não tem número.
+    const numero = form.elements.numero;
+    if (numero) {
+      numero.closest('label').hidden = !id;
+      numero.value = id ? String(id).padStart(4, '0') : '';
+    }
     modal.querySelector('h2').textContent = titulo || (id ? modal.dataset.tituloEditar : modal.dataset.tituloNovo);
     if (erros) erros.hidden = !manterErros;
 
