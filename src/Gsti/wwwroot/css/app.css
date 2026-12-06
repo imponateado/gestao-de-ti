@@ -1821,25 +1821,21 @@ th[aria-sort="descending"]::after {
   text-align: left;
 }
 
-/* Barra de formatação: flutua sobre o fim da conversa enquanto há um trecho selecionado no campo */
-.chat-envio {
-  position: relative;
-}
-
+/* Barra de formatação (@Ferramentas): uma fileira de botões colada em cima do campo de texto */
 .ferramentas {
-  position: absolute;
-  bottom: 100%;
-  left: 12px;
-  z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   gap: 2px;
-  padding: 4px;
-  background: var(--fundo-alt);
-  border: 1px solid var(--borda);
 }
 
-.ferramentas[hidden] {
-  display: none;
+.ferramentas+textarea {
+  margin-top: -6px;
+}
+
+.campo-com-ferramentas {
+  display: grid;
+  align-content: start;
+  gap: 8px;
 }
 
 .mensagens>li {

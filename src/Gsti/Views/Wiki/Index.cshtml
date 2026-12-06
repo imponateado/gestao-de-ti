@@ -90,7 +90,12 @@
       <div class="campos">
         <label># <input name="numero" disabled></label>
         <label>Título <input name="titulo" required maxlength="120" autocomplete="off" placeholder="Ex.: Como publicar o Portal"></label>
-        <label>Conteúdo (aceita Markdown) <textarea name="conteudo" rows="16" maxlength="50000"></textarea></label>
+        @* Fora do <label>: botões dentro de um rótulo atrapalham o clique e o leitor de tela. *@
+        <div class="campo-com-ferramentas">
+          <label for="wiki-conteudo">Conteúdo (aceita Markdown)</label>
+          @Ferramentas("markdown")
+          <textarea id="wiki-conteudo" name="conteudo" rows="16" maxlength="50000"></textarea>
+        </div>
       </div>
       <div class="modal-acoes">
         <button class="botao" type="button" data-cancelar>@Icone("fechar")Cancelar</button>

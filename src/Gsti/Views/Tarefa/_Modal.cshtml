@@ -175,18 +175,10 @@
       }
       <ol class="mensagens" aria-live="polite"></ol>
       <form class="chat-envio">
-        @* Aparece ao selecionar um trecho; o chat.js põe a marcação do formato escolhido em Configurações → Aparência *@
+        @* No formato escolhido em Configurações → Aparência (Markdown, se a pessoa nunca escolheu); em texto puro, sem barra *@
         @if (Eu.FormatoDeTexto() is var formato && formato != Mensagem.TextoPuro)
         {
-          <div class="ferramentas" role="toolbar" aria-label="Formatação (@Mensagem.Formatos[formato])" data-ferramentas="@formato" hidden>
-            <button class="botao so-icone" type="button" data-ferramenta="negrito" title="Negrito" aria-label="Negrito"><b>B</b></button>
-            <button class="botao so-icone" type="button" data-ferramenta="italico" title="Itálico" aria-label="Itálico"><i>I</i></button>
-            <button class="botao so-icone" type="button" data-ferramenta="riscado" title="Riscado" aria-label="Riscado"><s>S</s></button>
-            <button class="botao so-icone" type="button" data-ferramenta="codigo" title="Código" aria-label="Código">&lt;/&gt;</button>
-            <button class="botao so-icone" type="button" data-ferramenta="link" title="Link" aria-label="Link">@Icone("link")</button>
-            <button class="botao so-icone" type="button" data-ferramenta="lista" title="Lista" aria-label="Lista">•</button>
-            <button class="botao so-icone" type="button" data-ferramenta="citacao" title="Citação" aria-label="Citação">❝</button>
-          </div>
+          @Ferramentas(formato)
         }
         <textarea name="texto" rows="2" maxlength="2000"
                   placeholder="Escreva uma mensagem. Enter envia, Shift+Enter quebra a linha."></textarea>

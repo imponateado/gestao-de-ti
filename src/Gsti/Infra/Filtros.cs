@@ -205,6 +205,24 @@ public abstract class PaginaGsti<TModelo> : RazorPage<TModelo>
         + "</span>");
 
     /// <summary>
+    /// Barra de formatação de um campo de texto em Markdown ou HTML; vai logo antes do textarea, onde o app.js
+    /// põe a marcação do formato (envolvendo o trecho selecionado, ou um exemplo para digitar por cima).
+    /// </summary>
+    public IHtmlContent Ferramentas(string formato)
+    {
+        (string Nome, string Rotulo, string Conteudo)[] botoes =
+        [
+            ("titulo", "Título", "H"), ("negrito", "Negrito", "<b>B</b>"), ("italico", "Itálico", "<i>I</i>"),
+            ("riscado", "Riscado", "<s>S</s>"), ("codigo", "Código", "&lt;/&gt;"), ("link", "Link", Icone("link").ToString()!),
+            ("lista", "Lista", "•"), ("numerada", "Lista numerada", "1."), ("citacao", "Citação", "❝"),
+        ];
+        return new HtmlString(
+            $"<div class=\"ferramentas\" role=\"toolbar\" aria-label=\"Formatação ({Codificar(Mensagem.Formatos[formato])})\" data-ferramentas=\"{Codificar(formato)}\">"
+            + string.Concat(botoes.Select(b => $"<button class=\"botao so-icone\" type=\"button\" data-ferramenta=\"{b.Nome}\" title=\"{b.Rotulo}\" aria-label=\"{b.Rotulo}\">{b.Conteudo}</button>"))
+            + "</div>");
+    }
+
+    /// <summary>
     /// x-filtros: barra de filtros da tabela logo abaixo (coluna, busca e abas de valores). Quem monta e
     /// filtra é o public/js/listas.js, lendo a própria tabela. "padrao" é a coluna que vem escolhida.
     /// </summary>

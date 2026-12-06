@@ -442,13 +442,14 @@ public class CrudTest : TesteBase
         var tarefa = CriarTarefa("Impressora");
         var url = $"/tarefas/{tarefa.Id}/mensagens";
 
-        // Texto puro é o padrão: nada vira HTML e não há barra de formatação.
+        // Em texto puro, escolhido em Aparência, nada vira HTML e não há barra de formatação.
+        Put("/configuracoes/aparencia", new { formato_texto = "texto" }).AssertSessionHasNoErrors();
         PostJson(url, new { texto = "**oi**" }).AssertCreated().AssertJsonPath("html", null);
         Get("/kanban?visao=tabela").AssertDontSee("data-ferramentas", false);
 
         Put("/configuracoes/aparencia", new { formato_texto = "rtf" }).AssertSessionHasErrors("formato_texto");
         Put("/configuracoes/aparencia", new { formato_texto = "markdown" }).AssertSessionHasNoErrors();
-        Get("/kanban?visao=tabela").AssertSee("data-ferramentas=\"markdown\"", false);
+        Get("/kanban?visao=tabela").AssertSee("data-ferramentas=\"markdown\"", false).AssertSee("aria-label=\"Lista numerada\"", false);
         var html = PostJson(url, new { texto = "**oi** <script>alert(1)</script> [x](javascript:alert(1))\nhttps://a.b" }).AssertCreated().Json("html")!.ToString();
         Assert.Contains("<strong>oi</strong>", html);
         Assert.Contains("<br", html); // Enter quebra a linha
@@ -465,6 +466,16 @@ public class CrudTest : TesteBase
         // Cada mensagem guarda o formato em que foi escrita.
         GetJson(url).AssertJsonPath("0.html", null).AssertJsonPath("1.html", (Func<System.Text.Json.Nodes.JsonNode?, bool>)(h => h!.ToString().Contains("<strong>oi</strong>")));
         Get($"{url}/exportar").AssertJsonPath("mensagens.1.formato", "markdown");
+    }
+
+    [Fact]
+    public void Quem_nunca_escolheu_o_formato_escreve_em_markdown_com_a_barra()
+    {
+        var tarefa = CriarTarefa("Impressora");
+
+        Get("/kanban?visao=tabela").AssertSee("data-ferramentas=\"markdown\"", false);
+        Assert.Contains("<strong>oi</strong>", PostJson($"/tarefas/{tarefa.Id}/mensagens", new { texto = "**oi**" }).AssertCreated().Json("html")!.ToString());
+        Get("/configuracoes/aparencia").AssertSee("value=\"markdown\" checked", false);
     }
 
     [Fact]
@@ -703,7 +714,8 @@ public class CrudTest : TesteBase
     [Fact]
     public void Wiki_cria_edita_e_exclui_paginas_e_todo_papel_novo_le_e_escreve()
     {
-        Get("/wiki").AssertOk().AssertSee("Nenhuma página cadastrada");
+        Get("/wiki").AssertOk().AssertSee("Nenhuma página cadastrada")
+            .AssertSee("<label for=\"wiki-conteudo\">", false).AssertSee("data-ferramentas=\"markdown\"", false);
 
         Post("/wiki", new { titulo = " " }).AssertSessionHasErrors("titulo");
         Post("/wiki", new { titulo = " Deploy ", conteudo = "**Passo 1**<script>alert(1)</script>" }).AssertRedirect("/wiki");

@@ -115,7 +115,8 @@ public class Pessoa : Registro, IExclusaoLogica
 
     public string ModoDeChat() => ModoChat is not null && ModosDeChat.ContainsKey(ModoChat) ? ModoChat : ModosDeChat.GetAt(0).Key;
 
-    public string FormatoDeTexto() => FormatoTexto is not null && Mensagem.Formatos.ContainsKey(FormatoTexto) ? FormatoTexto : Mensagem.TextoPuro;
+    /// <summary>Markdown para quem nunca escolheu: é o formato da barra de formatação do chat.</summary>
+    public string FormatoDeTexto() => FormatoTexto is not null && Mensagem.Formatos.ContainsKey(FormatoTexto) ? FormatoTexto : "markdown";
 
     /// <summary>O estilo padrão do sistema; um valor inválido no .env cai no primeiro da lista.</summary>
     public static string EstiloPadrao() =>

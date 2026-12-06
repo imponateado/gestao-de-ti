@@ -359,3 +359,47 @@ document.addEventListener('change', (evento) => {
   });
 })();
 
+// Barra de formatação (@Ferramentas no Razor): age no campo logo depois dela. Com um trecho selecionado, envolve o
+// trecho na marcação do formato; sem seleção, insere um exemplo já selecionado, para digitar por cima.
+document.querySelectorAll('[data-ferramentas]').forEach((ferramentas) => {
+  const campo = ferramentas.nextElementSibling;
+  const envolver = (antes, depois) => (trecho) => antes + trecho + depois;
+  const porLinha = (prefixo) => (trecho) => trecho.split('\n').map((linha, i) => prefixo(i) + linha).join('\n');
+  const emLista = (tag) => (trecho) => `<${tag}>\n${trecho.split('\n').map((linha) => `<li>${linha}</li>`).join('\n')}\n</${tag}>`;
+  const marcas = {
+    markdown: {
+      titulo: porLinha(() => '## '), negrito: envolver('**', '**'), italico: envolver('_', '_'), riscado: envolver('~~', '~~'),
+      codigo: envolver('`', '`'), link: envolver('[', '](https://)'), lista: porLinha(() => '- '),
+      numerada: porLinha((i) => `${i + 1}. `), citacao: porLinha(() => '> '),
+    },
+    html: {
+      titulo: envolver('<h2>', '</h2>'), negrito: envolver('<strong>', '</strong>'), italico: envolver('<em>', '</em>'),
+      riscado: envolver('<s>', '</s>'), codigo: envolver('<code>', '</code>'), link: envolver('<a href="https://">', '</a>'),
+      lista: emLista('ul'), numerada: emLista('ol'), citacao: envolver('<blockquote>', '</blockquote>'),
+    },
+  }[ferramentas.dataset.ferramentas];
+  const exemplos = {
+    titulo: 'Título', negrito: 'negrito', italico: 'itálico', riscado: 'riscado', codigo: 'código',
+    link: 'texto do link', lista: 'item', numerada: 'item', citacao: 'citação',
+  };
+  // Estas começam uma linha: no meio de uma, vão para a linha de baixo.
+  const deLinha = ['titulo', 'lista', 'numerada', 'citacao'];
+
+  // mousedown sem efeito: o clique no botão não tira o foco (nem a seleção) do campo.
+  ferramentas.addEventListener('mousedown', (evento) => evento.preventDefault());
+  ferramentas.addEventListener('click', (evento) => {
+    const nome = evento.target.closest('[data-ferramenta]')?.dataset.ferramenta;
+    if (!marcas?.[nome]) return;
+    const { selectionStart: inicio, selectionEnd: fim } = campo;
+    const exemplo = inicio === fim ? exemplos[nome] : null;
+    const quebra = deLinha.includes(nome) && inicio > 0 && campo.value[inicio - 1] !== '\n' ? '\n' : '';
+    const novo = quebra + marcas[nome](exemplo ?? campo.value.slice(inicio, fim));
+    campo.focus();
+    // execCommand entra no desfazer (Ctrl+Z) do campo; setRangeText é a saída onde ele não existe.
+    if (!document.execCommand('insertText', false, novo)) campo.setRangeText(novo, inicio, fim, 'end');
+    if (exemplo) {
+      const posicao = inicio + novo.lastIndexOf(exemplo);
+      campo.setSelectionRange(posicao, posicao + exemplo.length);
+    }
+  });
+});

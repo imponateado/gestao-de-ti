@@ -305,44 +305,6 @@
     }
   });
 
-  // Barra de formatação (só em Markdown e HTML): aparece enquanto há um trecho selecionado no campo
-  // e troca a seleção pela mesma com a marcação do formato da pessoa.
-  const ferramentas = envio.querySelector('[data-ferramentas]');
-  if (ferramentas) {
-    const envolver = (antes, depois) => (trecho) => antes + trecho + depois;
-    const porLinha = (prefixo) => (trecho) => trecho.split('\n').map((linha) => prefixo + linha).join('\n');
-    const marcas = {
-      markdown: {
-        negrito: envolver('**', '**'), italico: envolver('_', '_'), riscado: envolver('~~', '~~'), codigo: envolver('`', '`'),
-        link: envolver('[', '](https://)'), lista: porLinha('- '), citacao: porLinha('> '),
-      },
-      html: {
-        negrito: envolver('<strong>', '</strong>'), italico: envolver('<em>', '</em>'), riscado: envolver('<s>', '</s>'),
-        codigo: envolver('<code>', '</code>'), link: envolver('<a href="https://">', '</a>'),
-        lista: (trecho) => `<ul>\n${trecho.split('\n').map((linha) => `<li>${linha}</li>`).join('\n')}\n</ul>`,
-        citacao: envolver('<blockquote>', '</blockquote>'),
-      },
-    }[ferramentas.dataset.ferramentas];
-
-    const mostrarFerramentas = () => { ferramentas.hidden = texto.selectionStart === texto.selectionEnd; };
-    for (const nome of ['select', 'keyup', 'mouseup', 'input']) texto.addEventListener(nome, mostrarFerramentas);
-    // Enviar e abrir outra tarefa limpam o campo por script, sem evento "input".
-    for (const [alvo, nome] of [[envio, 'submit'], [modal, 'modal:aberto']]) alvo.addEventListener(nome, () => { ferramentas.hidden = true; });
-
-    // mousedown sem efeito: o clique no botão não tira o foco (nem a seleção) do campo.
-    ferramentas.addEventListener('mousedown', (evento) => evento.preventDefault());
-    ferramentas.addEventListener('click', (evento) => {
-      const marca = marcas[evento.target.closest('[data-ferramenta]')?.dataset.ferramenta];
-      if (!marca) return;
-      const { selectionStart: inicio, selectionEnd: fim } = texto;
-      const novo = marca(texto.value.slice(inicio, fim));
-      texto.focus();
-      // execCommand entra no desfazer (Ctrl+Z) do campo; setRangeText é a saída onde ele não existe.
-      if (!document.execCommand('insertText', false, novo)) texto.setRangeText(novo, inicio, fim, 'end');
-      mostrarFerramentas();
-    });
-  }
-
   envio.querySelector('[data-anexar]').addEventListener('click', () => campoArquivos.click());
   campoArquivos.addEventListener('change', () => {
     juntarPendentes([...campoArquivos.files]);
