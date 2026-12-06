@@ -14,17 +14,17 @@ public class PostItTest : TesteBase
         var alheio = Banco.PostIts.Single();
 
         EntrarComo();
-        Post("/post-its", new { texto = "Ligar para o fornecedor", cor = "rosa" }).AssertRedirect("/post-its");
+        Post("/anotacoes", new { texto = "Ligar para o fornecedor", cor = "rosa" }).AssertRedirect("/anotacoes");
         var meu = Banco.PostIts.Single(p => p.Texto == "Ligar para o fornecedor");
         Assert.Equal("rosa", meu.Cor);
 
-        Get("/post-its").AssertOk().AssertSee("Ligar para o fornecedor").AssertDontSee("Senha do cofre")
-            .AssertSee("<a href=\"/post-its\" title=\"Post-its\" aria-current=\"page\">", false);
-        Put($"/post-its/{alheio.Id}", new { texto = "Mexi" }).AssertNotFound();
-        Delete($"/post-its/{alheio.Id}").AssertNotFound();
+        Get("/anotacoes").AssertOk().AssertSee("Ligar para o fornecedor").AssertDontSee("Senha do cofre")
+            .AssertSee("<a href=\"/anotacoes\" title=\"Anotações\" aria-current=\"page\">", false);
+        Put($"/anotacoes/{alheio.Id}", new { texto = "Mexi" }).AssertNotFound();
+        Delete($"/anotacoes/{alheio.Id}").AssertNotFound();
 
-        Put($"/post-its/{meu.Id}", new { texto = "Ligado", cor = "verde" }).AssertSessionHasNoErrors();
-        Delete($"/post-its/{meu.Id}").AssertRedirect("/post-its");
+        Put($"/anotacoes/{meu.Id}", new { texto = "Ligado", cor = "verde" }).AssertSessionHasNoErrors();
+        Delete($"/anotacoes/{meu.Id}").AssertRedirect("/anotacoes");
         Assert.False(Banco.PostIts.Any(p => p.Id == meu.Id));
         Assert.NotNull(Banco.PostIts.IgnoreQueryFilters().Single(p => p.Id == meu.Id).DeletedAt);
     }
@@ -33,7 +33,7 @@ public class PostItTest : TesteBase
     public void Texto_obrigatorio_e_cor_da_lista()
     {
         EntrarComo();
-        Post("/post-its", new { texto = "", cor = "roxo" }).AssertSessionHasErrors("texto", "cor");
+        Post("/anotacoes", new { texto = "", cor = "roxo" }).AssertSessionHasErrors("texto", "cor");
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class PostItTest : TesteBase
         Banco.SaveChanges();
         EntrarComo("Caio", "caio@exemplo.com", "Sem mural", admin: false);
 
-        Get("/post-its").AssertForbidden();
-        Get("/inicio").AssertDontSee("href=\"/post-its\"", false);
+        Get("/anotacoes").AssertForbidden();
+        Get("/inicio").AssertDontSee("href=\"/anotacoes\"", false);
     }
 }

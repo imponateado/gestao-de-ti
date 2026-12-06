@@ -40,7 +40,7 @@ public class Papel : Registro, IExclusaoLogica
         new("planner", "Planner", [("ver", "Ver"), ("ver_todos", "Ver o de todos")]),
         new("ausencias", "Ausências", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
         new("lembretes", "Lembretes", [("usar", "Usar")]),
-        new("postits", "Post-its", [("usar", "Usar")]),
+        new("postits", "Anotações", [("usar", "Usar")]),
         new("aparencias", "Aparências dos usuários", [("moderar", "Editar e excluir as de outras pessoas")]),
     ];
 

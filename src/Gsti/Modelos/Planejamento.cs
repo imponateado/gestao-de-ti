@@ -96,7 +96,7 @@ public class Lembrete : Registro, IExclusaoLogica
         dia.DayOfWeek switch { DayOfWeek.Saturday => dia.AddDays(2), DayOfWeek.Sunday => dia.AddDays(1), _ => dia };
 }
 
-/// <summary>Uma anotação solta do mural de post-its. Cada pessoa vê e mexe só nos próprios.</summary>
+/// <summary>Uma anotação solta do mural de anotações. Cada pessoa vê e mexe só nos próprios.</summary>
 public class PostIt : Registro, IExclusaoLogica
 {
     public static readonly Dictionary<string, string> Cores = new()
