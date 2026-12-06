@@ -22,7 +22,7 @@ public static class ResumoDaTarefa
             ("Status", tarefa.Status + (tarefa.Atrasada() ? " (atrasada)" : "")),
             ("Responsável", tarefa.Responsavel?.Nome ?? "—"),
             ("Projeto", tarefa.Projeto?.Nome ?? "—"),
-            ("Triagem", tarefa.Triagem?.Titulo ?? "—"),
+            ("Triagem", tarefa.Triagem ?? "—"),
             ("Abertura", Data(tarefa.Abertura)),
             ("Prazo", Data(tarefa.Prazo)),
             ("Tags", tarefa.Tags.Count == 0 ? "—" : string.Join(", ", tarefa.Tags)),

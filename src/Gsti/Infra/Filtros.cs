@@ -182,8 +182,8 @@ public abstract class PaginaGsti<TModelo> : RazorPage<TModelo>
         : new HtmlString($"<span class=\"avatar{(ampliar ? " ampliavel" : "")}\" style=\"--avatar: url('{Codificar(pessoa.AvatarUrl())}')\" aria-hidden=\"true\"></span>");
 
     /// <summary>x-triagem: a cor como um quadradinho; o título aparece ao passar o mouse e para leitores de tela.</summary>
-    public IHtmlContent CorDaTriagem(Triagem? triagem) => triagem is null ? HtmlString.Empty
-        : new HtmlString($"<span class=\"triagem-cor\" style=\"background: {Codificar(triagem.Cor)}\" title=\"{Codificar(triagem.Titulo)}\" role=\"img\" aria-label=\"Triagem: {Codificar(triagem.Titulo)}\"></span>");
+    public IHtmlContent CorDaTriagem(NivelDeTriagem? triagem) => triagem is null ? HtmlString.Empty
+        : new HtmlString($"<span class=\"triagem-cor\" style=\"background: {Codificar(triagem.Cor)}\" title=\"{Codificar(triagem.Nome)}\" role=\"img\" aria-label=\"Triagem: {Codificar(triagem.Nome)}\"></span>");
 
     /// <summary>
     /// x-campo-data: sempre em dia/mês/ano (o campo nativo segue o idioma do navegador), com o calendário

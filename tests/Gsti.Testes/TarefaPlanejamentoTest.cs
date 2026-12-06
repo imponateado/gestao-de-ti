@@ -25,22 +25,10 @@ public class TarefaPlanejamentoTest : TesteBase
         var tarefa = CriarTarefa("Trocar toner", "A fazer");
 
         PutJson($"/tarefas/{tarefa.Id}", new { status = "Em andamento" }).AssertOk()
-            .AssertJsonPath("status", "Em andamento").AssertJsonPath("id", tarefa.Id).AssertJsonPath("importante", false);
+            .AssertJsonPath("status", "Em andamento").AssertJsonPath("id", tarefa.Id);
 
         Assert.Equal("Trocar toner", Banco.Tarefas.Single().Titulo);
         GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertJsonFragment("texto", "Status: A fazer → Em andamento");
-    }
-
-    [Fact]
-    public void Put_json_marca_importante_e_registra_evento()
-    {
-        var tarefa = CriarTarefa("Trocar toner");
-
-        PutJson($"/tarefas/{tarefa.Id}", new { importante = true }).AssertOk().AssertJsonPath("importante", true);
-
-        Assert.True(Banco.Tarefas.Single().Importante);
-        Assert.Equal("A fazer", Banco.Tarefas.Single().Status);
-        GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertJsonFragment("texto", "Importante: não → sim");
     }
 
     [Fact]
@@ -55,22 +43,54 @@ public class TarefaPlanejamentoTest : TesteBase
     }
 
     [Fact]
-    public void Banco_antigo_troca_aberta_por_a_fazer_e_ganha_colunas_novas()
+    public void Banco_antigo_troca_aberta_por_a_fazer()
     {
         var tarefa = CriarTarefa("Velha");
         Banco.Database.ExecuteSqlRaw("update tarefas set status = 'Aberta'");
-        Banco.Database.ExecuteSqlRaw("alter table tarefas drop column importante");
-        Banco.Database.ExecuteSqlRaw("alter table triagens drop column urgente");
-        Assert.False(Banco.TemColuna("tarefas", "importante"));
 
         Banco.CriarSeNaoExistir();
         Banco.CriarSeNaoExistir();
 
         Assert.Equal("A fazer", Banco.Tarefas.AsNoTracking().Single(t => t.Id == tarefa.Id).Status);
-        Assert.True(Banco.TemColuna("tarefas", "importante"));
-        Assert.True(Banco.TemColuna("triagens", "urgente"));
         Assert.True(Banco.TemTabela("paginas_wiki"));
-        Assert.Equal(["Emergência", "Muito urgente", "Urgente"], Banco.Triagens.Where(t => t.Urgente).Select(t => t.Titulo).ToList().Order());
+    }
+
+    [Fact]
+    public void Banco_antigo_troca_a_tabela_de_triagens_pelo_nome_na_tarefa()
+    {
+        var ids = new[] { "Emergência", "Pouco urgente", "Só urgente", "Pouco e nada", "Nada" }.Select(t => CriarTarefa(t).Id).ToArray();
+        Banco.Mensagens.Add(new Mensagem { TarefaId = ids[0], Texto = "Continua aqui" });
+        var gestor = Banco.Papeis.Single(p => p.Nome == "Gestor");
+        gestor.Permissoes = [.. gestor.Permissoes!, "triagens.ver", "triagens.editar"];
+        Banco.SaveChanges();
+        // O esquema de antes: a tabela triagens e, na tarefa, triagem_id com as caixas urgente e importante.
+        Banco.Database.ExecuteSqlRaw($"""
+            create table triagens ("id" integer primary key autoincrement not null, "titulo" text not null, "cor" text not null,
+                "urgente" integer not null default 0, "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer);
+            insert into triagens (id, titulo, cor) values (1, 'Emergência', '#d32f2f'), (2, 'Pouco urgente', '#388e3c');
+            alter table tarefas drop column triagem;
+            alter table tarefas add column triagem_id integer null references triagens ("id") on delete set null;
+            alter table tarefas add column urgente integer not null default 0;
+            alter table tarefas add column importante integer not null default 0;
+            create index "IX_tarefas_triagem_id" on tarefas ("triagem_id");
+            update tarefas set triagem_id = 1, urgente = 1 where id = {ids[0]};
+            update tarefas set triagem_id = 2, importante = 1 where id = {ids[1]};
+            update tarefas set urgente = 1 where id = {ids[2]};
+            update tarefas set triagem_id = 2 where id = {ids[3]};
+            """);
+        Banco.ChangeTracker.Clear();
+
+        Banco.CriarSeNaoExistir();
+        Banco.CriarSeNaoExistir();
+
+        // O título que está na lista fica; senão vale o quadrante das caixas.
+        Assert.Equal(["Emergência", "Importante", "Urgência", "Não urgente", null], ids.Select(id => Banco.Tarefas.AsNoTracking().Single(t => t.Id == id).Triagem));
+        Assert.False(Banco.TemTabela("triagens"));
+        foreach (var coluna in new[] { "triagem_id", "urgente", "importante" }) Assert.False(Banco.TemColuna("tarefas", coluna), coluna);
+        Assert.Equal(1, Banco.Mensagens.Count(m => m.TarefaId == ids[0]));
+        Assert.Equal(1, Banco.Database.SqlQuery<int>($"select count(*) as Value from sqlite_master where name = 'IX_tarefas_quadro_id'").Single());
+        Assert.Equal(1, Banco.Database.SqlQuery<int>($"select foreign_keys as Value from pragma_foreign_keys").Single());
+        Assert.DoesNotContain(Banco.Papeis.AsNoTracking().Single(p => p.Nome == "Gestor").Permissoes!, p => p.StartsWith("triagens."));
     }
 
     [Fact]

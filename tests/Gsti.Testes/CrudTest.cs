@@ -536,44 +536,16 @@ public class CrudTest : TesteBase
     }
 
     [Fact]
-    public void Triagem_e_um_crud_e_a_tarefa_mostra_so_a_cor()
+    public void Triagem_e_uma_lista_fixa_e_a_tabela_mostra_so_a_cor()
     {
-        // Todo banco começa com as cinco triagens da classificação de Manchester.
-        Assert.Equal(
-            [("Emergência", "#d32f2f"), ("Muito urgente", "#f57c00"), ("Não urgente", "#1976d2"), ("Pouco urgente", "#388e3c"), ("Urgente", "#fbc02d")],
-            Banco.Triagens.ToList().EmOrdemAlfabetica(t => t.Titulo).Select(t => (t.Titulo, t.Cor)));
-        Get("/triagens").AssertOk().AssertSeeInOrder("Emergência", "Muito urgente", "Não urgente", "Pouco urgente", "Urgente");
+        Assert.False(Banco.TemTabela("triagens"));
+        Assert.False(Banco.TemColuna("tarefas", "triagem_id"));
+        Get("/triagens").AssertNotFound();
 
-        Post("/triagens", new { titulo = " Prioritária ", cor = "#D32F2F" }).AssertRedirect("/triagens");
-        Post("/triagens", new { titulo = "Prioritária", cor = "#000000" }).AssertSessionHasErrors("titulo");
-        Post("/triagens", new { titulo = "Sem cor" }).AssertSessionHasErrors("cor");
-        Post("/triagens", new { titulo = "Cor torta", cor = "vermelho" }).AssertSessionHasErrors("cor");
-        var urgente = Banco.Triagens.Single(t => t.Titulo == "Prioritária");
-        Assert.Equal(("Prioritária", "#d32f2f"), (urgente.Titulo, urgente.Cor));
-
-        Put($"/triagens/{urgente.Id}", new { titulo = "Crítica", cor = "#b71c1c" }).AssertRedirect("/triagens");
-        Get("/triagens").AssertSee("Crítica").AssertSee("#b71c1c");
-
-        // Na tarefa: escolhe-se no modal, e a lista mostra só a cor (o título vai como dica).
-        Post("/tarefas", new { titulo = "Triada", status = "A fazer", triagem_id = 999 }).AssertSessionHasErrors("triagem_id");
-        Post("/tarefas", new { titulo = "Triada", status = "A fazer", triagem_id = urgente.Id }).AssertSessionHasNoErrors();
-        var tarefa = Banco.Tarefas.Single();
+        Post("/tarefas", new { titulo = "Triada", status = "A fazer", triagem = "Urgência" }).AssertSessionHasNoErrors();
         Get("/kanban?visao=tabela").AssertOk()
-            .AssertSee("class=\"triagem-cor\" style=\"background: #b71c1c\" title=\"Crítica\"", false)
-            .AssertSee($"<option value=\"{urgente.Id}\">Crítica</option>", false);
-
-        Put($"/tarefas/{tarefa.Id}", new { titulo = "Triada", status = "A fazer", triagem_id = "" }).AssertSessionHasNoErrors();
-        GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertJsonFragment("texto", "Triagem: Crítica → nenhuma");
-
-        // Excluir a triagem não apaga a tarefa (que fica sem triagem).
-        Banco.Tarefas.Where(t => t.Id == tarefa.Id).ExecuteUpdate(s => s.SetProperty(t => t.TriagemId, urgente.Id));
-        Delete($"/triagens/{urgente.Id}").AssertRedirect("/triagens");
-        Assert.Null(Banco.Tarefas.Include(t => t.Triagem).Single(t => t.Id == tarefa.Id).Triagem);
-
-        // Quem não é administrador vê a lista, mas não mexe nela.
-        EntrarComo("Comum", "comum@teste.com", admin: false);
-        Get("/triagens").AssertOk().AssertDontSee("Adicionar triagem");
-        Post("/triagens", new { titulo = "Outra", cor = "#000000" }).AssertForbidden();
+            .AssertSee("class=\"triagem-cor\" style=\"background: #f9a825\" title=\"Urgência\"", false)
+            .AssertSee("<option>Urgência</option>", false);
     }
 
     [Fact]

@@ -30,7 +30,6 @@ public class Papel : Registro, IExclusaoLogica
         new("sprints", "Sprints", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar e montar"), ("excluir", "Excluir")]),
         new("times", "Times", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
         new("projetos", "Projetos", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
-        new("triagens", "Triagem", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
         // Sem edição: errou, exclui e cria de novo. Ler no modal da tarefa não pede permissão.
         new("diretrizes", "Diretrizes", [("ver", "Ver"), ("criar", "Criar"), ("excluir", "Excluir")]),
         new("wiki", "Wiki", [("ver", "Ver"), ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir")]),
@@ -51,7 +50,7 @@ public class Papel : Registro, IExclusaoLogica
         "tarefas.ver", "tarefas.criar", "tarefas.editar", "tarefas.excluir", "tarefas.comentar",
         "emails.usar",
         "pessoas.ver", "pessoas.solicitar",
-        "sprints.ver", "times.ver", "projetos.ver", "triagens.ver",
+        "sprints.ver", "times.ver", "projetos.ver",
         // Wiki é de todos: ler, escrever e corrigir. Excluir fica com quem cuida dos cadastros.
         "wiki.ver", "wiki.criar", "wiki.editar",
         "papeis.ver",

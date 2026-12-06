@@ -10,7 +10,7 @@
   @foreach (var q in Model.Quadrantes)
   {
     <section class="quadro-coluna matriz-quadrante" id="quadrante-@q.Chave" aria-labelledby="titulo-@q.Chave"
-             data-quadrante="@q.Chave" data-soltar data-nome="@q.Nome" data-campos="@ParaJson(new { importante = q.Importante, urgente = q.Urgente })">
+             data-quadrante="@q.Chave" data-soltar data-nome="@q.Nome" data-campos="@ParaJson(new { triagem = q.Triagem })">
       <header>
         <div>
           <h3 id="titulo-@q.Chave">@q.Nome</h3>

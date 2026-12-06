@@ -15,7 +15,7 @@
         data-titulo-editar="Tarefa"
         data-usuario="@Eu!.Id"
         data-chat="@Eu.ModoDeChat()"
-        data-padrao="@ParaJson(new { status = "A fazer", importante = false, urgente = false, responsavel_id = "", projeto_id = "", quadro_id = "", coluna_id = "", triagem_id = "", sprint_id = "", abertura = Data(Relogio.Hoje), prazo = "" })"
+        data-padrao="@ParaJson(new { status = "A fazer", responsavel_id = "", projeto_id = "", quadro_id = "", coluna_id = "", triagem = "", sprint_id = "", abertura = Data(Relogio.Hoje), prazo = "" })"
         @Reabrir()>
   <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
   <h2></h2>
@@ -49,9 +49,6 @@
             }
           </select>
         </label>
-        @* As duas caixas decidem o quadrante da matriz de Eisenhower *@
-        <label class="em-linha-campo"><input type="checkbox" name="importante" value="1"> Importante</label>
-        <label class="em-linha-campo"><input type="checkbox" name="urgente" value="1"> Urgente</label>
         <label>Responsável
           <select name="responsavel_id">
             <option value="">— sem responsável —</option>
@@ -61,12 +58,13 @@
             }
           </select>
         </label>
+        @* A triagem decide o quadrante da matriz de Eisenhower *@
         <label>Triagem
-          <select name="triagem_id">
+          <select name="triagem">
             <option value="">— sem triagem —</option>
-            @foreach (var triagem in Model.Triagens)
+            @foreach (var triagem in Tarefa.Triagens)
             {
-              <option value="@triagem.Id">@triagem.Titulo</option>
+              <option>@triagem.Nome</option>
             }
           </select>
         </label>

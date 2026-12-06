@@ -93,7 +93,7 @@ else
                   ["titulo"] = conversa.Titulo,
                   ["status"] = "A fazer",
                   ["responsavel_id"] = "",
-                  ["triagem_id"] = "",
+                  ["triagem"] = "",
                   ["projeto_id"] = "",
                   ["sprint_id"] = "",
                   ["prazo"] = "",
@@ -172,11 +172,11 @@ else
           </select>
         </label>
         <label>Triagem
-          <select name="triagem_id">
+          <select name="triagem">
             <option value="">— sem triagem —</option>
-            @foreach (var triagem in Model.Triagens)
+            @foreach (var triagem in Tarefa.Triagens)
             {
-              <option value="@triagem.Id">@triagem.Titulo</option>
+              <option>@triagem.Nome</option>
             }
           </select>
         </label>

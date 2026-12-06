@@ -22,7 +22,7 @@ public class EnvioPorEmailController(Disco disco, ContasOAuth contas, Recebiment
     [HttpPost("/tarefas/{id:int}/envios"), Pode("emails.usar")]
     public async Task<IActionResult> Salvar(int id)
     {
-        var tarefa = Banco.Tarefas.Include(t => t.Responsavel).Include(t => t.Projeto).Include(t => t.Triagem).FirstOrDefault(t => t.Id == id);
+        var tarefa = Banco.Tarefas.Include(t => t.Responsavel).Include(t => t.Projeto).FirstOrDefault(t => t.Id == id);
         if (tarefa is null) return NotFound();
         if (!Banco.TarefaVisivelPara(tarefa, Eu)) return Proibido();
 

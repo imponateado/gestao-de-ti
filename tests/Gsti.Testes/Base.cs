@@ -28,7 +28,7 @@ namespace Gsti.Testes;
 
 /// <summary>
 /// O app de pé para um teste, como o RefreshDatabase do Laravel: banco SQLite em memória criado do zero
-/// (com os papéis e triagens padrão), disco de anexos numa pasta temporária e HTTP externo falso.
+/// (com os papéis padrão), disco de anexos numa pasta temporária e HTTP externo falso.
 /// </summary>
 public class Fabrica : WebApplicationFactory<Program>
 {

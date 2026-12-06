@@ -75,10 +75,10 @@ public class PlanejamentoMenuTest : TesteBase
     }
 
     [Fact]
-    public void Perfis_e_triagem_ficam_em_configuracoes()
+    public void Perfis_ficam_em_configuracoes()
     {
         EntrarComo();
-        foreach (var (url, nome) in new[] { ("/papeis", "Perfis"), ("/triagens", "Triagem") })
+        foreach (var (url, nome) in new[] { ("/papeis", "Perfis") })
         {
             var corpo = Get(url).AssertOk().AssertSee("<a href=\"/configuracoes\" title=\"Configurações\" aria-current=\"page\">", false).Corpo;
             Assert.Contains($"<a href=\"{url}\" aria-current=\"page\">{nome}</a>", Trecho(corpo, "<nav class=\"sub\""));

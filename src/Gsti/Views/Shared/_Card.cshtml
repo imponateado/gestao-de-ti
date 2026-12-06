@@ -8,9 +8,9 @@
 }
 <li class="card" @(Se(podeEditar, $"data-arrastavel data-url=\"/tarefas/{tarefa.Id}\" draggable=\"true\"")) @(Se(card.DeEmail && Pode("emails.usar"), "data-de-email"))>
   <div class="card-topo">
-    @CorDaTriagem(tarefa.Triagem)
+    @CorDaTriagem(tarefa.NivelDaTriagem())
     <span class="card-numero">#@tarefa.Numero()</span>
-    @if (tarefa.Importante)
+    @if (tarefa.Importante())
     {
       <span class="card-importante" title="Importante" role="img" aria-label="Importante">@Icone("estrela")</span>
     }

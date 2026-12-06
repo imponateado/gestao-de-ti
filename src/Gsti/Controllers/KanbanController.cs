@@ -135,7 +135,7 @@ public class KanbanController : ControladorBase
         Linha(csv, "Número", "Título", "Status", "Triagem", "Importante", "Responsável", "Projeto", "Sprint", "Abertura", "Prazo", "Atrasada", "Tags", "Checklist");
         foreach (var t in cards.Select(c => c.Tarefa))
         {
-            Linha(csv, t.Numero(), t.Titulo, t.Status, t.Triagem?.Titulo, SimNao(t.Importante), t.Responsavel?.Nome,
+            Linha(csv, t.Numero(), t.Titulo, t.Status, t.Triagem, SimNao(t.Importante()), t.Responsavel?.Nome,
                 t.Projeto?.Nome, t.Sprint?.Nome, Data(t.Abertura), Data(t.Prazo), SimNao(t.Atrasada()),
                 string.Join(", ", t.Tags), t.ResumoDaChecklist());
         }
@@ -176,7 +176,7 @@ public class KanbanController : ControladorBase
         if (filtro.QuadroId is { } quadro) consulta = consulta.Where(t => t.QuadroId == quadro);
         if (filtro.ResponsavelId is { } responsavel) consulta = consulta.Where(t => t.ResponsavelId == responsavel);
         if (filtro.SprintId is { } sprint) consulta = consulta.Where(t => t.SprintId == sprint);
-        if (filtro.Importantes) consulta = consulta.Where(t => t.Importante);
+        if (filtro.Importantes) consulta = consulta.Where(t => Tarefa.TriagensImportantes.Contains(t.Triagem));
 
         // Concluída: só as que entraram nela há até 14 dias, pela data do último evento "Status: … → Concluída"
         // (sem evento, conta a última alteração da tarefa).
@@ -189,12 +189,12 @@ public class KanbanController : ControladorBase
 
     /// <summary>Urgentes primeiro, depois o prazo mais perto (sem prazo no fim), depois o número.</summary>
     private static List<Card> Ordenar(List<Card> cards) => cards
-        .OrderByDescending(c => c.Tarefa.Urgente).ThenBy(c => c.Tarefa.Prazo ?? DateOnly.MaxValue).ThenBy(c => c.Tarefa.Id)
+        .OrderByDescending(c => c.Tarefa.Urgente()).ThenBy(c => c.Tarefa.Prazo ?? DateOnly.MaxValue).ThenBy(c => c.Tarefa.Id)
         .ToList();
 
     /// <summary>Os cards (tarefa, mensagens, anexos) de uma consulta de tarefas, com o que o card mostra. </summary>
     public static List<Card> Cards(IQueryable<Tarefa> consulta) => consulta
-        .Include(t => t.Responsavel).Include(t => t.Triagem).Include(t => t.Projeto).Include(t => t.Sprint)
+        .Include(t => t.Responsavel).Include(t => t.Projeto).Include(t => t.Sprint)
         .Include(t => t.RelacionadasComoA).Include(t => t.RelacionadasComoB)
         .AsSplitQuery()
         .Select(t => new Card(t, t.Mensagens.Count(m => m.Tipo == Mensagem.TipoMensagem), t.Mensagens.SelectMany(m => m.Anexos).Count(),
@@ -202,17 +202,21 @@ public class KanbanController : ControladorBase
         .ToList();
 
     /// <summary>Um quadrante da matriz de Eisenhower: o endereço (data-quadrante), o nome, o eixo e a frase de ação.</summary>
-    public record Quadrante(string Chave, string Nome, bool Importante, bool Urgente, string Eixo, string Acao, string Vazio, List<Card> Cards);
+    public record Quadrante(string Chave, string Nome, bool Importante, bool Urgente, string Eixo, string Acao, string Vazio, List<Card> Cards)
+    {
+        /// <summary>A triagem que cai neste quadrante: é o que arrastar um card para cá grava.</summary>
+        public string Triagem => Tarefa.Triagens.Single(n => n.Importante == Importante && n.Urgente == Urgente).Nome;
+    }
 
     /// <summary>A aba Eisenhower: os quatro quadrantes (importante × urgente) das tarefas não concluídas, por prazo.</summary>
     public static List<Quadrante> Quadrantes(IEnumerable<Card> todos)
     {
-        // Importante e Urgente são as duas caixas do modal da tarefa.
+        // A triagem da tarefa decide o quadrante (Tarefa.Triagens); sem triagem, Eliminar.
         var cards = todos.Where(c => c.Tarefa.Status != "Concluída")
             .OrderBy(c => c.Tarefa.Prazo ?? DateOnly.MaxValue).ThenBy(c => c.Tarefa.Id)
             .ToList();
 
-        List<Card> Em(bool importante, bool urgente) => cards.Where(c => c.Tarefa.Importante == importante && c.Tarefa.Urgente == urgente).ToList();
+        List<Card> Em(bool importante, bool urgente) => cards.Where(c => c.Tarefa.Importante() == importante && c.Tarefa.Urgente() == urgente).ToList();
 
         return
         [

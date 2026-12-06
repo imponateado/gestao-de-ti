@@ -73,7 +73,7 @@ public class KanbanTest : TesteBase
         EntrarComo();
         var bruno = CriarPessoa("Bruno", "bruno@exemplo.com");
         CriarTarefa("Do Bruno", extra: t => t.ResponsavelId = bruno.Id);
-        CriarTarefa("Importante sem dono", extra: t => t.Importante = true);
+        CriarTarefa("Importante sem dono", extra: t => t.Triagem = "Emergência");
 
         Get($"/kanban?responsavel_id={bruno.Id}").AssertOk().AssertSee("Do Bruno").AssertDontSee("Importante sem dono");
         Get("/kanban?importantes=1").AssertOk().AssertSee("Importante sem dono").AssertDontSee("Do Bruno");
@@ -84,13 +84,12 @@ public class KanbanTest : TesteBase
     {
         EntrarComo();
         var bruno = CriarPessoa("Bruno", "bruno@exemplo.com");
-        var triagem = Banco.Triagens.First();
-        var tarefa = CriarTarefa("Trocar toner", extra: t => (t.ResponsavelId, t.TriagemId) = (bruno.Id, triagem.Id));
+        var tarefa = CriarTarefa("Trocar toner", extra: t => (t.ResponsavelId, t.Triagem) = (bruno.Id, "Emergência"));
         Banco.Mensagens.Add(new Mensagem { TarefaId = tarefa.Id, Texto = "Oi" });
         Banco.SaveChanges();
 
         Get("/kanban").AssertOk()
-            .AssertSee("title=\"Bruno\"", false).AssertSee("Triagem: " + triagem.Titulo).AssertSee("title=\"1 mensagem\"", false)
+            .AssertSee("title=\"Bruno\"", false).AssertSee("Triagem: Emergência").AssertSee("title=\"1 mensagem\"", false)
             .AssertSee($"data-arrastavel data-url=\"/tarefas/{tarefa.Id}\"", false)
             .AssertSee("data-soltar data-campo=\"status\" data-valor=\"Em andamento\"", false)
             .AssertSee("<dialog id=\"mover\"", false);

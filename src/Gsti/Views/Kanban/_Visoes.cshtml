@@ -87,7 +87,7 @@ else
                 <span class="lista-nome">
                   <span class="card-numero">#@t.Numero()</span>
                   <button class="visao-titulo" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@t.Titulo</button>
-                  @if (t.Importante) { <span class="card-importante" title="Importante" role="img" aria-label="Importante">@Icone("estrela")</span> }
+                  @if (t.Importante()) { <span class="card-importante" title="Importante" role="img" aria-label="Importante">@Icone("estrela")</span> }
                   @if (t.ResumoDaChecklist() is { } checklist) { <span class="visao-meta" title="Checklist">☑ @t.ChecklistFeitos()/@t.Checklist.Count</span> }
                 </span>
                 <span class="lista-campo" data-rotulo="Responsável">
@@ -95,7 +95,7 @@ else
                 </span>
                 <span class="lista-campo visao-meta @(t.Atrasada() ? "vencendo" : "")" data-rotulo="Prazo">@Data(t.Prazo)</span>
                 <span class="lista-campo" data-rotulo="Triagem">
-                  @if (t.Triagem is { } tr) { @CorDaTriagem(tr) <span class="visao-meta">@tr.Titulo</span> } else { <span class="visao-meta">—</span> }
+                  @if (t.NivelDaTriagem() is { } tr) { @CorDaTriagem(tr) <span class="visao-meta">@tr.Nome</span> } else { <span class="visao-meta">—</span> }
                 </span>
                 <span class="lista-campo" data-rotulo="Tags">
                   @if (t.Tags.Count > 0)
@@ -149,7 +149,7 @@ else
             <tr>
               <td class="fraco">@tarefa.Numero()</td>
               @* Só a cor: o título da triagem aparece ao passar o mouse, no filtro e no modal *@
-              <td @(Se(tarefa.Triagem is null, "class=\"fraco\"")) data-ordem="@(tarefa.Triagem?.Titulo ?? "—")" data-valores="@(tarefa.Triagem?.Titulo ?? "—")">@if (tarefa.Triagem is not null) {@CorDaTriagem(tarefa.Triagem)} else {<text>—</text>}</td>
+              <td @(Se(tarefa.Triagem is null, "class=\"fraco\"")) data-ordem="@(tarefa.Triagem ?? "—")" data-valores="@(tarefa.Triagem ?? "—")">@if (tarefa.NivelDaTriagem() is { } nivel) {@CorDaTriagem(nivel)} else {<text>—</text>}</td>
               <td class="titulo">@(tarefa.Titulo)@if (relacionadas.Count > 0) {<text> </text><span class="relacoes" title="Relacionada a @(string.Join(", ", relacionadas.Select(r => r.Numero())))">↔ @relacionadas.Count</span>}</td>
               <td data-ordem="@Array.IndexOf(Tarefa.OrdemNaLista, tarefa.Status)" data-valores="@(tarefa.Status + (tarefa.Atrasada() ? "|Atrasada" : ""))">
                 <span class="status @ClasseDoStatus(tarefa.Status)">@tarefa.Status</span>
@@ -221,7 +221,7 @@ else
             {
               foreach (var t in doDia)
               {
-                <button class="visao-evento @(t.Atrasada() ? "vencendo" : "")" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@CorDaTriagem(t.Triagem) @t.Titulo</button>
+                <button class="visao-evento @(t.Atrasada() ? "vencendo" : "")" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@CorDaTriagem(t.NivelDaTriagem()) @t.Titulo</button>
               }
             }
           </div>
@@ -234,7 +234,7 @@ else
           <span class="visao-nota">Sem prazo:</span>
           @foreach (var t in semPrazo)
           {
-            <button class="visao-evento" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@CorDaTriagem(t.Triagem) @t.Titulo</button>
+            <button class="visao-evento" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@CorDaTriagem(t.NivelDaTriagem()) @t.Titulo</button>
           }
         </div>
       }
@@ -294,7 +294,7 @@ else
                       title="#@t.Numero() @t.Titulo">#@t.Numero() @t.Titulo</button>
               <div class="gantt-barra @(t.Atrasada() ? "vencendo" : "") @(t.Status == "Concluída" ? "concluida" : "") @(t.Prazo is null ? "sem-prazo" : "")"
                    style="grid-row: @linha; grid-column: @Coluna(inicio) / span @(fim.DayNumber - inicio.DayNumber + 1)"
-                   title="@t.Titulo: @Data(t.Abertura) a @(t.Prazo is null ? "sem prazo" : Data(t.Prazo)) · @t.Status">@if (cortaInicio) {@Icone("antes")}@CorDaTriagem(t.Triagem)<span>@t.Status@(t.Prazo is null ? " · sem prazo" : "")</span>@if (cortaFim) {<span class="gantt-continua">@Icone("depois")</span>}</div>
+                   title="@t.Titulo: @Data(t.Abertura) a @(t.Prazo is null ? "sem prazo" : Data(t.Prazo)) · @t.Status">@if (cortaInicio) {@Icone("antes")}@CorDaTriagem(t.NivelDaTriagem())<span>@t.Status@(t.Prazo is null ? " · sem prazo" : "")</span>@if (cortaFim) {<span class="gantt-continua">@Icone("depois")</span>}</div>
             }
           </div>
         <p class="visao-nota">De @Data(de) a @Data(ate). As setas na barra indicam que a tarefa começa antes ou termina depois do período mostrado; tracejada é tarefa sem prazo (vai até hoje).</p>

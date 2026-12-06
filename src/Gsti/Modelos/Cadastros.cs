@@ -91,18 +91,6 @@ public class Coluna : Registro, IExclusaoLogica
     public int? ExcluidoPorId { get; set; }
 }
 
-/// <summary>Classificação de triagem: um título e uma cor. Na lista de tarefas aparece só a cor.</summary>
-public class Triagem : Registro, IExclusaoLogica
-{
-    public string Titulo { get; set; } = "";
-    public string Cor { get; set; } = "";
-    /// <summary>Sem efeito: a matriz de Eisenhower usa só tarefas.urgente/importante. A coluna fica pelo esquema do Laravel.</summary>
-    public bool Urgente { get; set; }
-    public List<Tarefa> Tarefas { get; set; } = [];
-    public DateTime? DeletedAt { get; set; }
-    public int? ExcluidoPorId { get; set; }
-}
-
 /// <summary>Sprint: um período de trabalho com início, fim e, opcionalmente, um objetivo.</summary>
 public class Sprint : Registro, IExclusaoLogica
 {

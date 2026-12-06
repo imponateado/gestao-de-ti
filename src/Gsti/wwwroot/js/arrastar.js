@@ -4,7 +4,7 @@
 // Marcação que este script entende:
 //   Área   [data-soltar]  data-nome="Rótulo na folha"  id="…" (para os contadores)
 //          data-campo="status" data-valor="Pausada"   → grava { status: "Pausada" }
-//          data-campos='{"importante":true}'          → campos fixos da área (JSON)
+//          data-campos='{"triagem":"Importante"}'   → campos fixos da área (JSON)
 //          Os itens entram no [data-itens] da área ou, sem ele, na própria área.
 //   Item   [data-arrastavel][data-url="/tarefas/12"] draggable="true"
 //          data-campos='{"ocorrencia":"2026-11-20"}'  → campos do próprio item (JSON, opcional)

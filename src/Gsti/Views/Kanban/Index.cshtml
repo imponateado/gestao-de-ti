@@ -92,15 +92,12 @@
       }
     </form>
     
-    @if (Model.Tarefas.Triagens.Count > 0)
-    {
-      <ul class="quadro-legenda" aria-label="Triagens">
-        @foreach (var triagem in Model.Tarefas.Triagens)
-        {
-          <li>@CorDaTriagem(triagem) @triagem.Titulo</li>
-        }
-      </ul>
-    }
+    <ul class="quadro-legenda" aria-label="Triagens">
+      @foreach (var triagem in Tarefa.Triagens)
+      {
+        <li>@CorDaTriagem(triagem) @triagem.Nome</li>
+      }
+    </ul>
     </div>
   </details>
 </div>

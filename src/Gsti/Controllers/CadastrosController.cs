@@ -114,63 +114,6 @@ public class ProjetoController : ControladorBase
     }
 }
 
-/// <summary>Aba Triagem.</summary>
-public class TriagemController : ControladorBase
-{
-    public record Linha(Triagem Triagem, int Tarefas);
-
-    [HttpGet("/triagens"), Pode("triagens.ver")]
-    public IActionResult Index() => View(Banco.Triagens.Select(t => new Linha(t, t.Tarefas.Count)).ToList().EmOrdemAlfabetica(l => l.Triagem.Titulo));
-
-    [HttpPost("/triagens"), Pode("triagens.criar")]
-    public async Task<IActionResult> Salvar()
-    {
-        var (titulo, cor) = await Validar(0);
-        Banco.Triagens.Add(new Triagem { Titulo = titulo, Cor = cor });
-        Banco.SaveChanges();
-        return Voltar("/triagens", "Triagem adicionada.");
-    }
-
-    [HttpPut("/triagens/{id:int}"), Pode("triagens.editar")]
-    public async Task<IActionResult> Atualizar(int id)
-    {
-        if (Banco.Triagens.FirstOrDefault(t => t.Id == id) is not { } triagem)
-        {
-            return NotFound();
-        }
-
-        (triagem.Titulo, triagem.Cor) = await Validar(id);
-        Banco.SaveChanges();
-        return Voltar("/triagens", "Triagem atualizada.");
-    }
-
-    [HttpDelete("/triagens/{id:int}"), Pode("triagens.excluir")]
-    public IActionResult Excluir(int id)
-    {
-        if (Banco.Triagens.FirstOrDefault(t => t.Id == id) is not { } triagem)
-        {
-            return NotFound();
-        }
-
-        // As tarefas continuam existindo, só ficam sem triagem.
-        Banco.Excluir(triagem);
-        Banco.SaveChanges();
-        return Voltar("/triagens", "Triagem excluída.");
-    }
-
-    private async Task<(string, string)> Validar(int id)
-    {
-        var entrada = await LerEntrada();
-        entrada.Mesclar("titulo", entrada.Texto("titulo")?.Trim());
-        entrada.Mesclar("cor", entrada.Texto("cor")?.ToLowerInvariant());
-        new Validador(entrada)
-            .Campo("titulo", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(60), Validador.Unico(n => Banco.Triagens.Any(t => t.Titulo == n && t.Id != id)))
-            .Campo("cor", Validador.Obrigatorio, Validador.ComoTexto, Validador.Formato("^#[0-9a-f]{6}$"))
-            .Validar();
-        return (entrada.Texto("titulo")!, entrada.Texto("cor")!);
-    }
-}
-
 /// <summary>
 /// Aba Diretrizes: só listar, adicionar e excluir (errou, exclui e cria de novo). Quem lê no dia a dia é o
 /// modal da tarefa, que não pede permissão nenhuma.

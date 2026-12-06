@@ -12,19 +12,29 @@ public class Tarefa : Registro, IExclusaoLogica
     /// <summary>Ordem em que os status aparecem na lista: o que está sendo feito primeiro, o que acabou por último.</summary>
     public static readonly string[] OrdemNaLista = ["Em andamento", "Em revisão", "A fazer", "Backlog", "Pausada", "Concluída"];
 
+    /// <summary>A triagem é fixa no código, como os status: a tarefa guarda só o nome (tarefas.triagem), e ele decide o
+    /// quadrante da matriz de Eisenhower. Tarefa sem triagem cai em Eliminar, como "Não urgente".</summary>
+    public static readonly NivelDeTriagem[] Triagens =
+    [
+        new("Emergência", "#d32f2f", Urgente: true, Importante: true),
+        new("Urgência", "#f9a825", Urgente: true, Importante: false),
+        new("Importante", "#1976d2", Urgente: false, Importante: true),
+        new("Não urgente", "#388e3c", Urgente: false, Importante: false),
+    ];
+
+    /// <summary>Os nomes das triagens importantes, para o filtro "Só importantes" virar um "in" no SQL.</summary>
+    public static readonly string[] TriagensImportantes = Triagens.Where(n => n.Importante).Select(n => n.Nome).ToArray();
+
     public string Titulo { get; set; } = "";
     public string Status { get; set; } = "A fazer";
-    public bool Importante { get; set; }
-    /// <summary>Marcado no modal. Com Importante, decide o quadrante da matriz de Eisenhower.</summary>
-    public bool Urgente { get; set; }
+    /// <summary>O nome de um dos níveis de Triagens, ou null (sem triagem).</summary>
+    public string? Triagem { get; set; }
     public int? ResponsavelId { get; set; }
     public Pessoa? Responsavel { get; set; }
     public DateOnly Abertura { get; set; }
     public DateOnly? Prazo { get; set; }
     public int? ProjetoId { get; set; }
     public Projeto? Projeto { get; set; }
-    public int? TriagemId { get; set; }
-    public Triagem? Triagem { get; set; }
     public int? SprintId { get; set; }
     public Sprint? Sprint { get; set; }
     /// <summary>O quadro do projeto em que a tarefa está e a coluna dele. Banco.SaveChanges mantém os dois coerentes
@@ -61,11 +71,18 @@ public class Tarefa : Registro, IExclusaoLogica
     /// Atrasada: o prazo já passou e a tarefa não foi concluída. O dia do prazo ainda conta como em dia.
     /// Calculado na hora, não guardado.
     /// </summary>
+    public NivelDeTriagem? NivelDaTriagem() => Triagens.FirstOrDefault(n => n.Nome == Triagem);
+    public bool Urgente() => NivelDaTriagem()?.Urgente == true;
+    public bool Importante() => NivelDaTriagem()?.Importante == true;
+
     public bool Atrasada() => Prazo is not null && Status != "Concluída" && Prazo < Relogio.Hoje;
 
 
     public string Numero() => Texto.Numero(Id);
 }
+
+/// <summary>Um nível de triagem: o nome, a cor do quadradinho no card e o quadrante de Eisenhower em que a tarefa cai.</summary>
+public record NivelDeTriagem(string Nome, string Cor, bool Urgente, bool Importante);
 
 /// <summary>Uma linha de tarefas_relacionadas.</summary>
 public class TarefaRelacionada : Registro

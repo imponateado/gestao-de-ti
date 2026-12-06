@@ -132,9 +132,9 @@ public class Validador(Entrada entrada)
 
     private static readonly Dictionary<string, string> Atributos = new()
     {
-        ["titulo"] = "título", ["status"] = "status", ["importante"] = "importante", ["urgente"] = "urgente", ["responsavel_id"] = "responsável", ["abertura"] = "abertura",
+        ["titulo"] = "título", ["status"] = "status", ["responsavel_id"] = "responsável", ["abertura"] = "abertura",
         ["prazo"] = "prazo", ["nome"] = "nome", ["email"] = "e-mail", ["times"] = "times", ["times.*"] = "time",
-        ["projeto_id"] = "projeto", ["triagem_id"] = "triagem", ["sprint_id"] = "sprint", ["objetivo"] = "objetivo",
+        ["projeto_id"] = "projeto", ["triagem"] = "triagem", ["sprint_id"] = "sprint", ["objetivo"] = "objetivo",
         ["inicio"] = "início", ["fim"] = "fim", ["cor"] = "cor", ["texto"] = "mensagem", ["descricao"] = "descrição", ["conteudo"] = "conteúdo",
         ["anexos"] = "anexos", ["anexos.*"] = "anexo", ["modo_chat"] = "modo do chat", ["tema"] = "tema", ["formato_texto"] = "formato do texto",
         ["estilo"] = "estilo", ["paleta"] = "paleta", ["cor_fundo"] = "cor do fundo", ["cor_texto"] = "cor do texto",

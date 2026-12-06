@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Gsti.Dados;
 
 /// <summary>
-/// O banco SQLite, com as mesmas tabelas e colunas do sistema em Laravel: o database.sqlite de lá abre aqui.
+/// O banco SQLite.
 /// Excluídos logicamente somem de todas as consultas (filtro global); para vê-los, IgnoreQueryFilters().
 /// </summary>
 public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
@@ -29,7 +29,6 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     public DbSet<Projeto> Projetos => Set<Projeto>();
     public DbSet<Quadro> Quadros => Set<Quadro>();
     public DbSet<Coluna> Colunas => Set<Coluna>();
-    public DbSet<Triagem> Triagens => Set<Triagem>();
     public DbSet<Sprint> Sprints => Set<Sprint>();
     public DbSet<Diretriz> Diretrizes => Set<Diretriz>();
     public DbSet<Ausencia> Ausencias => Set<Ausencia>();
@@ -89,7 +88,6 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.HasQueryFilter(t => t.DeletedAt == null);
             e.HasOne(t => t.Responsavel).WithMany().HasForeignKey(t => t.ResponsavelId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(t => t.Projeto).WithMany(p => p.Tarefas).HasForeignKey(t => t.ProjetoId).OnDelete(DeleteBehavior.SetNull);
-            e.HasOne(t => t.Triagem).WithMany(t => t.Tarefas).HasForeignKey(t => t.TriagemId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(t => t.Sprint).WithMany(s => s.Tarefas).HasForeignKey(t => t.SprintId).OnDelete(DeleteBehavior.SetNull);
             e.HasMany(t => t.Mensagens).WithOne(m => m.Tarefa).HasForeignKey(m => m.TarefaId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Quadro>().WithMany().HasForeignKey(t => t.QuadroId).OnDelete(DeleteBehavior.SetNull);
@@ -147,13 +145,6 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.ToTable("colunas");
             e.HasQueryFilter(c => c.DeletedAt == null && c.Quadro!.DeletedAt == null);
             e.HasIndex(c => c.QuadroId);
-        });
-
-        modelo.Entity<Triagem>(e =>
-        {
-            e.ToTable("triagens");
-            e.HasQueryFilter(t => t.DeletedAt == null);
-            e.HasIndex(t => t.Titulo).IsUnique().HasFilter("deleted_at is null");
         });
 
         modelo.Entity<Sprint>(e =>
@@ -380,13 +371,6 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         // Migration 000006 (Analista, Gestor), 000021 (Papel::PADRAO), 000022 (ver_todas) e 000025 (diretrizes).
         Papeis.Add(new Papel { Nome = "Analista", Permissoes = [.. Papel.Padrao] });
         Papeis.Add(new Papel { Nome = "Gestor", Permissoes = [.. Papel.Padrao, "tarefas.ver_todas", "diretrizes.ver", "diretrizes.criar", "diretrizes.excluir", "wiki.excluir", .. Papel.ExtrasDoGestor] });
-        // As triagens padrão seguem a classificação de Manchester (no Laravel, a migration 000018 tinha só três).
-        Triagens.AddRange(
-            new Triagem { Titulo = "Emergência", Cor = "#d32f2f" },
-            new Triagem { Titulo = "Muito urgente", Cor = "#f57c00" },
-            new Triagem { Titulo = "Urgente", Cor = "#fbc02d" },
-            new Triagem { Titulo = "Pouco urgente", Cor = "#388e3c" },
-            new Triagem { Titulo = "Não urgente", Cor = "#1976d2" });
         SaveChanges();
         Database.ExecuteSqlRaw("pragma user_version = 2");
     }
@@ -470,11 +454,6 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             Database.ExecuteSqlRaw("alter table pessoas add column tema text null");
         }
 
-        if (!TemColuna("tarefas", "importante"))
-        {
-            Database.ExecuteSqlRaw("alter table tarefas add column importante integer not null default 0");
-        }
-
         if (!TemTabela("post_its"))
         {
             Database.ExecuteSqlRaw("""
@@ -524,12 +503,6 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         {
             Database.ExecuteSqlRaw("alter table tarefas add column tags text not null default '[]'");
             Database.ExecuteSqlRaw("alter table tarefas add column checklist text not null default '[]'");
-        }
-
-        if (!TemColuna("triagens", "urgente"))
-        {
-            Database.ExecuteSqlRaw("alter table triagens add column urgente integer not null default 0");
-            Database.ExecuteSqlRaw("update triagens set urgente = 1 where titulo in ('Emergência', 'Muito urgente', 'Urgente', 'Urgência')");
         }
 
         // Ferramentas de planejamento, uma vez só (user_version < 1): senão uma permissão que o admin
@@ -587,26 +560,72 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             EncaixarTarefasSemQuadro();
         }
 
-        // Urgente virou um campo da tarefa. As que a matriz já tratava como urgentes (triagem urgente ou prazo vencido)
-        // começam marcadas; em SQL para não mexer no updated_at.
-        if (!TemColuna("tarefas", "urgente"))
-        {
-            Database.ExecuteSqlRaw("""
-                alter table tarefas add column urgente integer not null default 0;
-                update tarefas set urgente = 1
-                where triagem_id in (select id from triagens where urgente = 1)
-                   or (prazo is not null and status <> 'Concluída' and substr(prazo, 1, 10) <= date('now', 'localtime'));
-                """);
-        }
-
         // Entrar com e-mail e senha, para quem não tem passkey.
         if (!TemColuna("pessoas", "senha_hash"))
         {
             Database.ExecuteSqlRaw("alter table pessoas add column senha_hash text null");
         }
 
+        // A triagem virou uma lista fixa no código (Tarefa.Triagens). Fica por último: refaz tarefas com todas as colunas acima.
+        if (TemTabela("triagens"))
+        {
+            TrocarTriagemPeloNome();
+        }
+
         // "Aberta" deixou de existir: a tarefa ainda não começada é "A fazer".
         Database.ExecuteSqlRaw("update tarefas set status = 'A fazer' where status = 'Aberta'");
+    }
+
+    /// <summary>
+    /// A tarefa passa a guardar o nome da triagem: o título antigo, se ele está na lista; senão o nível das caixas
+    /// urgente/importante (que decidiam o quadrante). Somem a tabela triagens e as colunas triagem_id, urgente e importante.
+    /// </summary>
+    // EF1002: o SQL montado aqui só leva nomes de colunas e triagens do próprio código, nada que o usuário digite.
+#pragma warning disable EF1002
+    private void TrocarTriagemPeloNome()
+    {
+        string Marcada(string coluna) => TemColuna("tarefas", coluna) ? $"{coluna} = 1" : "0";
+        var (urgente, importante) = (Marcada("urgente"), Marcada("importante"));
+        var nomes = string.Join(", ", Tarefa.Triagens.Select(n => $"'{n.Nome}'"));
+        // O SQLite não apaga coluna presa numa chave estrangeira: a tabela é refeita pelo esquema do modelo.
+        var script = Database.GenerateCreateScript().Split(";", StringSplitOptions.TrimEntries);
+        var criarTabela = script.Single(c => c.StartsWith("CREATE TABLE \"tarefas\" ("));
+        var indices = script.Where(c => c.StartsWith("CREATE INDEX") && c.Contains(" ON \"tarefas\" ")).ToList();
+
+        // pragma foreign_keys só muda fora de transação e vale por conexão: a mesma conexão vai até o fim.
+        Database.OpenConnection();
+        try
+        {
+            Database.ExecuteSqlRaw("pragma foreign_keys = off");
+            using var transacao = Database.BeginTransaction();
+            Database.ExecuteSqlRaw("alter table tarefas add column triagem text null");
+            Database.ExecuteSqlRaw($"""
+                update tarefas set triagem = coalesce(
+                    (select titulo from triagens where triagens.id = tarefas.triagem_id and titulo in ({nomes})),
+                    case when {urgente} and {importante} then 'Emergência' when {urgente} then 'Urgência'
+                         when {importante} then 'Importante' when triagem_id is not null then 'Não urgente' end)
+                """);
+            Database.ExecuteSqlRaw(criarTabela.Replace("CREATE TABLE \"tarefas\" (", "CREATE TABLE \"tarefas_nova\" ("));
+            var colunas = string.Join(", ", Database.SqlQuery<string>(
+                $"select '\"' || name || '\"' as Value from pragma_table_info('tarefas_nova') where name in (select name from pragma_table_info('tarefas'))").ToList());
+            Database.ExecuteSqlRaw($"insert into tarefas_nova ({colunas}) select {colunas} from tarefas");
+            Database.ExecuteSqlRaw("drop table tarefas; alter table tarefas_nova rename to tarefas; drop table triagens");
+            indices.ForEach(i => Database.ExecuteSqlRaw(i));
+            transacao.Commit();
+        }
+        finally
+        {
+            Database.ExecuteSqlRaw("pragma foreign_keys = on");
+            Database.CloseConnection();
+        }
+
+#pragma warning restore EF1002
+        // A aba Triagem saiu: a permissão dela não fica sobrando nos papéis.
+        foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
+        {
+            papel.Permissoes = [.. (papel.Permissoes ?? []).Where(p => !p.StartsWith("triagens."))];
+        }
+        SaveChanges();
     }
 }
 

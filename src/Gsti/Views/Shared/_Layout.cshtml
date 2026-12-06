@@ -25,7 +25,7 @@
             ("diretrizes", "/diretrizes", "/diretrizes", "Diretrizes", "diretrizes.ver"),
             ("wiki", "/wiki", "/wiki", "Wiki", "wiki.ver"),
         ]),
-        ("Conta", [("configuracoes", "/configuracoes", "/configuracoes|/papeis|/triagens", "Configurações", null)]),
+        ("Conta", [("configuracoes", "/configuracoes", "/configuracoes|/papeis", "Configurações", null)]),
     };
     // A barra inferior do celular repete o grupo Planejamento (só o que a pessoa pode ver).
     var planejamento = abas.First(a => a.Grupo == "Planejamento").Links.Where(l => Pode(l.Permissao!)).ToList();

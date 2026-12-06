@@ -22,7 +22,7 @@ public class EmailRecebidoController(LeitorDeEml leitor, RecebimentoDeEmails rec
         DateTime? Ultima, Tarefa? Tarefa, string Conta, string Titulo, List<MensagemDaConversa> Mensagens);
 
     public record Tela(List<Conversa> Conversas, int TotalDeEmails, List<Conexao> Conexoes, List<Pessoa> Pessoas,
-        List<Projeto> Projetos, List<Triagem> Triagens, List<SprintController.Linha> Sprints);
+        List<Projeto> Projetos, List<SprintController.Linha> Sprints);
 
     [HttpGet("/emails")]
     public IActionResult Index()
@@ -33,7 +33,7 @@ public class EmailRecebidoController(LeitorDeEml leitor, RecebimentoDeEmails rec
         var emails = Banco.EmailsRecebidos.Where(e => ids.Contains(e.ConexaoId)).Include(e => e.Conexao).Include(e => e.Tarefa).ToList();
 
         return View(new Tela(Conversas(emails, pessoas.ToDictionary(p => p.Id)), emails.Count, conexoes, pessoas,
-            Banco.Projetos.ToList().EmOrdemAlfabetica(p => p.Nome), Banco.Triagens.ToList().EmOrdemAlfabetica(t => t.Titulo),
+            Banco.Projetos.ToList().EmOrdemAlfabetica(p => p.Nome),
             SprintController.DaMaisRecente(Banco)));
     }
 
