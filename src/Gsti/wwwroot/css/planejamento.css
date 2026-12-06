@@ -798,15 +798,14 @@ dialog.folha.sem-animacao[open] {
   }
 }
 
-/* ------------------------------------------------------------ lembretes: sino e alarme */
-.sino {
+/* ------------------------------------------------------------ lembretes: contador do menu e alarme */
+nav a:has(.nav-contador) {
   position: relative;
 }
 
-.sino-contador {
-  position: absolute;
-  top: -5px;
-  right: -5px;
+.nav-contador {
+  display: inline-block;
+  margin-left: 6px;
   min-width: 16px;
   padding: 0 4px;
   background: var(--texto);
@@ -815,6 +814,25 @@ dialog.folha.sem-animacao[open] {
   line-height: 16px;
   font-variant-numeric: tabular-nums;
   text-align: center;
+  vertical-align: middle;
+}
+
+.nav-contador[hidden] {
+  display: none;
+}
+
+/* Clássico: a aba atual é invertida, então o número também. */
+[data-estilo="classico"] nav a[aria-current="page"] .nav-contador {
+  background: var(--fundo);
+  color: var(--texto);
+}
+
+/* Barra inferior do celular: o número vira um selo no canto do ícone. */
+nav.barra-inferior .nav-contador {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 6px);
+  margin: 0;
 }
 
 /* Embaixo à direita; no celular, na largura toda acima da barra inferior (--barra-inferior, 0 enquanto ela não existe) */
@@ -1575,7 +1593,11 @@ main.planejamento table {
     .planner-ponto { background: var(--accent); }
   }
 
-  .sino-contador { background: var(--btn); color: var(--bg); border-radius: 999px; }
+  .nav-contador { background: var(--btn); color: var(--bg); border-radius: 999px; font-weight: 600; }
+  /* Menu só com os ícones (telas médias): o número vira um selo no canto do ícone. */
+  @media (min-width: 721px) and (max-width: 1279px) {
+    body.com-menu > nav:not(.sub, .barra-inferior) .nav-contador { position: absolute; top: 4px; right: 4px; margin: 0; }
+  }
   .alarme {
     border: 0;
     border-radius: var(--r-md);

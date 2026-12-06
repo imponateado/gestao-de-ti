@@ -3,7 +3,7 @@
 // bipe (Web Audio), notificação do navegador e um aviso na página com "Dispensar" e "Adiar 10 min".
 (() => {
   const token = document.querySelector('meta[name="csrf-token"]').content;
-  const sino = document.querySelector('[data-sino]');
+  const contadores = document.querySelectorAll('[data-lembretes-hoje]');
   const agendados = new Map();   // chave (id|toca_em) -> timeout
   // Chaves (id|ocorrência) que já tocaram nesta sessão do navegador: o app tem várias páginas, e sem isso
   // um alarme ignorado tocaria a cada clique, em todas as abas.
@@ -39,19 +39,20 @@
     } catch { /* sem áudio: o aviso na tela basta */ }
   };
 
-  // --- Notificação do navegador: só se a pessoa já permitiu (a permissão é pedida no primeiro clique no sino)
+  // --- Notificação do navegador: só se a pessoa já permitiu (pelo botão da página Lembretes)
   const notificar = (l) => {
     if (!('Notification' in window) || Notification.permission !== 'granted') { return; }
     try { new Notification(l.titulo, { body: l.conteudo || undefined, tag: chave(l) }); } catch { /* alguns navegadores só notificam por service worker */ }
   };
 
-  sino?.addEventListener('click', (e) => {
-    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) { return; }
-    if (!('Notification' in window) || Notification.permission !== 'default') { return; }
-    e.preventDefault();
-    const ir = () => { location.href = sino.href; };
-    Notification.requestPermission().then(ir, ir);
-  });
+  const ativar = document.querySelector('[data-ativar-notificacoes]');
+  if (ativar && 'Notification' in window && Notification.permission === 'default') {
+    ativar.hidden = false;
+    ativar.addEventListener('click', () => {
+      const esconder = () => { ativar.hidden = Notification.permission !== 'default'; };
+      Notification.requestPermission().then(esconder, esconder);
+    });
+  }
 
   const mudar = (l, corpo) => fetch('/lembretes/' + l.id, {
     method: 'PUT',
@@ -115,20 +116,17 @@
     if (!document.hidden) { esperando.splice(0).forEach(mostrar); }
   });
 
-  // --- Sino: quantos tocam até o fim de hoje (como o LembretesDeHoje do servidor), a cada busca.
+  // --- Contador do menu: quantos tocam até o fim de hoje (como o LembretesDeHoje do servidor), a cada busca.
   // shortcut: meia-noite do navegador, não do APP_TIMEZONE, usar o fuso do servidor se houver gente em outro fuso.
   const contarHoje = (lista) => {
-    if (!sino) { return; }
     const fim = new Date();
     fim.setHours(24, 0, 0, 0);
     const n = lista.filter((l) => new Date(l.toca_em) < fim).length;
-    sino.title = 'Lembretes de hoje: ' + n;
-    sino.setAttribute('aria-label', sino.title);
-    let contador = sino.querySelector('.sino-contador');
-    if (n === 0) { contador?.remove(); return; }
-    contador ??= sino.appendChild(Object.assign(document.createElement('b'), { className: 'sino-contador' }));
-    contador.setAttribute('aria-hidden', 'true');
-    contador.textContent = n;
+    for (const contador of contadores) {
+      contador.textContent = n;
+      contador.title = 'Lembretes de hoje: ' + n;
+      contador.hidden = n === 0;
+    }
   };
 
   // --- Agenda

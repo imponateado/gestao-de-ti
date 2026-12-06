@@ -121,13 +121,18 @@ public class LembreteTest : TesteBase
     }
 
     [Fact]
-    public void Sino_mostra_quantos_tocam_hoje()
+    public void Menu_mostra_quantos_tocam_hoje_e_nao_ha_mais_sino()
     {
         var eu = EntrarComo();
+        Get("/lembretes").AssertOk().AssertSee("data-lembretes-hoje title=\"Lembretes de hoje: 0\" hidden>0</b>", escapar: false);
+
         Criar(eu, "Hoje", Relogio.Hoje.ToDateTime(new TimeOnly(23, 59)));
         Criar(eu, "Daqui a uma semana", Relogio.Hoje.AddDays(7).ToDateTime(new TimeOnly(10, 0)));
 
-        Get("/lembretes").AssertOk().AssertSee("aria-label=\"Lembretes de hoje: 1\"", escapar: false);
+        Get("/lembretes").AssertOk()
+            .AssertSee("Lembretes<b class=\"nav-contador\" data-lembretes-hoje title=\"Lembretes de hoje: 1\" >1</b></a>", escapar: false)
+            .AssertDontSee("data-sino", escapar: false)
+            .AssertSee("data-ativar-notificacoes hidden", escapar: false);
     }
 
     [Fact]

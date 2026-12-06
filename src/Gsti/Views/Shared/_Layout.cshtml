@@ -30,6 +30,8 @@
     // A barra inferior do celular repete o grupo Planejamento (só o que a pessoa pode ver).
     var planejamento = abas.First(a => a.Grupo == "Planejamento").Links.Where(l => Pode(l.Permissao!)).ToList();
     const string nomeDoSistema = "Gestão de Serviços de TI";
+    // O contador ao lado de "Lembretes" no menu: quantos tocam até o fim de hoje (o lembretes.js atualiza a cada minuto).
+    var lembretesHoje = eu is not null && Pode("lembretes.usar") ? Context.RequestServices.GetRequiredService<Gsti.Dados.Banco>().LembretesDeHoje(eu.Id) : 0;
     var atributos = $"data-estilo=\"{estilo}\""
         + (tema is null ? "" : $" data-tema=\"{tema}\"")
         + (aparencia is not null ? $" data-paleta=\"usuario\" style=\"{HtmlEncoder.Encode(aparencia.Estilo())}\""
@@ -125,11 +127,6 @@
       @Csrf()
       @Avatar(eu)
       <span>@(eu.Nome + (eu.Admin ? " · admin" : ""))</span>
-      @if (Pode("lembretes.usar"))
-      {
-        var hoje = Context.RequestServices.GetRequiredService<Gsti.Dados.Banco>().LembretesDeHoje(eu.Id);
-        <a class="botao sino" href="/lembretes" data-sino title="Lembretes de hoje: @hoje" aria-label="Lembretes de hoje: @hoje"><svg class="icone" aria-hidden="true"><use href="#i-lembretes"/></svg>@if (hoje > 0) {<b class="sino-contador" aria-hidden="true">@hoje</b>}</a>
-      }
       @Html.Raw(botaoTema)
       <button class="botao" type="submit" title="Sair"><svg class="icone" aria-hidden="true"><use href="#i-sair"/></svg><span>Sair</span></button>
     </form>
@@ -148,7 +145,7 @@
         <span class="nav-grupo">@grupo</span>
         foreach (var link in visiveis)
         {
-          <a href="@link.Url" title="@link.Nome" @(Se(RotaAtual(link.Ativa), "aria-current=\"page\""))><svg class="icone" aria-hidden="true"><use href="#i-@link.Icone"/></svg>@link.Nome</a>
+          <a href="@link.Url" title="@link.Nome" @(Se(RotaAtual(link.Ativa), "aria-current=\"page\""))><svg class="icone" aria-hidden="true"><use href="#i-@link.Icone"/></svg>@link.Nome@if (link.Icone == "lembretes") {<b class="nav-contador" data-lembretes-hoje title="Lembretes de hoje: @lembretesHoje" @(Se(lembretesHoje == 0, "hidden"))>@lembretesHoje</b>}</a>
         }
       }
     </nav>
@@ -174,7 +171,7 @@
   <nav class="barra-inferior" aria-label="Planejamento">
     @foreach (var link in planejamento)
     {
-      <a href="@link.Url" @(Se(RotaAtual(link.Ativa), "aria-current=\"page\""))><svg class="icone" aria-hidden="true"><use href="#i-@link.Icone"/></svg><span>@link.Nome</span></a>
+      <a href="@link.Url" @(Se(RotaAtual(link.Ativa), "aria-current=\"page\""))><svg class="icone" aria-hidden="true"><use href="#i-@link.Icone"/></svg><span>@link.Nome</span>@if (link.Icone == "lembretes") {<b class="nav-contador" data-lembretes-hoje title="Lembretes de hoje: @lembretesHoje" @(Se(lembretesHoje == 0, "hidden"))>@lembretesHoje</b>}</a>
     }
   </nav>
 }
