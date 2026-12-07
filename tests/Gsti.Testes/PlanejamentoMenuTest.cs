@@ -74,7 +74,7 @@ public class PlanejamentoMenuTest : TesteBase
     {
         EntrarComo();
         var times = Get("/times").AssertOk().AssertSee("<a href=\"/pessoas\" title=\"Pessoas\" aria-current=\"page\">", false).Corpo;
-        Assert.Contains("<a href=\"/times\" aria-current=\"page\">Times</a>", Trecho(times, "<nav class=\"sub\""));
+        Assert.Contains("<a href=\"/times\" aria-current=\"page\">Times (Squads)</a>", Trecho(times, "<nav class=\"sub\""));
         Assert.DoesNotContain("title=\"Times\"", Trecho(times, "<nav aria-label=\"Principal\">"));
     }
 
