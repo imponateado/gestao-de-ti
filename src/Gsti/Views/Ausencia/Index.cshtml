@@ -15,6 +15,7 @@
   <table>
     <thead>
       <tr>
+        <th class="selecao" data-sem-filtro></th>
         <th>Pessoa</th>
         <th data-sem-filtro>Período</th>
         <th data-sem-filtro>Dias</th>
@@ -26,13 +27,14 @@
       @foreach (var ausencia in Model.Ausencias)
       {
         <tr>
+          <td class="selecao"><input type="checkbox" data-selecionar form="excluir-@ausencia.Id" value="@(ausencia.Pessoa?.Nome) (@Data(ausencia.Inicio))" aria-label="Selecionar @(ausencia.Pessoa?.Nome) (@Data(ausencia.Inicio))"></td>
           <td class="titulo">@ausencia.Pessoa?.Nome</td>
           <td>@Data(ausencia.Inicio) a @Data(ausencia.Fim())</td>
           <td>@ausencia.Dias</td>
           <td class="@(ausencia.Observacao is null ? "objetivo fraco" : "objetivo")">@(ausencia.Observacao ?? "—")</td>
           <td>
             <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = ausencia.Id, pessoa_id = ausencia.PessoaId, inicio = Data(ausencia.Inicio), dias = ausencia.Dias, observacao = ausencia.Observacao })">@Icone("lapis")</button>
-            <form class="em-linha" method="post" action="/ausencias/@ausencia.Id"
+            <form class="em-linha" method="post" id="excluir-@ausencia.Id" action="/ausencias/@ausencia.Id"
                   data-confirmar="Excluir a ausência de @(ausencia.Pessoa?.Nome) (@Data(ausencia.Inicio))?" data-confirmar-acao="Excluir">
               @Csrf()
               @Metodo("DELETE")
@@ -43,7 +45,7 @@
       }
       @if (Model.Ausencias.Count == 0)
       {
-        <tr><td class="vazio" colspan="5">Nenhuma ausência cadastrada</td></tr>
+        <tr><td class="vazio" colspan="6">Nenhuma ausência cadastrada</td></tr>
       }
     </tbody>
   </table>

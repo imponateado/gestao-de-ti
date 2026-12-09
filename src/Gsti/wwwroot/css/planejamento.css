@@ -1798,6 +1798,7 @@ header > #tema { position: absolute; top: 10px; right: 16px; }
 .amostra-cor { width: 12px; height: 12px; border: 1px solid var(--borda); background: var(--papel); }
 .postit p { flex: 1; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .postit-acoes { display: flex; justify-content: flex-end; gap: 4px; }
+.postit-acoes [data-selecionar] { margin-right: 6px; } /* no post-it a caixa fica no formulário, colada à lixeira */
 
 [data-estilo="devboard"] {
   /* A cor do papel misturada com a superfície: pastel cheio no claro, só um tom no escuro (--postit-forca). */

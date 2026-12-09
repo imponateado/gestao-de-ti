@@ -136,6 +136,78 @@ if (confirmacao) {
   confirmacao.addEventListener('close', () => { aoConfirmar = null; });
 }
 
+for (const lista of new Set([...document.querySelectorAll('[data-selecionar]')].map((caixa) => caixa.closest('table, ul')))) {
+  const caixas = [...lista.querySelectorAll('[data-selecionar]')];
+  const visiveis = () => caixas.filter((caixa) => !caixa.closest('[hidden]'));
+  const marcadas = () => visiveis().filter((caixa) => caixa.checked);
+  const modelo = caixas[0].form;
+  const acao = modelo.dataset.confirmarAcao;
+  const feito = { Excluir: 'excluído', Recusar: 'recusado' }[acao] ?? 'concluído';
+
+  const barra = document.createElement('div');
+  barra.className = 'barra selecao';
+  barra.innerHTML = '<span aria-live="polite"></span><button class="botao" type="button"></button>';
+  const [contagem, botao] = barra.children;
+  botao.innerHTML = modelo.querySelector('[type="submit"]').innerHTML; // o mesmo ícone do botão da linha
+  botao.append(`${acao} selecionados`);
+  (lista.closest('.rolagem') ?? lista).before(barra);
+
+  const todos = lista.tHead ? document.createElement('input') : null;
+  if (todos) {
+    todos.type = 'checkbox';
+    todos.title = 'Selecionar todos';
+    todos.setAttribute('aria-label', 'Selecionar todos');
+    lista.tHead.rows[0].cells[caixas[0].closest('td').cellIndex].append(todos);
+  }
+
+  const atualizar = () => {
+    const n = marcadas().length;
+    barra.hidden = n === 0;
+    contagem.textContent = n === 1 ? '1 selecionado' : `${n} selecionados`;
+    if (todos) {
+      todos.checked = n > 0 && n === visiveis().length;
+      todos.indeterminate = n > 0 && !todos.checked;
+    }
+  };
+  todos?.addEventListener('change', () => {
+    for (const caixa of visiveis()) caixa.checked = todos.checked;
+    atualizar();
+  });
+  lista.addEventListener('change', (evento) => { if (evento.target.matches('[data-selecionar]')) atualizar(); });
+  atualizar(); // o navegador pode ter restaurado caixas marcadas ao recarregar
+
+  botao.addEventListener('click', () => {
+    const escolhidas = marcadas();
+    if (!escolhidas.length) return;
+    const texto = escolhidas.length === 1 ? escolhidas[0].form.dataset.confirmar
+      : `${acao} ${escolhidas.length} itens: ${escolhidas.map((caixa) => caixa.value).join(', ')}? ${modelo.dataset.confirmarLote ?? ''}`.trim();
+    pedirConfirmacao(texto, acao, async () => {
+      botao.disabled = true;
+      let feitos = 0;
+      for (const caixa of escolhidas) {
+        try {
+          if ((await fetch(caixa.form.action, { method: 'POST', body: new FormData(caixa.form) })).ok) feitos++;
+        } catch { /* sem conexão: conta como não feito */ }
+      }
+      const falhas = escolhidas.length - feitos;
+      const itens = feitos === 1 ? `1 item ${feito}` : `${feitos} itens ${feito}s`;
+      const aviso = falhas ? `${itens}; ${falhas} não ${falhas === 1 ? `pôde ser ${feito}` : `puderam ser ${feito}s`}.` : `${itens}.`;
+      try { sessionStorage.setItem('gsti-aviso', aviso); } catch { /* sem armazenamento: recarrega sem o aviso */ }
+      location.reload();
+    });
+  });
+}
+
+try {
+  const aviso = sessionStorage.getItem('gsti-aviso');
+  if (aviso) {
+    sessionStorage.removeItem('gsti-aviso');
+    const toast = Object.assign(document.createElement('p'), { className: 'aviso', textContent: aviso, title: 'Clique para fechar' });
+    toast.setAttribute('role', 'status');
+    document.querySelector('main')?.prepend(toast);
+  }
+} catch { /* sem armazenamento */ }
+
 // Aviso no alto da tela (toast): some sozinho pelo CSS; clicar fecha na hora.
 document.addEventListener('click', (evento) => evento.target.closest('.aviso')?.remove());
 

@@ -65,7 +65,7 @@
     };
 
     cabecalhos.forEach((th, coluna) => {
-      if (th.textContent.trim() === 'Ações' || !original.length) return;
+      if (['Ações', ''].includes(th.textContent.trim()) || !original.length) return; // sem nome: a coluna das caixas de seleção
       th.dataset.ordenavel = '1';
       th.tabIndex = 0;
       th.title = 'Clique para ordenar por esta coluna';

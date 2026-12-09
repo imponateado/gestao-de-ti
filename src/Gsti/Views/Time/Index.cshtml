@@ -16,6 +16,7 @@
   <table>
     <thead>
       <tr>
+        @if (Pode("times.excluir")) {<th class="selecao" data-sem-filtro></th>}
         <th>#</th>
         <th data-sem-filtro>Nome</th>
         <th>Pessoas</th>
@@ -26,6 +27,7 @@
       @foreach (var (time, pessoas) in Model)
       {
         <tr>
+          @if (Pode("times.excluir")) {<td class="selecao"><input type="checkbox" data-selecionar form="excluir-@time.Id" value="@time.Nome" aria-label="Selecionar @time.Nome"></td>}
           <td class="fraco">@Texto.Numero(time.Id)</td>
           <td class="titulo">@time.Nome</td>
           <td>@pessoas</td>
@@ -38,7 +40,7 @@
               }
               @if (Pode("times.excluir"))
               {
-                <form class="em-linha" method="post" action="/times/@time.Id"
+                <form class="em-linha" method="post" id="excluir-@time.Id" action="/times/@time.Id"
                       data-confirmar="Excluir o time @(time.Nome)?@(pessoas > 0 ? $" {pessoas}{(pessoas == 1 ? " pessoa deixa" : " pessoas deixam")} de fazer parte dele." : "")" data-confirmar-acao="Excluir">
                   @Csrf()
                   @Metodo("DELETE")
@@ -51,7 +53,7 @@
       }
       @if (Model.Count == 0)
       {
-        <tr><td class="vazio" colspan="@(acoes ? 4 : 3)">Nenhum time cadastrado</td></tr>
+        <tr><td class="vazio" colspan="@((acoes ? 4 : 3) + (Pode("times.excluir") ? 1 : 0))">Nenhum time cadastrado</td></tr>
       }
     </tbody>
   </table>

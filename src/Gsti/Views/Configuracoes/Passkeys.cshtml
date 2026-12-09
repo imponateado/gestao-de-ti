@@ -17,6 +17,7 @@
   <table>
     <thead>
       <tr>
+        <th class="selecao" data-sem-filtro></th>
         <th>#</th>
         <th data-sem-filtro>Nome</th>
         <th>Dispositivo</th>
@@ -30,15 +31,17 @@
       {
         var autenticador = Gsti.Servicos.Passkeys.Autenticador(passkey);
         <tr>
+          <td class="selecao"><input type="checkbox" data-selecionar form="excluir-@passkey.Id" value="@passkey.Name" aria-label="Selecionar @passkey.Name"></td>
           <td class="fraco">@Texto.Numero(passkey.Id)</td>
           <td class="titulo">@passkey.Name</td>
           <td @(Se(autenticador is null, "class=\"fraco\""))>@(autenticador ?? "—")</td>
           <td class="fraco">@passkey.CreatedAt?.ToString("dd/MM/yyyy HH:mm")</td>
           <td class="fraco">@(passkey.LastUsedAt?.ToString("dd/MM/yyyy HH:mm") ?? "nunca")</td>
           <td>
-            <form class="em-linha" method="post" action="/user/passkeys/@passkey.Id"
+            <form class="em-linha" method="post" id="excluir-@passkey.Id" action="/user/passkeys/@passkey.Id"
                   data-confirmar="Excluir a passkey @(passkey.Name)? Não será mais possível entrar com ela.@(Model.Passkeys.Count == 1 ? " É a sua única passkey: sem ela, você só volta a entrar com um novo link de acesso gerado por um administrador." : "")"
-                  data-confirmar-acao="Excluir">
+                  data-confirmar-acao="Excluir"
+                  data-confirmar-lote="Não será mais possível entrar com elas; sem nenhuma passkey, você só entra com senha ou com um novo link de acesso gerado por um administrador.">
               @Csrf()
               @Metodo("DELETE")
               <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
@@ -48,7 +51,7 @@
       }
       @if (Model.Passkeys.Count == 0)
       {
-        <tr><td class="vazio" colspan="6">Nenhuma passkey cadastrada</td></tr>
+        <tr><td class="vazio" colspan="7">Nenhuma passkey cadastrada</td></tr>
       }
     </tbody>
   </table>

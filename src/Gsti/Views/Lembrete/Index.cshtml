@@ -28,6 +28,7 @@
   <table>
     <thead>
       <tr>
+        <th class="selecao" data-sem-filtro></th>
         <th data-sem-filtro>Quando</th>
         <th data-sem-filtro>Lembrete</th>
         <th data-sem-filtro>Repete</th>
@@ -39,12 +40,13 @@
       {
         var proxima = lembrete.TocaEm();
         <tr>
+          <td class="selecao"><input type="checkbox" data-selecionar form="excluir-@lembrete.Id" value="@lembrete.Titulo" aria-label="Selecionar @lembrete.Titulo"></td>
           <td data-rotulo="Quando" class="@(proxima is null ? "fraco" : "")">@(proxima is { } p ? Quando(p) : "Já tocou")</td>
           <td data-rotulo="Lembrete" class="titulo">@lembrete.Titulo@if (lembrete.Conteudo is not null) {<br><span class="fraco">@lembrete.Conteudo</span>}</td>
           <td data-rotulo="Repete">@Lembrete.Repeticoes[lembrete.Repetir]</td>
           <td>
             <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = lembrete.Id, titulo = lembrete.Titulo, conteudo = lembrete.Conteudo, quando = lembrete.Quando.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture), repetir = lembrete.Repetir })">@Icone("lapis")</button>
-            <form class="em-linha" method="post" action="/lembretes/@lembrete.Id"
+            <form class="em-linha" method="post" id="excluir-@lembrete.Id" action="/lembretes/@lembrete.Id"
                   data-confirmar="Excluir o lembrete “@lembrete.Titulo”?" data-confirmar-acao="Excluir">
               @Csrf()
               @Metodo("DELETE")
@@ -55,7 +57,7 @@
       }
       @if (Model.Count == 0)
       {
-        <tr><td class="vazio" colspan="4">Nada para lembrar. Crie um lembrete e o navegador avisa na hora.</td></tr>
+        <tr><td class="vazio" colspan="5">Nada para lembrar. Crie um lembrete e o navegador avisa na hora.</td></tr>
       }
     </tbody>
   </table>

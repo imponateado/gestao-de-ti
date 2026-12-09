@@ -20,6 +20,7 @@
   <table>
     <thead>
       <tr>
+        @if (admin) {<th class="selecao" data-sem-filtro></th>}
         <th>#</th>
         <th data-sem-filtro>Nome</th>
         <th>Pessoas</th>
@@ -32,6 +33,7 @@
       {
         var marcadas = papel.ListaDePermissoes();
         <tr>
+          @if (admin) {<td class="selecao">@if (Model.Usos.GetValueOrDefault(papel.Nome) == 0) {<input type="checkbox" data-selecionar form="excluir-@papel.Id" value="@papel.Nome" aria-label="Selecionar @papel.Nome">}</td>}
           <td class="fraco">@Texto.Numero(papel.Id)</td>
           <td class="titulo">@papel.Nome</td>
           <td>@Model.Usos.GetValueOrDefault(papel.Nome)</td>
@@ -56,7 +58,7 @@
               }
               @if (admin)
               {
-              <form class="em-linha" method="post" action="/papeis/@papel.Id"
+              <form class="em-linha" method="post" id="excluir-@papel.Id" action="/papeis/@papel.Id"
                     data-confirmar="Excluir o perfil @(papel.Nome)?" data-confirmar-acao="Excluir">
                 @Csrf()
                 @Metodo("DELETE")
@@ -69,7 +71,7 @@
       }
       @if (Model.Papeis.Count == 0)
       {
-        <tr><td class="vazio" colspan="@(edita ? 5 : 4)">Nenhum perfil cadastrado</td></tr>
+        <tr><td class="vazio" colspan="@((edita ? 5 : 4) + (admin ? 1 : 0))">Nenhum perfil cadastrado</td></tr>
       }
     </tbody>
   </table>

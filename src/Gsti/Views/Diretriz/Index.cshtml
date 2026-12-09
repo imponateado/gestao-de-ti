@@ -14,6 +14,7 @@
   <table>
     <thead>
       <tr>
+        @if (Pode("diretrizes.excluir")) {<th class="selecao" data-sem-filtro></th>}
         <th>#</th>
         <th data-sem-filtro>Diretriz</th>
         <th>Vale para</th>
@@ -26,6 +27,7 @@
       {
         var nomes = diretriz.Projetos.Where(p => p.DeletedAt is null).Select(p => p.Nome).ToList();
         <tr>
+          @if (Pode("diretrizes.excluir")) {<td class="selecao"><input type="checkbox" data-selecionar form="excluir-@diretriz.Id" value="«@diretriz.Titulo»" aria-label="Selecionar «@diretriz.Titulo»"></td>}
           <td class="fraco">@Texto.Numero(diretriz.Id)</td>
           <td class="titulo">
             @diretriz.Titulo
@@ -43,7 +45,7 @@
           @if (Pode("diretrizes.excluir"))
           {
             <td>
-              <form class="em-linha" method="post" action="/diretrizes/@diretriz.Id"
+              <form class="em-linha" method="post" id="excluir-@diretriz.Id" action="/diretrizes/@diretriz.Id"
                     data-confirmar="Excluir a diretriz «@diretriz.Titulo»? Ela some das tarefas." data-confirmar-acao="Excluir">
                 @Csrf()
                 @Metodo("DELETE")
@@ -55,7 +57,7 @@
       }
       @if (Model.Diretrizes.Count == 0)
       {
-        <tr><td class="vazio" colspan="@(Pode("diretrizes.excluir") ? 5 : 4)">Nenhuma diretriz cadastrada</td></tr>
+        <tr><td class="vazio" colspan="@(Pode("diretrizes.excluir") ? 6 : 4)">Nenhuma diretriz cadastrada</td></tr>
       }
     </tbody>
   </table>

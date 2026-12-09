@@ -24,6 +24,7 @@ else
           <form class="em-linha" method="post" action="/anotacoes/@postIt.Id" data-confirmar="Excluir esta anotação?" data-confirmar-acao="Excluir">
             @Csrf()
             @Metodo("DELETE")
+            <input type="checkbox" data-selecionar value="“@(postIt.Texto.Length > 40 ? postIt.Texto[..40] + "…" : postIt.Texto)”" aria-label="Selecionar “@(postIt.Texto.Length > 40 ? postIt.Texto[..40] + "…" : postIt.Texto)”">
             <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
           </form>
         </div>

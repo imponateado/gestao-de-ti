@@ -235,6 +235,11 @@ public class CrudTest : TesteBase
         Put($"/papeis/{papel.Id}", new { nome = "Trainee" }).AssertSessionHasNoErrors();
         Assert.Equal("Trainee", PorEmail("ana@exemplo.com").Papel);
 
+        // Perfil em uso fica fora da seleção em lote (a exclusão seria barrada); o que ninguém usa entra.
+        Get("/papeis")
+            .AssertSee("aria-label=\"Selecionar Analista\"", escapar: false)
+            .AssertDontSee("aria-label=\"Selecionar Trainee\"", escapar: false);
+
         Delete($"/papeis/{papel.Id}").Seguir().AssertSee("1 pessoa tem esse perfil");
         Assert.NotNull(Banco.Papeis.FirstOrDefault(p => p.Id == papel.Id));
 

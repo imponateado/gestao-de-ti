@@ -1610,6 +1610,21 @@ td.permissoes .permissao strong {
   display: none;
 }
 
+/* Seleção em lote */
+.barra.selecao[hidden] {
+  display: none;
+}
+
+th.selecao,
+td.selecao {
+  width: 1%;
+}
+
+[data-selecionar] {
+  vertical-align: middle;
+  margin: 0;
+}
+
 /* Busca: ao lado da seleção de coluna; as abas ficam empurradas para a direita. */
 .barra.filtros input[type="search"] {
   font: inherit;
@@ -2193,8 +2208,13 @@ th[aria-sort="descending"]::after {
   td.titulo::before,
   td.manchete::before,
   td.vazio::before,
+  td.selecao::before,
   td[data-rotulo="Ações"]::before {
     content: none;
+  }
+
+  td.selecao:empty {
+    display: none;
   }
 
   td.vazio {

@@ -15,6 +15,7 @@
   <table>
     <thead>
       <tr>
+        @if (Pode("projetos.excluir")) {<th class="selecao" data-sem-filtro></th>}
         <th>#</th>
         <th data-sem-filtro>Nome</th>
         <th>Pessoas</th>
@@ -26,6 +27,7 @@
       @foreach (var (projeto, pessoas, tarefas) in Model)
       {
         <tr>
+          @if (Pode("projetos.excluir")) {<td class="selecao"><input type="checkbox" data-selecionar form="excluir-@projeto.Id" value="@projeto.Nome" aria-label="Selecionar @projeto.Nome"></td>}
           <td class="fraco">@Texto.Numero(projeto.Id)</td>
           <td class="titulo">@projeto.Nome</td>
           <td>@pessoas</td>
@@ -39,7 +41,7 @@
               }
               @if (Pode("projetos.excluir"))
               {
-                <form class="em-linha" method="post" action="/projetos/@projeto.Id"
+                <form class="em-linha" method="post" id="excluir-@projeto.Id" action="/projetos/@projeto.Id"
                       data-confirmar="Excluir o projeto @(projeto.Nome)?@(pessoas > 0 ? $" {pessoas}{(pessoas == 1 ? " pessoa deixa" : " pessoas deixam")} de fazer parte dele." : "")" data-confirmar-acao="Excluir">
                   @Csrf()
                   @Metodo("DELETE")
@@ -52,7 +54,7 @@
       }
       @if (Model.Count == 0)
       {
-        <tr><td class="vazio" colspan="@(acoes ? 5 : 4)">Nenhum projeto cadastrado</td></tr>
+        <tr><td class="vazio" colspan="@((acoes ? 5 : 4) + (Pode("projetos.excluir") ? 1 : 0))">Nenhum projeto cadastrado</td></tr>
       }
     </tbody>
   </table>

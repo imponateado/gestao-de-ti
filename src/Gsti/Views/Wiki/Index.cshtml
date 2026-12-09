@@ -15,6 +15,7 @@
   <table>
     <thead>
       <tr>
+        @if (Pode("wiki.excluir")) {<th class="selecao" data-sem-filtro></th>}
         <th>#</th>
         <th data-sem-filtro>Página</th>
         <th>Atualizada em</th>
@@ -25,6 +26,7 @@
       @foreach (var pagina in Model)
       {
         <tr>
+          @if (Pode("wiki.excluir")) {<td class="selecao"><input type="checkbox" data-selecionar form="excluir-@pagina.Id" value="«@pagina.Titulo»" aria-label="Selecionar «@pagina.Titulo»"></td>}
           <td class="fraco">@Texto.Numero(pagina.Id)</td>
           <td class="titulo">
             @if (pagina.Html() is { } html)
@@ -46,7 +48,7 @@
               }
               @if (Pode("wiki.excluir"))
               {
-                <form class="em-linha" method="post" action="/wiki/@pagina.Id"
+                <form class="em-linha" method="post" id="excluir-@pagina.Id" action="/wiki/@pagina.Id"
                       data-confirmar="Excluir a página «@pagina.Titulo»?" data-confirmar-acao="Excluir">
                   @Csrf()
                   @Metodo("DELETE")
@@ -59,7 +61,7 @@
       }
       @if (Model.Count == 0)
       {
-        <tr><td class="vazio" colspan="@(acoes ? 4 : 3)">Nenhuma página cadastrada</td></tr>
+        <tr><td class="vazio" colspan="@((acoes ? 4 : 3) + (Pode("wiki.excluir") ? 1 : 0))">Nenhuma página cadastrada</td></tr>
       }
     </tbody>
   </table>

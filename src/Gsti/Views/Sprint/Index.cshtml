@@ -27,6 +27,7 @@
   <table>
     <thead>
       <tr>
+        @if (Pode("sprints.excluir")) {<th class="selecao" data-sem-filtro></th>}
         <th>#</th>
         <th data-sem-filtro>Nome</th>
         <th data-sem-filtro>Objetivo</th>
@@ -42,6 +43,7 @@
       {
         var situacao = sprint.Situacao();
         <tr>
+          @if (Pode("sprints.excluir")) {<td class="selecao"><input type="checkbox" data-selecionar form="excluir-@sprint.Id" value="@sprint.Nome" aria-label="Selecionar @sprint.Nome"></td>}
           <td class="fraco">@Texto.Numero(sprint.Id)</td>
           <td class="titulo"><a href="/sprints/@sprint.Id">@sprint.Nome</a></td>
           <td class="@(sprint.Objetivo is null ? "objetivo fraco" : "objetivo")">@(sprint.Objetivo ?? "—")</td>
@@ -63,7 +65,7 @@
               }
               @if (Pode("sprints.excluir"))
               {
-                <form class="em-linha" method="post" action="/sprints/@sprint.Id"
+                <form class="em-linha" method="post" id="excluir-@sprint.Id" action="/sprints/@sprint.Id"
                       data-confirmar="Excluir a sprint @(sprint.Nome)?@(tarefas > 0 ? $" {tarefas}{(tarefas == 1 ? " tarefa fica" : " tarefas ficam")} sem sprint." : "")" data-confirmar-acao="Excluir">
                   @Csrf()
                   @Metodo("DELETE")
@@ -76,7 +78,7 @@
       }
       @if (Model.Sprints.Count == 0)
       {
-        <tr><td class="vazio" colspan="@(acoes ? 8 : 7)">Nenhuma sprint cadastrada</td></tr>
+        <tr><td class="vazio" colspan="@((acoes ? 8 : 7) + (Pode("sprints.excluir") ? 1 : 0))">Nenhuma sprint cadastrada</td></tr>
       }
     </tbody>
   </table>
