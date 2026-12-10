@@ -1,0 +1,34 @@
+@model ConfiguracaoDaLlm
+@section subabas { @await Html.PartialAsync("~/Views/Configuracoes/_Subabas.cshtml") }
+@{
+    var provedor = Old("provedor", Model.Provedor);
+}
+
+<div class="barra">
+  <h2>LLM</h2>
+</div>
+
+<p class="fraco">A LLM que o Assistente usa, a mesma para o sistema todo. Todos os provedores aqui falam o formato da API do OpenAI; em "Outro", informe o endereço base de qualquer API compatível.</p>
+
+@ListaDeErros()
+<form class="campos" method="post" action="/configuracoes/llm">
+  @Csrf()
+  @Metodo("PUT")
+  <label>Provedor
+    <select name="provedor" required>
+      @foreach (var (chave, (nome, endereco)) in ConfiguracaoDaLlm.Provedores)
+      {
+        <option value="@chave" @(Se(chave == provedor, "selected"))>@nome@(endereco == "" ? "" : $" — {endereco}")</option>
+      }
+    </select>
+  </label>
+  <label>Endereço da API (só para "Outro") <input name="endereco" type="url" maxlength="500" placeholder="https://exemplo.com/v1" value="@Old("endereco", Model.Endereco)"></label>
+  <label>Modelo <input name="modelo" required maxlength="200" placeholder="O nome do modelo na documentação do provedor" value="@Old("modelo", Model.Modelo)"></label>
+  <label>Chave de API
+    <input name="chave" type="password" maxlength="500" autocomplete="off" @(Se(Model.Chave is null, "required"))
+           placeholder="@(Model.Chave is null ? "" : "Salva. Deixe em branco para manter")">
+  </label>
+  <div class="barra-acoes">
+    <button class="botao cheio" type="submit">@Icone("salvar")Salvar</button>
+  </div>
+</form>

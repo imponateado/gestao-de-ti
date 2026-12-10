@@ -17,7 +17,7 @@
     // [ícone, endereço, prefixos em que a aba fica marcada (separados por |), nome, permissão para ver (null = todos)]
     var abas = new (string Grupo, (string Icone, string Url, string Ativa, string Nome, string? Permissao)[] Links)[]
     {
-        ("Trabalho", [("inicio", "/inicio", "/inicio", "Início", "tarefas.ver"), ("sprints", "/sprints", "/sprints", "Sprints", "sprints.ver"), ("relatorios", "/relatorios", "/relatorios", "Relatórios", null)]),
+        ("Trabalho", [("inicio", "/inicio", "/inicio", "Início", "tarefas.ver"), ("sprints", "/sprints", "/sprints", "Sprints", "sprints.ver"), ("relatorios", "/relatorios", "/relatorios", "Relatórios", null), ("assistente", "/assistente", "/assistente", "Assistente", "administrar")]),
         ("Planejamento", [("planner", "/planner", "/planner", "Planner semanal", "planner.ver"), ("ausencias", "/ausencias", "/ausencias", "Ausências", "administrar"), ("kanban", "/kanban", "/kanban|/emails", "Kanban", "tarefas.ver"), ("lembretes", "/lembretes", "/lembretes", "Lembretes", "lembretes.usar"), ("postits", "/anotacoes", "/anotacoes", "Anotações", "postits.usar")]),
         ("Cadastros", [
             ("pessoas", "/pessoas", "/pessoas|/times", "Pessoas", "pessoas.ver"),
@@ -99,6 +99,7 @@
     <symbol id="i-anexar" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
     <symbol id="i-lixeira" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6"/></symbol>
     <symbol id="i-salvar" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
+    <symbol id="i-assistente" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
     <symbol id="i-relatorios" viewBox="0 0 24 24"><path d="M3 3v18h18M8 17v-5M13 17V8M18 17v-9"/></symbol>
     <symbol id="i-baixar" viewBox="0 0 24 24"><path d="M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5"/></symbol>
     <symbol id="i-aprovar" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>

@@ -129,6 +129,8 @@ builder.Services.AddScoped<RespostaPorEmail>();
 builder.Services.AddScoped<Gmail>();
 builder.Services.AddScoped<Outlook>();
 builder.Services.AddScoped<Passkeys>();
+builder.Services.AddScoped<Assistente>();
+builder.Services.AddSingleton<SiteInterno>();
 if (!builder.Environment.IsEnvironment("Testing"))
 {
     builder.Services.AddHostedService<BuscaAgendada>();
@@ -147,6 +149,8 @@ if (comando is not null)
     return;
 }
 
+// O Assistente chama as rotas do site por dentro, pelo mesmo pipeline daqui para baixo.
+app.Use(proximo => app.Services.GetRequiredService<SiteInterno>().Guardar(proximo));
 app.UseForwardedHeaders();
 app.UseStatusCodePages("text/plain; charset=utf-8", "Erro {0}");
 app.UseStaticFiles();

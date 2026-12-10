@@ -101,8 +101,8 @@ public class Entrada
 
     /// <summary>Os campos para o old() depois de uma falha (sem token, método e arquivos).</summary>
     public Dictionary<string, object?> ParaOld() => _valores
-        // Senhas nunca voltam no formulário (o dontFlash do Laravel).
-        .Where(p => p.Key is not ("_token" or "_method" or "senha" or "senha_confirmation" or "senha_atual"))
+        // Senhas e chaves de API nunca voltam no formulário (o dontFlash do Laravel).
+        .Where(p => p.Key is not ("_token" or "_method" or "senha" or "senha_confirmation" or "senha_atual" or "chave"))
         .ToDictionary(p => p.Key, p => EhLista(p.Key) ? (object?)p.Value.ToArray() : p.Value.ToString());
 
     /// <summary>"dd/mm/aaaa" vira "aaaa-mm-dd" (o datasParaOBanco() do Controller do Laravel); o resto fica para a validação recusar.</summary>
@@ -146,6 +146,7 @@ public class Validador(Entrada entrada)
         ["tags"] = "tags", ["checklist"] = "checklist", ["semana"] = "semana", ["para"] = "destinatários", ["na_conversa"] = "aviso por e-mail", ["situacao"] = "status", ["situacao_outro"] = "status", ["checklist.*"] = "item da checklist",
         ["status_do_email"] = "coluna do e-mail", ["quadro_id"] = "quadro", ["coluna_id"] = "coluna", ["mover_para"] = "coluna de destino", ["ordem"] = "ordem", ["quadro"] = "quadro", ["coluna"] = "coluna",
         ["senha"] = "senha", ["senha_atual"] = "senha atual", ["cc"] = "cópia", ["cco"] = "cópia oculta", ["assunto"] = "assunto", ["mensagem"] = "mensagem", ["incluir_anexos"] = "anexos da tarefa",
+        ["provedor"] = "provedor", ["endereco"] = "endereço da API", ["modelo"] = "modelo", ["chave"] = "chave de API",
     };
 
     public Entrada Entrada { get; } = entrada;

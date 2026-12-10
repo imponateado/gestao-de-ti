@@ -41,6 +41,9 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     public DbSet<Conexao> Conexoes => Set<Conexao>();
     public DbSet<EmailRecebido> EmailsRecebidos => Set<EmailRecebido>();
     public DbSet<Passkey> Passkeys => Set<Passkey>();
+    public DbSet<ConfiguracaoDaLlm> ConfiguracoesDaLlm => Set<ConfiguracaoDaLlm>();
+    public DbSet<ConversaDoAssistente> ConversasDoAssistente => Set<ConversaDoAssistente>();
+    public DbSet<MensagemDoAssistente> MensagensDoAssistente => Set<MensagemDoAssistente>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configuracao)
     {
@@ -246,6 +249,23 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.HasIndex(p => p.CredentialId).IsUnique();
             e.HasIndex(p => p.UserId);
         });
+
+        modelo.Entity<ConfiguracaoDaLlm>(e =>
+        {
+            e.ToTable("configuracao_da_llm");
+            e.Property(c => c.Chave).HasConversion(new ValueConverter<string?, string?>(v => v == null ? null : CifraLaravel.Cifrar(v), v => v == null ? null : CifraLaravel.Decifrar(v)));
+        });
+
+        modelo.Entity<ConversaDoAssistente>(e =>
+        {
+            e.ToTable("conversas_do_assistente");
+            e.HasQueryFilter(c => c.DeletedAt == null);
+            e.HasOne<Pessoa>().WithMany().HasForeignKey(c => c.PessoaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(c => c.Mensagens).WithOne().HasForeignKey(m => m.ConversaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(c => c.PessoaId);
+        });
+
+        modelo.Entity<MensagemDoAssistente>(e => e.ToTable("mensagens_do_assistente"));
 
         // Colunas em snake_case, como as do Laravel (ResponsavelId → responsavel_id).
         foreach (var entidade in modelo.Model.GetEntityTypes())
@@ -572,6 +592,12 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             Database.ExecuteSqlRaw("alter table ausencias drop column tipo");
         }
 
+        // O Assistente (LLM): as tabelas saem do próprio modelo, como o EnsureCreated faria.
+        foreach (var tabela in new[] { "configuracao_da_llm", "conversas_do_assistente", "mensagens_do_assistente" }.Where(t => !TemTabela(t)))
+        {
+            CriarTabelaDoModelo(tabela);
+        }
+
         // A triagem virou uma lista fixa no código (Tarefa.Triagens). Fica por último: refaz tarefas com todas as colunas acima.
         if (TemTabela("triagens"))
         {
@@ -580,6 +606,16 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
 
         // "Aberta" deixou de existir: a tarefa ainda não começada é "A fazer".
         Database.ExecuteSqlRaw("update tarefas set status = 'A fazer' where status = 'Aberta'");
+    }
+
+    /// <summary>O create table (e os índices) de uma tabela, tirados do esquema que o EnsureCreated geraria.</summary>
+    private void CriarTabelaDoModelo(string tabela)
+    {
+        var script = Database.GenerateCreateScript().Split(";", StringSplitOptions.TrimEntries);
+        foreach (var comando in script.Where(c => c.StartsWith($"CREATE TABLE \"{tabela}\" (") || c.StartsWith("CREATE") && c.Contains($" ON \"{tabela}\" ")))
+        {
+            Database.ExecuteSqlRaw(comando);
+        }
     }
 
     /// <summary>

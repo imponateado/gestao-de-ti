@@ -475,3 +475,15 @@ document.querySelectorAll('[data-ferramentas]').forEach((ferramentas) => {
     }
   });
 });
+
+// Formulários demorados (o Assistente esperando a LLM): o botão avisa e não deixa enviar de novo. Desliga
+// depois do evento, senão o navegador tira do envio o name/value do botão clicado (Autorizar/Recusar).
+document.addEventListener('submit', (evento) => {
+  const { ocupado } = evento.target.dataset;
+  const botao = evento.submitter;
+  if (ocupado === undefined || !botao || evento.defaultPrevented) return;
+  setTimeout(() => {
+    botao.disabled = true;
+    botao.textContent = ocupado;
+  });
+});

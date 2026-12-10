@@ -6,6 +6,10 @@
   {
     <a href="/configuracoes/conexoes" @(Se(RotaAtual("/configuracoes/conexoes"), "aria-current=\"page\""))>Conexões</a>
   }
+  @if (Pode("administrar"))
+  {
+    <a href="/configuracoes/llm" @(Se(RotaAtual("/configuracoes/llm"), "aria-current=\"page\""))>LLM</a>
+  }
   @if (Pode("papeis.ver"))
   {
     <a href="/papeis" @(Se(RotaAtual("/papeis"), "aria-current=\"page\""))>Perfis</a>
