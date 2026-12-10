@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Gsti.Infra;
 using Gsti.Modelos;
 using Microsoft.EntityFrameworkCore;
@@ -9,18 +10,49 @@ public partial class Banco
 {
     /// <summary>
     /// Só as tarefas que a pessoa enxerga. Quem tem tarefas.ver_todas (e administrador) vê todas; os demais,
-    /// as suas: aquelas de que são responsáveis ou em cuja conversa aparecem (inclui as que abriram ou editaram).
+    /// as suas: aquelas de que são responsáveis, em cuja conversa aparecem (inclui as que abriram ou editaram)
+    /// ou em que foram marcadas (@apelido).
     /// </summary>
     public IQueryable<Tarefa> TarefasVisiveisPara(Pessoa pessoa) =>
         pessoa.TemPermissao("tarefas.ver_todas")
             ? Tarefas
-            : Tarefas.Where(t => t.ResponsavelId == pessoa.Id || t.Mensagens.Any(m => m.AutorId == pessoa.Id));
+            : Tarefas.Where(t => t.ResponsavelId == pessoa.Id || t.Mensagens.Any(m => m.AutorId == pessoa.Id)
+                || Notificacoes.Any(n => n.TarefaId == t.Id && n.PessoaId == pessoa.Id));
 
     /// <summary>A mesma regra, para uma tarefa só (o Gate "acessar-tarefa").</summary>
     public bool TarefaVisivelPara(Tarefa tarefa, Pessoa pessoa) =>
         pessoa.TemPermissao("tarefas.ver_todas")
         || tarefa.ResponsavelId == pessoa.Id
-        || Mensagens.Any(m => m.TarefaId == tarefa.Id && m.AutorId == pessoa.Id);
+        || Mensagens.Any(m => m.TarefaId == tarefa.Id && m.AutorId == pessoa.Id)
+        || Notificacoes.Any(n => n.TarefaId == tarefa.Id && n.PessoaId == pessoa.Id);
+
+    /// <summary>Pessoas ativas pelo apelido (o que vem antes do @ no e-mail, sem diferenciar maiúsculas); apelido repetido não vale.</summary>
+    public Dictionary<string, Pessoa> PessoasPorApelido() =>
+        Pessoas.Where(p => p.Situacao == Pessoa.Ativa).ToList()
+            .GroupBy(p => p.Email.Split('@')[0], StringComparer.OrdinalIgnoreCase).Where(g => g.Count() == 1)
+            .ToDictionary(g => g.Key, g => g.Single(), StringComparer.OrdinalIgnoreCase);
+
+    // Não pega o meio de um e-mail (ana@x.com) e pega depois de uma tag (<p>@ana), no formato HTML.
+    private static readonly Regex Marcacao = new(@"(?<![\p{L}\p{N}._@-])@([\p{L}\p{N}._-]+)");
+
+    /// <summary>Cada pessoa marcada (@apelido) na mensagem ganha uma notificação (e, com ela, acesso à tarefa); quem escreveu, não.</summary>
+    public void NotificarMarcadas(Mensagem mensagem)
+    {
+        var apelidos = Marcacao.Matches(mensagem.Texto).Select(m => m.Groups[1].Value.TrimEnd('.')).ToList();
+        if (apelidos.Count == 0)
+        {
+            return;
+        }
+
+        var pessoas = PessoasPorApelido();
+        Notificacoes.AddRange(apelidos.Where(pessoas.ContainsKey).Select(a => pessoas[a]).Where(p => p.Id != mensagem.AutorId)
+            .DistinctBy(p => p.Id).Select(p => new Notificacao { PessoaId = p.Id, TarefaId = mensagem.TarefaId, MensagemId = mensagem.Id }));
+        SaveChanges();
+    }
+
+    /// <summary>As notificações da pessoa, sem as de tarefas excluídas.</summary>
+    public IQueryable<Notificacao> NotificacoesDe(int pessoaId) =>
+        Notificacoes.Where(n => n.PessoaId == pessoaId && Tarefas.Any(t => t.Id == n.TarefaId));
 
     /// <summary>Grava na conversa da tarefa uma linha automática, assinada por quem está logado (se houver).</summary>
     public Mensagem RegistrarEvento(int tarefaId, string texto)

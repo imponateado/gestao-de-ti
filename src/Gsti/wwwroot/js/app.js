@@ -95,6 +95,10 @@ if (modal) {
     const titulo = antigo.solicitacao ? modal.dataset.tituloSolicitacao : null;
     abrirModal({ ...base, ...antigo }, antigo._id, true, titulo);
   }
+
+  // Link para um registro (#editar-12, da aba Notificações): abre o modal dele, se ele está na tela.
+  const alvo = location.hash.match(/^#editar-(\d+)$/);
+  if (alvo && !modal.open && registroDaLinha(alvo[1]).id) abrirModal(registroDaLinha(alvo[1]), alvo[1]);
 }
 
 // Qualquer botão com data-cancelar (o X e os "Cancelar"/"Fechar") fecha o dialog em que está, passando pelo

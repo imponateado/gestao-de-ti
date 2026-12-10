@@ -75,7 +75,7 @@ The project has its own hand-written infrastructure instead of ASP.NET's equival
 - Keys `recurso.acao` are fixed in code in `Papel.PermissoesExistentes`; `Papel.Padrao` is what a new role (and the seeded ones) gets. Routes carry `[Pode("tarefas.editar")]`; views hide UI with `Pode(...)`. When adding a route/button, add a key (and to `Padrao` if everyday users need it), and if existing databases need it granted, backfill it in `AtualizarBancoExistente()`.
 - `Pode("administrar")` (admin only, never in the matrix) guards creating/editing/deleting papéis and the whole Ausências tab (`/ausencias`); everyone still sees their own absences as "Ausente" in their own planner, and only admins get the "Ausentes nesta semana" notice on Início.
 - Anti-escalation for non-admins: `Pessoa.PodeAtribuir(papel)` (a role can't grant more than your own) and `PodeGerenciar(alvo)` guard editing, deleting, approving and access links of other people.
-- Without `tarefas.ver_todas`, a person sees only tasks where they are responsável or authored any message/event.
+- Without `tarefas.ver_todas`, a person sees only tasks where they are responsável, authored any message/event, or were mentioned. A chat `@apelido` (local part of an active person's e-mail, `Banco.PessoasPorApelido`, same as the mail subject shortcut) creates a `Notificacao` (`Banco.NotificarMarcadas`), which grants that access and is listed in the Notificações tab (`/notificacoes`, own only, no permission key; `PUT /notificacoes/{id}` marks read and redirects to `/kanban?visao=tabela#editar-{id}`, which `app.js` opens). Notifications are never deleted, so the access stays.
 
 ### Authentication: passkeys, or e-mail + password
 

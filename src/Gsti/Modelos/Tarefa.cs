@@ -212,3 +212,17 @@ public class Anexo : Registro
 
     public string TamanhoLegivel() => Infra.Texto.Tamanho(Tamanho);
 }
+
+/// <summary>
+/// Alguém foi marcado (@apelido) numa mensagem da conversa de uma tarefa. Ser marcado também dá acesso à tarefa
+/// (TarefasVisiveisPara); por isso a notificação não é excluída, só fica lida.
+/// </summary>
+public class Notificacao : Registro
+{
+    public int PessoaId { get; set; }
+    public int TarefaId { get; set; }
+    public Tarefa? Tarefa { get; set; }
+    public int MensagemId { get; set; }
+    public Mensagem? Mensagem { get; set; }
+    public DateTime? LidaEm { get; set; }
+}

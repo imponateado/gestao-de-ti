@@ -108,6 +108,7 @@ public class MensagemController(Disco disco, RespostaPorEmail respostaPorEmail) 
             }
             Banco.Mensagens.Add(mensagem);
             Banco.SaveChanges();
+            Banco.NotificarMarcadas(mensagem);
             await transacao.CommitAsync();
         }
 

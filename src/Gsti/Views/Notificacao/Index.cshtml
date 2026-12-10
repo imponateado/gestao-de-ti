@@ -1,0 +1,46 @@
+@model List<Notificacao>
+@using System.Globalization
+
+<div class="barra">
+  <h2>Notificações</h2>
+</div>
+
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        <th>Situação</th>
+        <th data-sem-filtro>Quando</th>
+        <th>Tarefa</th>
+        <th>Quem marcou</th>
+        <th data-sem-filtro>Mensagem</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var notificacao in Model)
+      {
+        var tarefa = notificacao.Tarefa!;
+        var mensagem = notificacao.Mensagem!;
+        <tr>
+          <td data-rotulo="Situação" class="@(notificacao.LidaEm is null ? "" : "fraco")">@(notificacao.LidaEm is null ? "Nova" : "Lida")</td>
+          <td data-rotulo="Quando" data-ordem="@notificacao.Id">@notificacao.CreatedAt?.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)</td>
+          <td data-rotulo="Tarefa" class="titulo">@if (notificacao.LidaEm is null) {<strong>#@tarefa.Numero() @tarefa.Titulo</strong>} else {<text>#@tarefa.Numero() @tarefa.Titulo</text>}</td>
+          <td data-rotulo="Quem marcou">@(mensagem.Autor?.Nome ?? mensagem.AutorNome)</td>
+          <td data-rotulo="Mensagem" class="fraco">@Texto.Limitar(mensagem.Texto, 160)</td>
+          <td>
+            <form class="em-linha" method="post" action="/notificacoes/@notificacao.Id">
+              @Csrf()
+              @Metodo("PUT")
+              <button title="Abrir a tarefa" aria-label="Abrir a tarefa #@tarefa.Numero()" class="botao so-icone" type="submit">@Icone("mensagem")</button>
+            </form>
+          </td>
+        </tr>
+      }
+      @if (Model.Count == 0)
+      {
+        <tr><td class="vazio" colspan="6">Ninguém marcou você ainda. Quando alguém escrever @@seu-apelido na conversa de uma tarefa, aparece aqui.</td></tr>
+      }
+    </tbody>
+  </table>
+</div>

@@ -243,9 +243,7 @@ public class RecebimentoDeEmails(Banco banco, LeitorDeEml leitor, Disco disco, C
     private void PreencherPeloQuadro(Tarefa tarefa, EmailRecebido email, Quadro quadro)
     {
         var tags = banco.Tarefas.Select(t => t.Tags).ToList().SelectMany(t => t).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var pessoas = banco.Pessoas.Where(p => p.Situacao == Pessoa.Ativa).ToList()
-            .GroupBy(p => p.Email.Split('@')[0], StringComparer.OrdinalIgnoreCase).Where(g => g.Count() == 1)
-            .ToDictionary(g => g.Key, g => g.Single(), StringComparer.OrdinalIgnoreCase);
+        var pessoas = banco.PessoasPorApelido();
         var (titulo, achadas, apelidos) = Quadro.LerAtalhos(email.TituloSugerido(), tags, pessoas.Keys);
 
         tarefa.Titulo = titulo == "" ? EmailRecebido.TituloAPreencher : titulo;

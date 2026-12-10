@@ -17,7 +17,7 @@
     // [ícone, endereço, prefixos em que a aba fica marcada (separados por |), nome, permissão para ver (null = todos)]
     var abas = new (string Grupo, (string Icone, string Url, string Ativa, string Nome, string? Permissao)[] Links)[]
     {
-        ("Trabalho", [("inicio", "/inicio", "/inicio", "Início", "tarefas.ver"), ("sprints", "/sprints", "/sprints", "Sprints", "sprints.ver"), ("relatorios", "/relatorios", "/relatorios", "Relatórios", null), ("assistente", "/assistente", "/assistente", "Assistente", "administrar")]),
+        ("Trabalho", [("inicio", "/inicio", "/inicio", "Início", "tarefas.ver"), ("notificacoes", "/notificacoes", "/notificacoes", "Notificações", null), ("sprints", "/sprints", "/sprints", "Sprints", "sprints.ver"), ("relatorios", "/relatorios", "/relatorios", "Relatórios", null), ("assistente", "/assistente", "/assistente", "Assistente", "administrar")]),
         ("Planejamento", [("planner", "/planner", "/planner", "Planner semanal", "planner.ver"), ("ausencias", "/ausencias", "/ausencias", "Ausências", "administrar"), ("kanban", "/kanban", "/kanban|/emails", "Kanban", "tarefas.ver"), ("lembretes", "/lembretes", "/lembretes", "Lembretes", "lembretes.usar"), ("postits", "/anotacoes", "/anotacoes", "Anotações", "postits.usar")]),
         ("Cadastros", [
             ("pessoas", "/pessoas", "/pessoas|/times", "Pessoas", "pessoas.ver"),
@@ -32,6 +32,8 @@
     const string nomeDoSistema = "Gestão de Serviços de TI";
     // O contador ao lado de "Lembretes" no menu: quantos tocam até o fim de hoje (o lembretes.js atualiza a cada minuto).
     var lembretesHoje = eu is not null && Pode("lembretes.usar") ? Context.RequestServices.GetRequiredService<Gsti.Dados.Banco>().LembretesDeHoje(eu.Id) : 0;
+    // E ao lado de "Notificações": quantas marcações a pessoa ainda não abriu.
+    var naoLidas = eu is null ? 0 : Context.RequestServices.GetRequiredService<Gsti.Dados.Banco>().NotificacoesDe(eu.Id).Count(n => n.LidaEm == null);
     var atributos = $"data-estilo=\"{estilo}\""
         + (tema is null ? "" : $" data-tema=\"{tema}\"")
         + (aparencia is not null ? $" data-paleta=\"usuario\" style=\"{HtmlEncoder.Encode(aparencia.Estilo())}\""
@@ -86,6 +88,7 @@
     <symbol id="i-planner" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M7 14h4M7 17h7"/></symbol>
     <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
     <symbol id="i-lua" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+    <symbol id="i-notificacoes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></symbol>
     <symbol id="i-lembretes" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
     <symbol id="i-postits" viewBox="0 0 24 24"><path d="M4 4h16v10l-6 6H4zM14 20v-6h6"/></symbol>
     <symbol id="i-repetir" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
@@ -146,7 +149,7 @@
         <span class="nav-grupo">@grupo</span>
         foreach (var link in visiveis)
         {
-          <a href="@link.Url" title="@link.Nome" @(Se(RotaAtual(link.Ativa), "aria-current=\"page\""))><svg class="icone" aria-hidden="true"><use href="#i-@link.Icone"/></svg>@link.Nome@if (link.Icone == "lembretes") {<b class="nav-contador" data-lembretes-hoje title="Lembretes de hoje: @lembretesHoje" @(Se(lembretesHoje == 0, "hidden"))>@lembretesHoje</b>}</a>
+          <a href="@link.Url" title="@link.Nome" @(Se(RotaAtual(link.Ativa), "aria-current=\"page\""))><svg class="icone" aria-hidden="true"><use href="#i-@link.Icone"/></svg>@link.Nome@if (link.Icone == "lembretes") {<b class="nav-contador" data-lembretes-hoje title="Lembretes de hoje: @lembretesHoje" @(Se(lembretesHoje == 0, "hidden"))>@lembretesHoje</b>}@if (link.Icone == "notificacoes" && naoLidas > 0) {<b class="nav-contador" title="Notificações não lidas: @naoLidas">@naoLidas</b>}</a>
         }
       }
     </nav>

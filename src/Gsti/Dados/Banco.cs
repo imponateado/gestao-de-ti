@@ -25,6 +25,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     public DbSet<TarefaRelacionada> TarefasRelacionadas => Set<TarefaRelacionada>();
     public DbSet<Mensagem> Mensagens => Set<Mensagem>();
     public DbSet<Anexo> Anexos => Set<Anexo>();
+    public DbSet<Notificacao> Notificacoes => Set<Notificacao>();
     public DbSet<Time> Times => Set<Time>();
     public DbSet<Projeto> Projetos => Set<Projeto>();
     public DbSet<Quadro> Quadros => Set<Quadro>();
@@ -113,6 +114,15 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.HasMany(m => m.Anexos).WithOne(a => a.Mensagem).HasForeignKey(a => a.MensagemId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(m => new { m.TarefaId, m.Impressao }).IsUnique();
             e.HasIndex(m => m.Impressao);
+        });
+
+        modelo.Entity<Notificacao>(e =>
+        {
+            e.ToTable("notificacoes");
+            e.HasOne<Pessoa>().WithMany().HasForeignKey(n => n.PessoaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(n => n.Tarefa).WithMany().HasForeignKey(n => n.TarefaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(n => n.Mensagem).WithMany().HasForeignKey(n => n.MensagemId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(n => new { n.PessoaId, n.TarefaId });
         });
 
         modelo.Entity<Anexo>(e =>
@@ -592,8 +602,8 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             Database.ExecuteSqlRaw("alter table ausencias drop column tipo");
         }
 
-        // O Assistente (LLM): as tabelas saem do próprio modelo, como o EnsureCreated faria.
-        foreach (var tabela in new[] { "configuracao_da_llm", "conversas_do_assistente", "mensagens_do_assistente" }.Where(t => !TemTabela(t)))
+        // O Assistente (LLM) e as notificações de marcação: as tabelas saem do próprio modelo, como o EnsureCreated faria.
+        foreach (var tabela in new[] { "configuracao_da_llm", "conversas_do_assistente", "mensagens_do_assistente", "notificacoes" }.Where(t => !TemTabela(t)))
         {
             CriarTabelaDoModelo(tabela);
         }
