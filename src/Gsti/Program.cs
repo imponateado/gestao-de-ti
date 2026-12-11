@@ -30,7 +30,9 @@ if (string.IsNullOrEmpty(config["APP_KEY"]) && !builder.Environment.IsEnvironmen
     config["APP_KEY"] = chave;
 }
 CifraLaravel.Configurar(config["APP_KEY"] ?? CifraLaravel.NovaChave());
-Relogio.Fuso = TimeZoneInfo.FindSystemTimeZoneById(config["APP_TIMEZONE"] ?? "America/Sao_Paulo");
+Relogio.Fuso = config["APP_TIMEZONE"] is { Length: > 0 } fuso ? TimeZoneInfo.FindSystemTimeZoneById(fuso)
+    : TimeZoneInfo.TryFindSystemTimeZoneById("America/Sao_Paulo", out var saoPaulo) ? saoPaulo
+    : TimeZoneInfo.FindSystemTimeZoneById("E. South America Standard Time"); // Windows sem ICU (8.1 e anteriores) só conhece os IDs do Windows
 Gsti.Modelos.Pessoa.EstiloDoSistema = config["GSTI_ESTILO"] ?? "devboard";
 
 var caminhoDoBanco = Path.Combine(builder.Environment.ContentRootPath, config["DB_DATABASE"] ?? "database/database.sqlite");

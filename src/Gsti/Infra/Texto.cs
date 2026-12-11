@@ -69,7 +69,7 @@ public static class Texto
 /// <summary>Data e hora no fuso do sistema (APP_TIMEZONE), como o now() e o today() do Laravel.</summary>
 public static class Relogio
 {
-    public static TimeZoneInfo Fuso { get; set; } = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+    public static TimeZoneInfo Fuso { get; set; } = TimeZoneInfo.Local; // o Program.cs troca pelo APP_TIMEZONE
 
     /// <summary>Até o segundo, como o banco guarda.</summary>
     public static DateTime Agora
