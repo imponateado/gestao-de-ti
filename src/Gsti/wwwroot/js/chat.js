@@ -288,6 +288,7 @@
 
     mensagens = [];
     texto.value = '';
+    fecharSugestoes();
     pendentes = [];
     desenharPendentes();
     mostrarErro(null);
@@ -298,7 +299,84 @@
     trocarAba(comErros ? 'dados' : 'conversa');
   });
 
+  // Autocompletar do @apelido (o começo do e-mail, que é o que marca): a lista abre enquanto se digita
+  // depois de um @, filtrando pelo apelido ou pelo nome. Mesmo início de marcação que o servidor reconhece.
+  const apelidos = JSON.parse(texto.dataset.apelidos || '[]');
+  const sugestoes = document.getElementById('apelidos');
+  let escolhida = 0;
+  const marcacaoAntes = (trecho) => trecho.match(/(?<![\p{L}\p{N}._@-])@([\p{L}\p{N}._-]*)$/u);
+
+  function fecharSugestoes() {
+    sugestoes.hidden = true;
+    texto.removeAttribute('aria-activedescendant');
+  }
+
+  function destacar(indice) {
+    const itens = [...sugestoes.children];
+    escolhida = (indice + itens.length) % itens.length;
+    itens.forEach((item, i) => item.setAttribute('aria-selected', i === escolhida));
+    texto.setAttribute('aria-activedescendant', itens[escolhida].id);
+    itens[escolhida].scrollIntoView({ block: 'nearest' });
+  }
+
+  function sugerir() {
+    const achado = texto.selectionStart === texto.selectionEnd && marcacaoAntes(texto.value.slice(0, texto.selectionStart));
+    const busca = achado ? achado[1].toLocaleLowerCase() : null;
+    const opcoes = busca === null ? [] : apelidos
+      .filter((p) => p.apelido.toLocaleLowerCase().startsWith(busca) || p.nome.toLocaleLowerCase().includes(busca))
+      .slice(0, 8);
+    if (!opcoes.length) { fecharSugestoes(); return; }
+    sugestoes.replaceChildren(...opcoes.map((pessoa, i) => {
+      const item = document.createElement('li');
+      item.id = `apelido-${i}`;
+      item.setAttribute('role', 'option');
+      item.dataset.apelido = pessoa.apelido;
+      const apelido = document.createElement('strong');
+      apelido.textContent = `@${pessoa.apelido}`;
+      item.append(apelido, ` ${pessoa.nome}`);
+      return item;
+    }));
+    sugestoes.hidden = false;
+    destacar(0);
+  }
+
+  function completar(item) {
+    const depois = texto.value.slice(texto.selectionStart);
+    const antes = texto.value.slice(0, texto.selectionStart).replace(/@[\p{L}\p{N}._-]*$/u, `@${item.dataset.apelido}`)
+      + (/^\s/.test(depois) ? '' : ' ');
+    texto.value = antes + depois;
+    texto.setSelectionRange(antes.length, antes.length);
+    fecharSugestoes();
+    texto.focus();
+  }
+
+  texto.addEventListener('input', sugerir);
+  texto.addEventListener('blur', fecharSugestoes);
+  // mousedown (e não click): o campo não perde o foco antes de a escolha entrar.
+  sugestoes.addEventListener('mousedown', (evento) => {
+    evento.preventDefault();
+    const item = evento.target.closest('li');
+    if (item) completar(item);
+  });
+
   texto.addEventListener('keydown', (evento) => {
+    if (!sugestoes.hidden && !evento.isComposing) {
+      if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+        evento.preventDefault();
+        destacar(escolhida + (evento.key === 'ArrowDown' ? 1 : -1));
+        return;
+      }
+      if ((evento.key === 'Enter' || evento.key === 'Tab') && !evento.shiftKey) {
+        evento.preventDefault();
+        completar(sugestoes.children[escolhida]);
+        return;
+      }
+      if (evento.key === 'Escape') {
+        evento.preventDefault(); // fecha só a lista, não o modal
+        fecharSugestoes();
+        return;
+      }
+    }
     if (evento.key === 'Enter' && !evento.shiftKey && !evento.isComposing) {
       evento.preventDefault();
       envio.requestSubmit();

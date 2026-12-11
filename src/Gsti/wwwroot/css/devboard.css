@@ -648,6 +648,11 @@
   .evento { font-size: 12px; color: var(--fg-3); }
   .mencao { color: var(--accent-fg); font-weight: 500; text-decoration-color: color-mix(in srgb, var(--accent-fg) 45%, transparent); text-underline-offset: 2px; }
   .chat-envio { gap: 10px; padding: 12px 24px 16px; border-top: 1px solid var(--line); background: var(--surface); }
+  .apelidos { margin: 0 24px 4px; padding: 4px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-2); font-size: 14px; }
+  .apelidos li { border-radius: var(--r-sm); color: var(--fg-2); }
+  .apelidos strong { color: var(--fg); font-weight: 500; }
+  .apelidos li[aria-selected="true"] { background: var(--accent-soft); color: var(--fg); }
+  .apelidos li[aria-selected="true"] strong { background: none; color: var(--accent-fg); }
 
   /* Assistente */
   .assistente-historico, .assistente-chat { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }

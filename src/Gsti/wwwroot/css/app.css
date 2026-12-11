@@ -742,6 +742,7 @@ dialog.com-chat .modal-dados {
 }
 
 .chat-envio {
+  position: relative;
   display: grid;
   gap: 8px;
   padding: 12px;
@@ -775,6 +776,41 @@ dialog.com-chat .modal-dados {
 .chat-envio textarea:disabled {
   background: var(--fundo-alt);
   border-color: var(--borda-fraca);
+}
+
+/* Autocompletar do @apelido (chat.js): abre acima do campo, por cima das mensagens. */
+.apelidos {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  max-height: 14em;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+}
+
+.apelidos[hidden] {
+  display: none;
+}
+
+.apelidos li {
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.apelidos strong {
+  color: var(--texto);
+}
+
+.apelidos li[aria-selected="true"],
+.apelidos li[aria-selected="true"] strong {
+  background: var(--texto);
+  color: var(--fundo);
 }
 
 .chat-erro {

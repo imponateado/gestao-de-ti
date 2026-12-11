@@ -180,8 +180,11 @@
         {
           @Ferramentas(formato)
         }
-        <textarea name="texto" rows="2" maxlength="2000"
-                  placeholder="Escreva uma mensagem. Enter envia, Shift+Enter quebra a linha."></textarea>
+        @* @ abre a lista de quem dá para marcar (sem a própria pessoa: marcar a si mesma não faz nada) *@
+        <textarea name="texto" rows="2" maxlength="2000" aria-autocomplete="list" aria-controls="apelidos"
+                  data-apelidos="@ParaJson(Model.Apelidos.Where(a => a.Value.Id != Eu.Id).Select(a => new { apelido = a.Key, nome = a.Value.Nome }).EmOrdemAlfabetica(a => a.nome))"
+                  placeholder="Escreva uma mensagem. Enter envia, Shift+Enter quebra a linha, @@ marca alguém."></textarea>
+        <ul class="apelidos" id="apelidos" role="listbox" aria-label="Pessoas para marcar" hidden></ul>
         @* Arquivos escolhidos e ainda não enviados, com miniatura quando são imagens *@
         <ul class="anexos pendentes" data-anexos-pendentes hidden></ul>
         <p class="chat-erro" role="alert" hidden></p>

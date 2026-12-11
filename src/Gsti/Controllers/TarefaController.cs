@@ -9,7 +9,8 @@ namespace Gsti.Controllers;
 
 public class TarefaController : ControladorBase
 {
-    public record Tela(List<Tarefa> Tarefas, List<Pessoa> Pessoas, List<Projeto> Projetos, List<SprintController.Linha> Sprints, List<Diretriz> Diretrizes);
+    public record Tela(List<Tarefa> Tarefas, List<Pessoa> Pessoas, List<Projeto> Projetos, List<SprintController.Linha> Sprints, List<Diretriz> Diretrizes,
+        Dictionary<string, Pessoa> Apelidos);
 
     /// <summary>As tarefas e o que o modal da tarefa (Tarefa/_Modal) precisa para os campos. Também usado pelo quadro.</summary>
     public static Tela MontarTela(Banco banco, List<Tarefa> tarefas) => new(
@@ -18,7 +19,9 @@ public class TarefaController : ControladorBase
         banco.Projetos.ToList().EmOrdemAlfabetica(p => p.Nome),
         SprintController.DaMaisRecente(banco),
         // Todas: o chat.js mostra as da tarefa aberta.
-        DiretrizController.Todas(banco));
+        DiretrizController.Todas(banco),
+        // Para o autocompletar do @apelido na conversa (chat.js): os mesmos que marcam de verdade.
+        banco.PessoasPorApelido());
 
     /// <summary>
     /// Os campos da tarefa para o data-editar do botão que abre o modal. relacionadas: só as que a pessoa

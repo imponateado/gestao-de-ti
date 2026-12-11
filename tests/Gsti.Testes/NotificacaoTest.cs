@@ -42,6 +42,21 @@ public class NotificacaoTest : TesteBase
     }
 
     [Fact]
+    public void A_conversa_traz_os_apelidos_para_o_autocompletar()
+    {
+        CriarPessoa("Ana", "ana@teste.com");
+        CriarPessoa("Rui Um", "rui@um.com");
+        CriarPessoa("Rui Dois", "rui@dois.com");
+        CriarPessoa("Pedro", "pedro@teste.com", situacao: Pessoa.Pendente);
+        EntrarComo("Gestor", "gestor@teste.com");
+        CriarTarefa("Servidor fora do ar");
+
+        // Só quem uma marcação alcança: sem apelido repetido, sem pendente e sem quem está escrevendo.
+        Get("/kanban").AssertOk().AssertSee("{\"apelido\":\"ana\",\"nome\":\"Ana\"}")
+            .AssertDontSee("\"rui\"").AssertDontSee("\"pedro\"").AssertDontSee("\"gestor\"");
+    }
+
+    [Fact]
     public void Tarefa_excluida_some_das_notificacoes()
     {
         var ana = CriarPessoa("Ana", "ana@teste.com");
