@@ -123,6 +123,66 @@ public class AssistenteTest : TesteBase
     }
 
     [Fact]
+    public void Arquivos_vao_para_a_llm_e_so_entram_na_tarefa_depois_de_autorizar()
+    {
+        EntrarComo();
+        ConfigurarLlm();
+        Post("/tarefas", new { titulo = "Erro no login", status = "A fazer" });
+        var tarefa = Banco.Tarefas.Single();
+        byte[] png = [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+        LlmResponde(
+            Pede("c1", "alterar", new { metodo = "POST", caminho = $"/tarefas/{tarefa.Id}/mensagens", campos = new { texto = "Print e log do erro" }, arquivos = new Dictionary<string, int[]> { ["anexos[]"] = [1, 2] } }),
+            Texto("Anexei na tarefa."));
+
+        PostMultipart("/assistente/conversas", new { texto = "Põe isso na tarefa do login" },
+            [("anexos[]", "erro.png", png), ("anexos[]", "log ação.txt", "falhou a senha"u8.ToArray())]);
+        var conversa = Banco.ConversasDoAssistente.Single();
+
+        // A imagem vai como image_url e o texto por extenso, cada um com o id que a LLM usa.
+        var conteudo = JsonDocument.Parse(ChamadasALlm()[0].Corpo).RootElement.GetProperty("messages")[1].GetProperty("content");
+        var texto = conteudo[0].GetProperty("text").GetString()!;
+        Assert.Contains("Põe isso na tarefa do login", texto);
+        Assert.Contains("[Anexo 1: erro.png (image/png", texto);
+        Assert.Contains("[Anexo 2: log ação.txt (text/plain", texto);
+        Assert.Contains("falhou a senha", texto);
+        Assert.Equal("data:image/png;base64," + Convert.ToBase64String(png), conteudo[1].GetProperty("image_url").GetProperty("url").GetString());
+
+        Assert.False(Banco.Anexos.Any());
+        Get($"/assistente/conversas/{conversa.Id}").AssertOk().AssertSee("Arquivos: erro.png (anexos[]), log ação.txt (anexos[])");
+
+        var pedido = Banco.MensagensDoAssistente.Single(m => m.Ferramenta == "alterar");
+        Put($"/assistente/mensagens/{pedido.Id}", new { situacao = "autorizada" }).AssertRedirect();
+        var mensagem = Banco.Mensagens.Include(m => m.Anexos).Single(m => m.Texto == "Print e log do erro");
+        Assert.Equal(tarefa.Id, mensagem.TarefaId);
+        Assert.Equal(["erro.png", "log ação.txt"], mensagem.Anexos.OrderBy(a => a.Id).Select(a => a.Nome));
+        Assert.Equal("image/png", mensagem.Anexos.OrderBy(a => a.Id).First().Tipo);
+        Assert.Contains("Status 201", ChamadasALlm()[1].Corpo);
+    }
+
+    [Fact]
+    public void So_vale_arquivo_desta_conversa()
+    {
+        EntrarComo();
+        ConfigurarLlm();
+        Post("/tarefas", new { titulo = "Qualquer", status = "A fazer" });
+        var tarefa = Banco.Tarefas.Single();
+        LlmResponde(
+            Texto("Recebi."),
+            Pede("c1", "alterar", new { metodo = "POST", caminho = $"/tarefas/{tarefa.Id}/mensagens", campos = new { texto = "Vazou" }, arquivos = new { anexos = 1 } }),
+            Texto("Não deu."));
+        // Só arquivo, sem texto: vale, e o nome vira o título.
+        PostMultipart("/assistente/conversas", null, [("anexos[]", "segredo.txt", "nada"u8.ToArray())]);
+        Assert.Equal("segredo.txt", Banco.ConversasDoAssistente.Single().Titulo);
+
+        Post("/assistente/conversas", new { texto = "Anexa o arquivo" }).AssertRedirect();
+        var pedido = Banco.MensagensDoAssistente.Single(m => m.Ferramenta == "alterar");
+        Put($"/assistente/mensagens/{pedido.Id}", new { situacao = "autorizada" }).AssertRedirect();
+
+        Assert.False(Banco.Mensagens.Any(m => m.Texto == "Vazou"));
+        Assert.Contains("Arquivo 1 não existe nesta conversa", ChamadasALlm().Last().Corpo);
+    }
+
+    [Fact]
     public void Recusar_nao_faz_nada_e_a_llm_fica_sabendo()
     {
         var eu = EntrarComo();

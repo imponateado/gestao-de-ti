@@ -12,7 +12,7 @@ namespace Gsti.Controllers;
 /// que ela pede fica pendente até a pessoa autorizar ou recusar (PUT na mensagem).
 /// </summary>
 [Pode("administrar")]
-public class AssistenteController(Assistente assistente) : ControladorBase
+public class AssistenteController(Assistente assistente, Disco disco) : ControladorBase
 {
     public record Tela(List<ConversaDoAssistente> Conversas, ConversaDoAssistente? Atual, bool Configurada);
 
@@ -25,11 +25,12 @@ public class AssistenteController(Assistente assistente) : ControladorBase
     [HttpPost("/assistente/conversas")]
     public async Task<IActionResult> Criar()
     {
-        var texto = await Texto();
-        var conversa = new ConversaDoAssistente { PessoaId = Eu.Id, Titulo = texto.Length > 60 ? texto[..60] + "…" : texto };
-        conversa.Mensagens.Add(new() { Papel = "user", Conteudo = texto });
+        var (texto, arquivos) = await LerMensagem();
+        var titulo = texto != "" ? texto : string.Join(", ", arquivos.Select(a => a.FileName));
+        var conversa = new ConversaDoAssistente { PessoaId = Eu.Id, Titulo = titulo.Length > 60 ? titulo[..60] + "…" : titulo };
         Banco.ConversasDoAssistente.Add(conversa);
         Banco.SaveChanges();
+        await Acrescentar(conversa, texto, arquivos);
         return await Continuar(conversa, () => assistente.Responder(conversa, Eu, HttpContext));
     }
 
@@ -37,14 +38,13 @@ public class AssistenteController(Assistente assistente) : ControladorBase
     public async Task<IActionResult> Escrever(int id)
     {
         if (Dono(id) is not { } conversa) return NotFound();
-        var texto = await Texto();
+        var (texto, arquivos) = await LerMensagem();
         if (conversa.TemPendente())
         {
             throw ErroDeValidacao.Com("texto", "Autorize ou recuse a alteração pendente antes de continuar.");
         }
 
-        conversa.Mensagens.Add(new() { Papel = "user", Conteudo = texto });
-        Banco.SaveChanges();
+        await Acrescentar(conversa, texto, arquivos);
         return await Continuar(conversa, () => assistente.Responder(conversa, Eu, HttpContext));
     }
 
@@ -79,13 +79,49 @@ public class AssistenteController(Assistente assistente) : ControladorBase
 
     /// <summary>A conversa, se for da pessoa (com as mensagens); a de outra pessoa responde 404, como se não existisse.</summary>
     private ConversaDoAssistente? Dono(int id) =>
-        Banco.ConversasDoAssistente.Include(c => c.Mensagens).FirstOrDefault(c => c.Id == id && c.PessoaId == Eu.Id);
+        Banco.ConversasDoAssistente.Include(c => c.Mensagens).ThenInclude(m => m.Anexos).FirstOrDefault(c => c.Id == id && c.PessoaId == Eu.Id);
 
-    private async Task<string> Texto()
+    /// <summary>O texto e os arquivos da mensagem: vale só texto, só arquivos ou os dois, com os limites do chat das tarefas.</summary>
+    private async Task<(string Texto, List<IFormFile> Arquivos)> LerMensagem()
     {
         var entrada = await LerEntrada();
-        new Validador(entrada).Campo("texto", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(20000)).Validar();
-        return entrada.Texto("texto")!.Trim();
+        var arquivos = entrada.Arquivos.GetFiles("anexos").Concat(entrada.Arquivos.GetFiles("anexos[]")).ToList();
+        var validador = new Validador(entrada).Campo("texto", Validador.ObrigatorioSemArquivos("anexos"), Validador.ComoTexto, Validador.Max(20000));
+        if (arquivos.Count > Anexo.MaximoPorMensagem)
+        {
+            validador.Falhar("anexos", $"O campo anexos não pode ter mais de {Anexo.MaximoPorMensagem} itens.");
+        }
+        for (var i = 0; i < arquivos.Count; i++)
+        {
+            if (arquivos[i].Length / 1024d > Anexo.LimiteEmKb())
+            {
+                validador.Falhar($"anexos.{i}", $"O arquivo não pode ter mais de {Anexo.LimiteEmKb()} KB.");
+            }
+        }
+        validador.Validar();
+        return ((entrada.Texto("texto") ?? "").Trim(), arquivos);
+    }
+
+    /// <summary>A mensagem da pessoa, com os arquivos gravados no disco (nome sorteado, como os anexos das tarefas).</summary>
+    private async Task Acrescentar(ConversaDoAssistente conversa, string texto, List<IFormFile> arquivos)
+    {
+        var mensagem = new MensagemDoAssistente { Papel = "user", Conteudo = texto };
+        foreach (var arquivo in arquivos)
+        {
+            var caminho = AnexoDoAssistente.PastaDaConversa(conversa.Id) + "/" + Texto.Aleatorio(40);
+            await using var conteudo = new MemoryStream();
+            await arquivo.CopyToAsync(conteudo);
+            disco.Gravar(caminho, conteudo.ToArray());
+            mensagem.Anexos.Add(new()
+            {
+                Nome = Texto.Limitar(arquivo.FileName, 200, ""),
+                Caminho = caminho,
+                Tipo = TipoDeArquivo.Detectar(conteudo.ToArray()),
+                Tamanho = arquivo.Length,
+            });
+        }
+        conversa.Mensagens.Add(mensagem);
+        Banco.SaveChanges();
     }
 
     private static string Endereco(ConversaDoAssistente conversa) => $"/assistente/conversas/{conversa.Id}#fim";
