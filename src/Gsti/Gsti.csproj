@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <None Update="Dados/aaguids.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Dados/cacert.pem" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

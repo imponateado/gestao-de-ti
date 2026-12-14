@@ -3,7 +3,6 @@
     var atual = Model.Atual;
     var pendente = atual?.TemPendente() == true;
     var acoes = new Dictionary<string, string> { ["POST"] = "Criar", ["PUT"] = "Atualizar", ["DELETE"] = "Excluir" };
-    var anexos = atual?.Mensagens.SelectMany(m => m.Anexos).ToDictionary(a => a.Id) ?? [];
 }
 
 <div class="barra">
@@ -52,17 +51,7 @@
       {
         if (m.Papel == "user")
         {
-          <li class="mensagem minha"><span class="meta">Você</span>@m.Conteudo
-            @if (m.Anexos.Count > 0)
-            {
-              <ul class="anexos">
-                @foreach (var anexo in m.Anexos.OrderBy(a => a.Id))
-                {
-                  <li class="anexo-arquivo">@anexo.Nome (@Texto.Tamanho(anexo.Tamanho))</li>
-                }
-              </ul>
-            }
-          </li>
+          <li class="mensagem minha"><span class="meta">Você</span>@m.Conteudo</li>
         }
         else if (m.Papel == "assistant" && !string.IsNullOrWhiteSpace(m.Conteudo))
         {
@@ -77,10 +66,6 @@
             @if (m.CamposFormatados() is { Length: > 0 } campos)
             {
               <pre>@campos</pre>
-            }
-            @if (m.Arquivos() is { Count: > 0 } arquivos)
-            {
-              <p>Arquivos: @string.Join(", ", arquivos.Select(a => anexos.TryGetValue(a.Id, out var anexo) ? $"{anexo.Nome} ({a.Campo})" : $"{a.Id} (não existe nesta conversa)"))</p>
             }
             @if (m.Situacao == MensagemDoAssistente.Pendente)
             {
@@ -111,38 +96,14 @@
     }
     else
     {
-      <form class="chat-envio" method="post" enctype="multipart/form-data" action="@(atual is null ? "/assistente/conversas" : $"/assistente/conversas/{atual.Id}/mensagens")" data-ocupado="Pensando…">
+      <form class="chat-envio" method="post" action="@(atual is null ? "/assistente/conversas" : $"/assistente/conversas/{atual.Id}/mensagens")" data-ocupado="Pensando…">
         @Csrf()
         @ListaDeErros()
-        <label>Mensagem <textarea name="texto" maxlength="20000" rows="3">@Old("texto")</textarea></label>
-        <ul class="anexos pendentes" data-anexos-pendentes hidden></ul>
+        <label>Mensagem <textarea name="texto" required maxlength="20000" rows="3">@Old("texto")</textarea></label>
         <div class="chat-acoes">
-          <input type="file" name="anexos[]" multiple hidden data-anexos-arquivos>
-          <button class="botao" type="button" data-anexar title="Anexar: até @Anexo.MaximoPorMensagem arquivos de @(Anexo.LimiteEmKb() / 1024) MB cada; imagens e textos o Assistente lê">@Icone("anexar")Anexar</button>
           <button class="botao cheio" type="submit">@Icone("enviar")Enviar</button>
         </div>
       </form>
     }
   </section>
 </div>
-
-@section scripts {
-<script>
-  // Anexar abre o seletor de arquivos (escondido); os escolhidos aparecem acima dos botões e vão com o formulário.
-  (() => {
-    const campo = document.querySelector('[data-anexos-arquivos]');
-    if (!campo) return;
-    const lista = document.querySelector('[data-anexos-pendentes]');
-    document.querySelector('[data-anexar]').addEventListener('click', () => campo.click());
-    campo.addEventListener('change', () => {
-      lista.replaceChildren(...Array.from(campo.files, (arquivo) => {
-        const item = document.createElement('li');
-        item.className = 'anexo-pendente';
-        item.textContent = arquivo.name;
-        return item;
-      }));
-      lista.hidden = campo.files.length === 0;
-    });
-  })();
-</script>
-}

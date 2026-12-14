@@ -123,7 +123,9 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
 });
 
-builder.Services.AddHttpClient(Provedores.ClienteHttp, c => c.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddHttpClient(Provedores.ClienteHttp, c => c.Timeout = TimeSpan.FromSeconds(30))
+    // Raízes da Mozilla embutidas: num Windows desatualizado (8.1) faltam as novas e as chamadas para fora falham.
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { SslOptions = { RemoteCertificateValidationCallback = RaizesDaMozilla.Validar } });
 builder.Services.AddScoped<ContasOAuth>();
 builder.Services.AddScoped<LeitorDeEml>();
 builder.Services.AddScoped<RecebimentoDeEmails>();

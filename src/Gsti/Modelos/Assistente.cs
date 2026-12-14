@@ -65,8 +65,6 @@ public class MensagemDoAssistente : Registro
     /// <summary>Os argumentos do pedido, em JSON, como vieram.</summary>
     public string? Argumentos { get; set; }
     public string? Situacao { get; set; }
-    /// <summary>Arquivos que a pessoa mandou junto (só em mensagens "user").</summary>
-    public List<AnexoDoAssistente> Anexos { get; set; } = [];
 
     /// <summary>Um argumento do pedido de ferramenta, em texto (null se faltar ou o JSON vier quebrado).</summary>
     public string? Argumento(string nome) => Lidos()?[nome] switch
@@ -78,11 +76,6 @@ public class MensagemDoAssistente : Registro
 
     /// <summary>Os campos que a alteração vai enviar.</summary>
     public JsonObject? Campos() => Lidos()?["campos"] as JsonObject;
-
-    /// <summary>Os arquivos da conversa que a alteração vai enviar, por campo do formulário: {"anexos[]": [3, 4]}.</summary>
-    public List<(string Campo, int Id)> Arquivos() => (Lidos()?["arquivos"] as JsonObject ?? [])
-        .SelectMany(p => (p.Value is JsonArray lista ? lista.ToList() : [p.Value]).Select(id => (p.Key, Id: int.TryParse(id?.ToString(), out var n) ? n : 0)))
-        .ToList();
 
     public string CamposFormatados() => Campos()?.ToJsonString(Legivel) ?? "";
 
@@ -99,16 +92,4 @@ public class MensagemDoAssistente : Registro
             return null;
         }
     }
-}
-
-/// <summary>Um arquivo que a pessoa mandou ao Assistente: vai para a LLM e pode ser anexado numa tarefa (com autorização).</summary>
-public class AnexoDoAssistente : Registro
-{
-    public int MensagemId { get; set; }
-    public string Nome { get; set; } = "";
-    public string Caminho { get; set; } = "";
-    public string Tipo { get; set; } = "";
-    public long Tamanho { get; set; }
-
-    public static string PastaDaConversa(int conversaId) => $"assistente/{conversaId}";
 }

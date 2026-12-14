@@ -45,7 +45,6 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     public DbSet<ConfiguracaoDaLlm> ConfiguracoesDaLlm => Set<ConfiguracaoDaLlm>();
     public DbSet<ConversaDoAssistente> ConversasDoAssistente => Set<ConversaDoAssistente>();
     public DbSet<MensagemDoAssistente> MensagensDoAssistente => Set<MensagemDoAssistente>();
-    public DbSet<AnexoDoAssistente> AnexosDoAssistente => Set<AnexoDoAssistente>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configuracao)
     {
@@ -276,13 +275,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.HasIndex(c => c.PessoaId);
         });
 
-        modelo.Entity<MensagemDoAssistente>(e =>
-        {
-            e.ToTable("mensagens_do_assistente");
-            e.HasMany(m => m.Anexos).WithOne().HasForeignKey(a => a.MensagemId).OnDelete(DeleteBehavior.Cascade);
-        });
-
-        modelo.Entity<AnexoDoAssistente>(e => e.ToTable("anexos_do_assistente"));
+        modelo.Entity<MensagemDoAssistente>(e => e.ToTable("mensagens_do_assistente"));
 
         // Colunas em snake_case, como as do Laravel (ResponsavelId → responsavel_id).
         foreach (var entidade in modelo.Model.GetEntityTypes())
@@ -610,7 +603,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         }
 
         // O Assistente (LLM) e as notificações de marcação: as tabelas saem do próprio modelo, como o EnsureCreated faria.
-        foreach (var tabela in new[] { "configuracao_da_llm", "conversas_do_assistente", "mensagens_do_assistente", "anexos_do_assistente", "notificacoes" }.Where(t => !TemTabela(t)))
+        foreach (var tabela in new[] { "configuracao_da_llm", "conversas_do_assistente", "mensagens_do_assistente", "notificacoes" }.Where(t => !TemTabela(t)))
         {
             CriarTabelaDoModelo(tabela);
         }
