@@ -1889,6 +1889,10 @@ th[aria-sort="descending"]::after {
   gap: 8px;
 }
 
+.campo-com-ferramentas[hidden] {
+  display: none;
+}
+
 .mensagens>li {
   flex-shrink: 0;
 }

@@ -8,8 +8,6 @@
   const texto = envio.elements.texto;
   const erro = chat.querySelector('.chat-erro');
   const botaoEnviar = envio.querySelector('[type="submit"]');
-  const campoArquivos = envio.querySelector('[data-anexos-arquivos]');
-  const listaPendentes = envio.querySelector('[data-anexos-pendentes]');
   const token = document.querySelector('meta[name="csrf-token"]').content;
   const abas = modal.querySelector('.modal-abas');
   const resumo = chat.querySelector('[data-resumo]');
@@ -62,52 +60,83 @@
     return ul;
   }
 
-  // Arquivos escolhidos e ainda não enviados.
-  let pendentes = [];
-
-  function desenharPendentes() {
-    for (const img of listaPendentes.querySelectorAll('img')) URL.revokeObjectURL(img.src);
-    listaPendentes.replaceChildren();
-    listaPendentes.hidden = !pendentes.length;
-    pendentes.forEach((arquivo, indice) => {
-      const li = document.createElement('li');
-      li.className = 'anexo-pendente';
-      if (arquivo.type.startsWith('image/') && arquivo.type !== 'image/svg+xml') {
-        const img = document.createElement('img');
-        img.src = URL.createObjectURL(arquivo);
-        img.alt = '';
-        li.append(img);
-      }
-      const nome = document.createElement('span');
-      nome.textContent = `${arquivo.name} · ${tamanhoLegivel(arquivo.size)}`;
-      const tirar = document.createElement('button');
-      tirar.type = 'button';
-      tirar.className = 'botao';
-      tirar.textContent = '×';
-      tirar.title = 'Tirar este arquivo';
-      tirar.setAttribute('aria-label', `Tirar ${arquivo.name}`);
-      tirar.addEventListener('click', () => { pendentes.splice(indice, 1); desenharPendentes(); });
-      li.append(nome, tirar);
-      listaPendentes.append(li);
-    });
-  }
-
   const tamanhoLegivel = (bytes) => bytes >= 1024 * 1024
     ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
-  function juntarPendentes(arquivos) {
-    const maximo = Number(campoArquivos.dataset.maximo);
-    const limiteKb = Number(campoArquivos.dataset.limiteKb);
-    const recusados = [];
-    for (const arquivo of arquivos) {
-      if (arquivo.size > limiteKb * 1024) recusados.push(`"${arquivo.name}" passa de ${tamanhoLegivel(limiteKb * 1024)}`);
-      else if (pendentes.length >= maximo) recusados.push(`"${arquivo.name}" ficou de fora: o máximo é ${maximo} arquivos por mensagem`);
-      else pendentes.push(arquivo);
+  // Arquivos escolhidos e ainda não enviados, no chat e na descrição da tarefa nova.
+  function seletorDeAnexos(raiz, mostrarErro) {
+    const campoArquivos = raiz.querySelector('[data-anexos-arquivos]');
+    const listaPendentes = raiz.querySelector('[data-anexos-pendentes]');
+    let pendentes = [];
+
+    function desenharPendentes() {
+      // O campo guarda sempre a lista inteira: é ele que vai no envio do formulário da tarefa nova.
+      const todos = new DataTransfer();
+      for (const arquivo of pendentes) todos.items.add(arquivo);
+      campoArquivos.files = todos.files;
+      for (const img of listaPendentes.querySelectorAll('img')) URL.revokeObjectURL(img.src);
+      listaPendentes.replaceChildren();
+      listaPendentes.hidden = !pendentes.length;
+      pendentes.forEach((arquivo, indice) => {
+        const li = document.createElement('li');
+        li.className = 'anexo-pendente';
+        if (arquivo.type.startsWith('image/') && arquivo.type !== 'image/svg+xml') {
+          const img = document.createElement('img');
+          img.src = URL.createObjectURL(arquivo);
+          img.alt = '';
+          li.append(img);
+        }
+        const nome = document.createElement('span');
+        nome.textContent = `${arquivo.name} · ${tamanhoLegivel(arquivo.size)}`;
+        const tirar = document.createElement('button');
+        tirar.type = 'button';
+        tirar.className = 'botao';
+        tirar.textContent = '×';
+        tirar.title = 'Tirar este arquivo';
+        tirar.setAttribute('aria-label', `Tirar ${arquivo.name}`);
+        tirar.addEventListener('click', () => { pendentes.splice(indice, 1); desenharPendentes(); });
+        li.append(nome, tirar);
+        listaPendentes.append(li);
+      });
     }
-    mostrarErro(recusados.length ? recusados.join('; ') + '.' : null);
-    desenharPendentes();
+
+    function juntarPendentes(arquivos) {
+      const maximo = Number(campoArquivos.dataset.maximo);
+      const limiteKb = Number(campoArquivos.dataset.limiteKb);
+      const recusados = [];
+      for (const arquivo of arquivos) {
+        if (arquivo.size > limiteKb * 1024) recusados.push(`"${arquivo.name}" passa de ${tamanhoLegivel(limiteKb * 1024)}`);
+        else if (pendentes.length >= maximo) recusados.push(`"${arquivo.name}" ficou de fora: o máximo é ${maximo} arquivos por mensagem`);
+        else pendentes.push(arquivo);
+      }
+      mostrarErro(recusados.length ? recusados.join('; ') + '.' : null);
+      desenharPendentes();
+    }
+
+    raiz.querySelector('[data-anexar]').addEventListener('click', () => campoArquivos.click());
+    campoArquivos.addEventListener('change', () => juntarPendentes([...campoArquivos.files]));
+    // Fechar a janela de arquivos sem escolher dispara um "cancel" que subiria até o modal e o fecharia.
+    campoArquivos.addEventListener('cancel', (evento) => evento.stopPropagation());
+    // Colar uma imagem (um print, por exemplo) no campo de texto também anexa.
+    raiz.querySelector('textarea').addEventListener('paste', (evento) => {
+      const colados = [...(evento.clipboardData?.files ?? [])];
+      if (colados.length) { evento.preventDefault(); juntarPendentes(colados); }
+    });
+
+    return {
+      arquivos: () => pendentes,
+      limpar() { pendentes = []; desenharPendentes(); mostrarErro(null); },
+    };
   }
+
+  const anexosDoChat = seletorDeAnexos(envio, mostrarErro);
+  const descricao = form.querySelector('[data-descricao]'); // só existe com a permissão tarefas.comentar
+  const anexosDaDescricao = descricao && seletorDeAnexos(descricao, (mensagem) => {
+    const aviso = descricao.querySelector('.chat-erro');
+    aviso.textContent = mensagem || '';
+    aviso.hidden = !mensagem;
+  });
 
   // "#0012" numa mensagem (e "tarefa 0012" numa linha automática) vira um link que abre aquela
   // tarefa, se ela está na lista da página. O resto continua texto puro.
@@ -234,6 +263,7 @@
   modal.addEventListener('modal:aberto', (evento) => {
     const { id, registro, comErros } = evento.detail;
     tarefaId = id ? Number(id) : null;
+    anexosDaDescricao?.limpar();
     somenteLeitura(!!tarefaId && !podeEditar);
     modal.classList.toggle('com-chat', !!tarefaId);
     chat.hidden = !tarefaId;
@@ -289,9 +319,7 @@
     mensagens = [];
     texto.value = '';
     fecharSugestoes();
-    pendentes = [];
-    desenharPendentes();
-    mostrarErro(null);
+    anexosDoChat.limpar();
     desenhar('Carregando…');
     carregar(tarefaId);
 
@@ -383,26 +411,15 @@
     }
   });
 
-  envio.querySelector('[data-anexar]').addEventListener('click', () => campoArquivos.click());
-  campoArquivos.addEventListener('change', () => {
-    juntarPendentes([...campoArquivos.files]);
-    campoArquivos.value = ''; // para poder escolher o mesmo arquivo de novo
-  });
-  // Colar uma imagem (um print, por exemplo) no campo de texto também anexa.
-  texto.addEventListener('paste', (evento) => {
-    const colados = [...(evento.clipboardData?.files ?? [])];
-    if (colados.length) { evento.preventDefault(); juntarPendentes(colados); }
-  });
-
   envio.addEventListener('submit', async (evento) => {
     evento.preventDefault();
     const id = tarefaId;
     const conteudo = texto.value.trim();
-    if (!id || (!conteudo && !pendentes.length)) { texto.value = ''; return; }
+    if (!id || (!conteudo && !anexosDoChat.arquivos().length)) { texto.value = ''; return; }
 
     const corpo = new FormData();
     if (conteudo) corpo.append('texto', conteudo);
-    for (const arquivo of pendentes) corpo.append('anexos[]', arquivo);
+    for (const arquivo of anexosDoChat.arquivos()) corpo.append('anexos[]', arquivo);
 
     botaoEnviar.disabled = true;
     mostrarErro(null);
@@ -421,8 +438,7 @@
       if (id === tarefaId) {
         mensagens.push(dados);
         texto.value = '';
-        pendentes = [];
-        desenharPendentes();
+        anexosDoChat.limpar();
         desenhar();
         // A mensagem mencionou "#0012" e relacionou tarefas: o campo da aba Informações é avisado.
         if (dados.relacionadas?.length) {

@@ -33,6 +33,8 @@ public class BlocoDoPlanner : Registro, IExclusaoLogica
     public List<string> ConcluidoEm { get; set; } = [];
     public int? TarefaId { get; set; }
     public Tarefa? Tarefa { get; set; }
+    /// <summary>null = não avisa; senão o bloco tem um Lembrete que toca esses minutos antes da hora (Banco.AjustarLembreteDoBloco).</summary>
+    public int? AvisarMinutosAntes { get; set; }
     public DateTime? DeletedAt { get; set; }
     public int? ExcluidoPorId { get; set; }
 
@@ -62,6 +64,9 @@ public class Lembrete : Registro, IExclusaoLogica
     public string Repetir { get; set; } = "nunca";
     public DateTime? TocadoAte { get; set; }
     public DateTime? AdiadoAte { get; set; }
+    /// <summary>O bloco do planner que este lembrete acompanha: mudar o bloco refaz o lembrete.</summary>
+    public int? BlocoDoPlannerId { get; set; }
+    public BlocoDoPlanner? BlocoDoPlanner { get; set; }
     public DateTime? DeletedAt { get; set; }
     public int? ExcluidoPorId { get; set; }
 

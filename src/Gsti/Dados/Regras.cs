@@ -131,6 +131,41 @@ public partial class Banco
         .Where(a => a.Inicio <= ate && a.Inicio >= de.AddDays(-366)) // uma ausência dura no máximo 366 dias; o Fim() exato é conferido em memória
         .ToList().Where(a => a.Fim() >= de).OrderBy(a => a.Inicio).ToList();
 
+    /// <summary>
+    /// O lembrete do bloco segue o bloco: criado, refeito ou excluído conforme o aviso, a hora e a repetição.
+    /// Chamar depois de mexer no bloco (também ao excluir) e antes do SaveChanges.
+    /// </summary>
+    public void AjustarLembreteDoBloco(BlocoDoPlanner bloco)
+    {
+        var lembrete = bloco.Id == 0 ? null : Lembretes.FirstOrDefault(l => l.BlocoDoPlannerId == bloco.Id);
+        if (bloco.DeletedAt is not null || bloco.AvisarMinutosAntes is not { } minutos || bloco.Hora is not { } hora)
+        {
+            if (lembrete is not null)
+            {
+                Excluir(lembrete);
+            }
+            return;
+        }
+
+        if (lembrete is null)
+        {
+            lembrete = new Lembrete { PessoaId = bloco.PessoaId, BlocoDoPlanner = bloco };
+            Lembretes.Add(lembrete);
+        }
+        var quando = bloco.Data.ToDateTime(hora).AddMinutes(-minutos);
+        var repetir = bloco.RepetirSemanalmente ? "semanal" : "nunca";
+        if (quando != lembrete.Quando || repetir != lembrete.Repetir)
+        {
+            // Outra série: o que já passou conta como tocado, senão um bloco repetido de semanas atrás tocaria agora.
+            lembrete.Quando = quando;
+            lembrete.Repetir = repetir;
+            lembrete.TocadoAte = Relogio.Agora;
+            lembrete.AdiadoAte = null;
+        }
+        lembrete.Titulo = bloco.Titulo;
+        lembrete.Conteudo = bloco.Observacao;
+    }
+
     /// <summary>Quantos lembretes da pessoa tocam hoje ou já deviam ter tocado (o número do sino).</summary>
     public int LembretesDeHoje(int pessoaId)
     {

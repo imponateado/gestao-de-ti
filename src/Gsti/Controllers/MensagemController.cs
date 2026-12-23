@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Gsti.Dados;
 using Gsti.Infra;
 using Gsti.Modelos;
 using Gsti.Servicos;
@@ -64,9 +65,39 @@ public class MensagemController(Disco disco, RespostaPorEmail respostaPorEmail) 
 
         // Vale mensagem só com texto, só com anexos ou com os dois.
         var entrada = await LerEntrada();
-        var arquivos = entrada.Arquivos.GetFiles("anexos").Concat(entrada.Arquivos.GetFiles("anexos[]")).ToList();
+        var arquivos = Arquivos(entrada);
         var validador = new Validador(entrada)
-            .Campo("texto", Validador.ObrigatorioSemArquivos("anexos"), Validador.ComoTexto, Validador.Max(2000));
+            .Campo("texto", Validador.ObrigatorioSemArquivos("anexos"), Validador.ComoTexto, Validador.Max(MaximoDoTexto));
+        ValidarAnexos(validador, arquivos);
+        validador.Validar();
+
+        Mensagem mensagem;
+        await using (var transacao = await Banco.Database.BeginTransactionAsync())
+        {
+            mensagem = await Gravar(Banco, disco, tarefa.Id, Eu, entrada.Texto("texto") ?? "", arquivos);
+            await transacao.CommitAsync();
+        }
+
+        mensagem.Autor = Eu;
+        var enviou = await respostaPorEmail.Enviar(mensagem);
+
+        // Relacionar muda a tarefa: a menção só relaciona para quem pode editar tarefas.
+        var mencionadas = Eu.TemPermissao("tarefas.editar") ? RelacionarMencionadas(Banco, Eu, tarefa, entrada.Texto("texto") ?? "") : [];
+
+        // "relacionadas": tarefas que passaram a ser relacionadas por esta mensagem, para a tela atualizar o
+        // campo; "recarregar": a conversa ganhou linhas automáticas (relação, falha no envio por e-mail).
+        var resposta = Formatar(mensagem);
+        resposta["relacionadas"] = mencionadas;
+        resposta["recarregar"] = mencionadas.Count > 0 || !enviou;
+        return Json(resposta, StatusCodes.Status201Created);
+    }
+
+    public const int MaximoDoTexto = 2000;
+
+    public static List<IFormFile> Arquivos(Entrada entrada) => entrada.Arquivos.GetFiles("anexos").Concat(entrada.Arquivos.GetFiles("anexos[]")).ToList();
+
+    public static void ValidarAnexos(Validador validador, List<IFormFile> arquivos)
+    {
         if (arquivos.Count > Anexo.MaximoPorMensagem)
         {
             validador.Falhar("anexos", $"O campo anexos não pode ter mais de {Anexo.MaximoPorMensagem} itens.");
@@ -78,59 +109,46 @@ public class MensagemController(Disco disco, RespostaPorEmail respostaPorEmail) 
                 validador.Falhar($"anexos.{i}", $"O arquivo não pode ter mais de {Anexo.LimiteEmKb()} KB.");
             }
         }
-        validador.Validar();
+    }
 
+    /// <summary>Grava a mensagem com os anexos e notifica as pessoas marcadas. Também usado ao criar a tarefa com descrição; a transação é de quem chama.</summary>
+    public static async Task<Mensagem> Gravar(Banco banco, Disco disco, int tarefaId, Pessoa autor, string texto, List<IFormFile> arquivos)
+    {
         var mensagem = new Mensagem
         {
-            TarefaId = tarefa.Id,
+            TarefaId = tarefaId,
             Tipo = Mensagem.TipoMensagem,
-            Texto = entrada.Texto("texto") ?? "",
-            Formato = Eu.FormatoDeTexto(),
+            Texto = texto,
+            Formato = autor.FormatoDeTexto(),
             // O autor é sempre quem está logado, nunca um valor vindo do formulário.
-            AutorId = Eu.Id,
+            AutorId = autor.Id,
         };
-        await using (var transacao = await Banco.Database.BeginTransactionAsync())
+        foreach (var arquivo in arquivos)
         {
-            foreach (var arquivo in arquivos)
+            // No disco o arquivo ganha um nome sorteado e sem extensão: o nome original nunca vira caminho.
+            var caminho = Anexo.PastaDaTarefa(tarefaId) + "/" + Texto.Aleatorio(40);
+            await using var conteudo = new MemoryStream();
+            await arquivo.CopyToAsync(conteudo);
+            disco.Gravar(caminho, conteudo.ToArray());
+            mensagem.Anexos.Add(new Anexo
             {
-                // No disco o arquivo ganha um nome sorteado e sem extensão: o nome original nunca vira caminho.
-                var caminho = Anexo.PastaDaTarefa(tarefa.Id) + "/" + Texto.Aleatorio(40);
-                await using var conteudo = new MemoryStream();
-                await arquivo.CopyToAsync(conteudo);
-                disco.Gravar(caminho, conteudo.ToArray());
-                mensagem.Anexos.Add(new Anexo
-                {
-                    Nome = Texto.Limitar(arquivo.FileName, 200, ""),
-                    Caminho = caminho,
-                    Tipo = TipoDeArquivo.Detectar(conteudo.ToArray()),
-                    Tamanho = arquivo.Length,
-                });
-            }
-            Banco.Mensagens.Add(mensagem);
-            Banco.SaveChanges();
-            Banco.NotificarMarcadas(mensagem);
-            await transacao.CommitAsync();
+                Nome = Texto.Limitar(arquivo.FileName, 200, ""),
+                Caminho = caminho,
+                Tipo = TipoDeArquivo.Detectar(conteudo.ToArray()),
+                Tamanho = arquivo.Length,
+            });
         }
-
-        mensagem.Autor = Eu;
-        var enviou = await respostaPorEmail.Enviar(mensagem);
-
-        // Relacionar muda a tarefa: a menção só relaciona para quem pode editar tarefas.
-        var mencionadas = Eu.TemPermissao("tarefas.editar") ? RelacionarMencionadas(tarefa, entrada.Texto("texto") ?? "") : [];
-
-        // "relacionadas": tarefas que passaram a ser relacionadas por esta mensagem, para a tela atualizar o
-        // campo; "recarregar": a conversa ganhou linhas automáticas (relação, falha no envio por e-mail).
-        var resposta = Formatar(mensagem);
-        resposta["relacionadas"] = mencionadas;
-        resposta["recarregar"] = mencionadas.Count > 0 || !enviou;
-        return Json(resposta, StatusCodes.Status201Created);
+        banco.Mensagens.Add(mensagem);
+        banco.SaveChanges();
+        banco.NotificarMarcadas(mensagem);
+        return mensagem;
     }
 
     /// <summary>
     /// Escrever "#0012" (ou "#12") relaciona esta tarefa à de número 12, se ela existir e a pessoa puder vê-la
     /// (senão a resposta revelaria o título de uma tarefa alheia).
     /// </summary>
-    private List<object> RelacionarMencionadas(Tarefa tarefa, string texto)
+    public static List<object> RelacionarMencionadas(Banco banco, Pessoa eu, Tarefa tarefa, string texto)
     {
         var ids = Regex.Matches(texto, @"(?<![\w&#])#(\d{1,9})\b")
             .Select(m => int.Parse(m.Groups[1].Value)).Distinct().Where(i => i != tarefa.Id).ToList();
@@ -140,9 +158,9 @@ public class MensagemController(Disco disco, RespostaPorEmail respostaPorEmail) 
         }
 
         var novas = new List<object>();
-        foreach (var outra in Banco.TarefasVisiveisPara(Eu).Where(t => ids.Contains(t.Id)).OrderBy(t => t.Id).ToList())
+        foreach (var outra in banco.TarefasVisiveisPara(eu).Where(t => ids.Contains(t.Id)).OrderBy(t => t.Id).ToList())
         {
-            if (Banco.Relacionar(tarefa, outra, " (mencionada na conversa)"))
+            if (banco.Relacionar(tarefa, outra, " (mencionada na conversa)"))
             {
                 novas.Add(new Dictionary<string, object> { ["id"] = outra.Id, ["titulo"] = outra.Titulo });
             }

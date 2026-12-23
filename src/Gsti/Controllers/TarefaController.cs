@@ -2,12 +2,13 @@ using System.Globalization;
 using Gsti.Dados;
 using Gsti.Infra;
 using Gsti.Modelos;
+using Gsti.Servicos;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Gsti.Controllers;
 
-public class TarefaController : ControladorBase
+public class TarefaController(Disco disco) : ControladorBase
 {
     public record Tela(List<Tarefa> Tarefas, List<Pessoa> Pessoas, List<Projeto> Projetos, List<SprintController.Linha> Sprints, List<Diretriz> Diretrizes,
         Dictionary<string, Pessoa> Apelidos);
@@ -57,6 +58,18 @@ public class TarefaController : ControladorBase
         ValidarColuna(entrada, null);
         var relacionadas = RelacionadasDoFormulario(entrada);
 
+        // A descrição é a primeira mensagem da conversa: mesmas regras e mesma permissão do chat.
+        var descricao = entrada.Texto("descricao")?.Trim() ?? "";
+        var arquivos = MensagemController.Arquivos(entrada);
+        var descrita = descricao != "" || arquivos.Count > 0;
+        if (descrita && !Eu.TemPermissao("tarefas.comentar"))
+        {
+            return Proibido();
+        }
+        var validador = new Validador(entrada).Campo("descricao", Validador.ComoTexto, Validador.Max(MensagemController.MaximoDoTexto));
+        MensagemController.ValidarAnexos(validador, arquivos);
+        validador.Validar();
+
         using var transacao = Banco.Database.BeginTransaction();
         // A abertura é sempre o dia da criação e nunca vem do formulário.
         var tarefa = new Tarefa { Abertura = Relogio.Hoje };
@@ -64,7 +77,16 @@ public class TarefaController : ControladorBase
         Banco.Tarefas.Add(tarefa);
         Banco.SaveChanges();
         Banco.RegistrarEvento(tarefa.Id, "Tarefa aberta.");
+        if (descrita)
+        {
+            await MensagemController.Gravar(Banco, disco, tarefa.Id, Eu, descricao, arquivos);
+        }
         SincronizarRelacionadas(tarefa, relacionadas ?? []);
+        // Depois de sincronizar, que desfaria as relações fora do formulário.
+        if (Eu.TemPermissao("tarefas.editar"))
+        {
+            MensagemController.RelacionarMencionadas(Banco, Eu, tarefa, descricao);
+        }
         transacao.Commit();
 
         return Voltar(Destino(entrada), "Tarefa criada.");

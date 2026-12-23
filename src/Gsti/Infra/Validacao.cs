@@ -141,7 +141,7 @@ public class Validador(Entrada entrada)
         ["projetos"] = "projetos", ["projetos.*"] = "projeto", ["papel"] = "perfil", ["autor_id"] = "autor",
         ["admin"] = "administrador", ["pasta"] = "pasta", ["permissoes"] = "permissões", ["permissoes.*"] = "permissão",
         ["pessoa_id"] = "pessoa", ["dias"] = "dias", ["observacao"] = "observação", ["relacionadas"] = "tarefas relacionadas", ["relacionadas.*"] = "tarefa relacionada",
-        ["data"] = "data", ["hora"] = "hora", ["duracao_minutos"] = "duração", ["repetir_semanalmente"] = "repetir toda semana", ["tarefa_id"] = "tarefa", ["ocorrencia"] = "dia de origem",
+        ["data"] = "data", ["hora"] = "hora", ["duracao_minutos"] = "duração", ["repetir_semanalmente"] = "repetir toda semana", ["tarefa_id"] = "tarefa", ["avisar_minutos_antes"] = "aviso", ["ocorrencia"] = "dia de origem",
         ["quando"] = "quando", ["repetir"] = "repetição", ["tocado_ate"] = "toque dispensado", ["adiado_ate"] = "adiamento",
         ["tags"] = "tags", ["checklist"] = "checklist", ["semana"] = "semana", ["para"] = "destinatários", ["na_conversa"] = "aviso por e-mail", ["situacao"] = "status", ["situacao_outro"] = "status", ["checklist.*"] = "item da checklist",
         ["status_do_email"] = "coluna do e-mail", ["quadro_id"] = "quadro", ["coluna_id"] = "coluna", ["mover_para"] = "coluna de destino", ["ordem"] = "ordem", ["quadro"] = "quadro", ["coluna"] = "coluna",

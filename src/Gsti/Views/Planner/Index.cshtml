@@ -114,11 +114,16 @@
               {
                 <span class="bloco-repete" title="Toda semana" role="img" aria-label="Toda semana">@Icone("repetir")</span>
               }
+              @if (bloco.AvisarMinutosAntes is { } aviso && bloco.Hora is not null)
+              {
+                var textoDoAviso = aviso == 0 ? "Avisa na hora" : $"Avisa {Duracao(aviso)} antes";
+                <span class="bloco-repete" title="@textoDoAviso" role="img" aria-label="@textoDoAviso">@Icone("lembretes")</span>
+              }
             </div>
             @if (editavel)
             {
               <button class="card-titulo" type="button"
-                      data-editar="@ParaJson(new { id = bloco.Id, titulo = bloco.Titulo, observacao = bloco.Observacao, data = Br(bloco.Data), hora = bloco.Hora?.ToString("HH:mm", CultureInfo.InvariantCulture), duracao_minutos = bloco.DuracaoMinutos, repetir_semanalmente = bloco.RepetirSemanalmente, tarefa_id = bloco.TarefaId })">@bloco.Titulo</button>
+                      data-editar="@ParaJson(new { id = bloco.Id, titulo = bloco.Titulo, observacao = bloco.Observacao, data = Br(bloco.Data), hora = bloco.Hora?.ToString("HH:mm", CultureInfo.InvariantCulture), duracao_minutos = bloco.DuracaoMinutos, repetir_semanalmente = bloco.RepetirSemanalmente, tarefa_id = bloco.TarefaId, avisar_minutos_antes = bloco.AvisarMinutosAntes })">@bloco.Titulo</button>
             }
             else
             {
@@ -185,7 +190,7 @@
           data-url="/planner/blocos"
           data-titulo-novo="Novo bloco"
           data-titulo-editar="Editar bloco"
-          data-padrao="@ParaJson(new { titulo = "", data = Br(escolhido), hora = "", duracao_minutos = 30, repetir_semanalmente = false, tarefa_id = "", observacao = "" })"
+          data-padrao="@ParaJson(new { titulo = "", data = Br(escolhido), hora = "", duracao_minutos = 30, repetir_semanalmente = false, tarefa_id = "", observacao = "", avisar_minutos_antes = "" })"
           @Reabrir()>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
     <form method="post">
@@ -203,6 +208,20 @@
         <label>Hora (opcional) <input name="hora" type="time"></label>
         <label>Duração (minutos) <input name="duracao_minutos" type="number" min="5" max="1440" step="5" required></label>
         <label class="em-linha-campo"><input name="repetir_semanalmente" type="checkbox" value="1"> Repetir toda semana</label>
+        @if (Pode("lembretes.usar"))
+        {
+          @* Toca como um lembrete (e aparece em Lembretes); precisa de hora. *@
+          <label>Avisar (precisa de hora)
+            <select name="avisar_minutos_antes">
+              <option value="">Não avisar</option>
+              <option value="0">Na hora</option>
+              @foreach (var minutos in new[] { 5, 10, 15, 30, 60 })
+              {
+                <option value="@minutos">@Duracao(minutos) antes</option>
+              }
+            </select>
+          </label>
+        }
         <label>Tarefa (opcional)
           <select name="tarefa_id">
             <option value="">Nenhuma</option>

@@ -26,7 +26,7 @@
   </div>
 
   <div class="modal-corpo">
-    <form class="modal-dados" method="post">
+    <form class="modal-dados" method="post" enctype="multipart/form-data">
       @Csrf()
       <input type="hidden" name="_method" value="POST">
       @* Depois de salvar, volta para a tela que abriu o modal (a lista ou o quadro, com os filtros) *@
@@ -41,6 +41,26 @@
       <div class="campos">
         <label># <input name="numero" disabled></label>
         <label>Título <input name="titulo" required maxlength="200" autocomplete="off"></label>
+        @if (Pode("tarefas.comentar"))
+        {
+          @* Só ao criar: vira a primeira mensagem da conversa (o chat.js cuida dos anexos) *@
+          <div class="campo-com-ferramentas" data-descricao data-so-sem="_id">
+            <label for="tarefa-descricao">Descrição (opcional)</label>
+            @if (Eu.FormatoDeTexto() is var formatoDaDescricao && formatoDaDescricao != Mensagem.TextoPuro)
+            {
+              @Ferramentas(formatoDaDescricao)
+            }
+            <textarea id="tarefa-descricao" name="descricao" rows="4" maxlength="@MensagemController.MaximoDoTexto"
+                      placeholder="Vira a primeira mensagem da conversa. @@ marca alguém."></textarea>
+            <ul class="anexos pendentes" data-anexos-pendentes hidden></ul>
+            <p class="chat-erro" role="alert" hidden></p>
+            <div class="chat-acoes">
+              <input type="file" name="anexos[]" multiple hidden data-anexos-arquivos
+                     data-maximo="@Anexo.MaximoPorMensagem" data-limite-kb="@Anexo.LimiteEmKb()">
+              <button aria-label="Anexar à descrição" class="botao so-icone" type="button" data-anexar title="Anexar: até @Anexo.MaximoPorMensagem arquivos de @(Anexo.LimiteEmKb() / 1024) MB cada">@Icone("anexar")</button>
+            </div>
+          </div>
+        }
         <label>Status
           <select name="status">
             @foreach (var status in Tarefa.StatusPossiveis)
@@ -181,7 +201,7 @@
           @Ferramentas(formato)
         }
         @* @ abre a lista de quem dá para marcar (sem a própria pessoa: marcar a si mesma não faz nada) *@
-        <textarea name="texto" rows="2" maxlength="2000" aria-autocomplete="list" aria-controls="apelidos"
+        <textarea name="texto" rows="2" maxlength="@MensagemController.MaximoDoTexto" aria-autocomplete="list" aria-controls="apelidos"
                   data-apelidos="@ParaJson(Model.Apelidos.Where(a => a.Value.Id != Eu.Id).Select(a => new { apelido = a.Key, nome = a.Value.Nome }).EmOrdemAlfabetica(a => a.nome))"
                   placeholder="Escreva uma mensagem. Enter envia, Shift+Enter quebra a linha, @@ marca alguém."></textarea>
         <ul class="apelidos" id="apelidos" role="listbox" aria-label="Pessoas para marcar" hidden></ul>

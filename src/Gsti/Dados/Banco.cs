@@ -213,6 +213,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.ToTable("lembretes");
             e.HasQueryFilter(l => l.DeletedAt == null);
             e.HasOne(l => l.Pessoa).WithMany().HasForeignKey(l => l.PessoaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(l => l.BlocoDoPlanner).WithMany().HasForeignKey(l => l.BlocoDoPlannerId).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelo.Entity<PostIt>(e =>
@@ -594,6 +595,16 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         if (!TemColuna("pessoas", "senha_hash"))
         {
             Database.ExecuteSqlRaw("alter table pessoas add column senha_hash text null");
+        }
+
+        // Bloco do planner que avisa: o aviso fica no bloco e o alarme é um lembrete ligado a ele.
+        if (!TemColuna("blocos_planner", "avisar_minutos_antes"))
+        {
+            Database.ExecuteSqlRaw("""
+                alter table blocos_planner add column avisar_minutos_antes integer null;
+                alter table lembretes add column bloco_do_planner_id integer null references blocos_planner ("id") on delete set null;
+                create index "IX_lembretes_bloco_do_planner_id" on lembretes ("bloco_do_planner_id");
+                """);
         }
 
         // A ausência deixou de ter tipo (férias, folga…): é só pessoa, período e observação.

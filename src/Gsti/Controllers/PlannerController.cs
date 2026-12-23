@@ -64,6 +64,7 @@ public class PlannerController : ControladorBase
         var bloco = new BlocoDoPlanner { PessoaId = Eu.Id };
         await Validar(bloco);
         Banco.BlocosDoPlanner.Add(bloco);
+        Banco.AjustarLembreteDoBloco(bloco);
         Banco.SaveChanges();
         return await Responder("Bloco adicionado.", new { id = bloco.Id });
     }
@@ -85,6 +86,7 @@ public class PlannerController : ControladorBase
         if (!entrada.Tem("ocorrencia"))
         {
             await Validar(bloco);
+            Banco.AjustarLembreteDoBloco(bloco);
             Banco.SaveChanges();
             return await Responder("Bloco atualizado.", new { id = bloco.Id });
         }
@@ -99,6 +101,7 @@ public class PlannerController : ControladorBase
         var deslocamento = destino.DayNumber - DateOnly.Parse(entrada.Texto("ocorrencia")!, CultureInfo.InvariantCulture).DayNumber;
         bloco.Data = bloco.Data.AddDays(deslocamento);
         bloco.ConcluidoEm = bloco.ConcluidoEm.Select(d => BlocoDoPlanner.Dia(DateOnly.Parse(d, CultureInfo.InvariantCulture).AddDays(deslocamento))).ToList();
+        Banco.AjustarLembreteDoBloco(bloco);
         Banco.SaveChanges();
         // "data" no formato do formulário (o arrastar.js mescla a resposta no data-editar); "ocorrencia" é o novo dia do item.
         return await Responder("Bloco movido.", new { id = bloco.Id, data = bloco.Data.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), ocorrencia = BlocoDoPlanner.Dia(destino) });
@@ -114,6 +117,7 @@ public class PlannerController : ControladorBase
         }
 
         Banco.Excluir(bloco);
+        Banco.AjustarLembreteDoBloco(bloco);
         Banco.SaveChanges();
         return await Responder("Bloco excluído.", new { id = bloco.Id });
     }
@@ -193,6 +197,9 @@ public class PlannerController : ControladorBase
                 int.TryParse(valor, out var n) && n is >= 5 and <= 1440 ? null : $"O campo {Validador.Atributo(campo)} deve ser entre 5 e 1440.")
             .Campo("repetir_semanalmente", Validador.Booleano)
             .Campo("tarefa_id", Validador.Inteiro, Validador.Existe(v => int.TryParse(v, out var id) && Banco.TarefasVisiveisPara(Eu).Any(t => t.Id == id)))
+            .Campo("avisar_minutos_antes", Validador.Inteiro, (v, campo, valor) =>
+                !int.TryParse(valor, out var n) || n is < 0 or > 1440 ? $"O campo {Validador.Atributo(campo)} deve ser entre 0 e 1440 minutos."
+                : entrada.Texto("hora") is null ? "Para avisar, o bloco precisa de hora." : null)
             .Validar();
 
         bloco.Titulo = entrada.Texto("titulo")!;
@@ -202,5 +209,7 @@ public class PlannerController : ControladorBase
         bloco.DuracaoMinutos = entrada.Inteiro("duracao_minutos")!.Value;
         bloco.RepetirSemanalmente = entrada.Booleano("repetir_semanalmente");
         bloco.TarefaId = entrada.Inteiro("tarefa_id");
+        // Sem lembretes.usar não há alarme no navegador (o lembretes.js nem carrega).
+        bloco.AvisarMinutosAntes = Eu.TemPermissao("lembretes.usar") ? entrada.Inteiro("avisar_minutos_antes") : null;
     }
 }

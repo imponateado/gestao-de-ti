@@ -1,3 +1,4 @@
+using Gsti.Infra;
 using Gsti.Modelos;
 using Microsoft.EntityFrameworkCore;
 
@@ -200,5 +201,67 @@ public class PlannerTest : TesteBase
 
         Assert.NotNull(Recarregar(bloco).DeletedAt);
         Get("/planner?semana=2026-11-16").AssertOk().AssertDontSee("Bloco apagado");
+    }
+
+    private Lembrete? LembreteDo(BlocoDoPlanner bloco) => Banco.Lembretes.AsNoTracking().SingleOrDefault(l => l.BlocoDoPlannerId == bloco.Id);
+
+    [Fact]
+    public void Bloco_com_aviso_tem_um_lembrete_que_segue_o_bloco()
+    {
+        var eu = EntrarComo();
+        var dia = Relogio.Hoje.AddDays(3);
+        var br = dia.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+
+        Post("/planner/blocos", new { titulo = "Daily", observacao = "Sala 2", data = br, hora = "09:00", duracao_minutos = 15, avisar_minutos_antes = 10 })
+            .AssertSessionHasNoErrors();
+        var bloco = Banco.BlocosDoPlanner.AsNoTracking().Single();
+        var lembrete = LembreteDo(bloco)!;
+        Assert.Equal((eu.Id, "Daily", "Sala 2", dia.ToDateTime(new TimeOnly(8, 50)), "nunca"), (lembrete.PessoaId, lembrete.Titulo, lembrete.Conteudo, lembrete.Quando, lembrete.Repetir));
+        Assert.Equal(lembrete.Quando, lembrete.TocaEm());
+        Get("/lembretes").AssertOk().AssertSee("Daily").AssertSee("Do planner semanal");
+
+        // Editar refaz o mesmo lembrete; arrastar muda o dia dele junto.
+        Put($"/planner/blocos/{bloco.Id}", new { titulo = "Daily do time", data = br, hora = "10:00", duracao_minutos = 15, repetir_semanalmente = 1, avisar_minutos_antes = 0 })
+            .AssertSessionHasNoErrors();
+        lembrete = LembreteDo(bloco)!;
+        Assert.Equal(("Daily do time", dia.ToDateTime(new TimeOnly(10, 0)), "semanal"), (lembrete.Titulo, lembrete.Quando, lembrete.Repetir));
+        PutJson($"/planner/blocos/{bloco.Id}", new { data = BlocoDoPlanner.Dia(dia.AddDays(1)), ocorrencia = BlocoDoPlanner.Dia(dia) }).AssertOk();
+        Assert.Equal(dia.AddDays(1).ToDateTime(new TimeOnly(10, 0)), LembreteDo(bloco)!.Quando);
+        Assert.Single(Banco.Lembretes);
+
+        // Tirar o aviso exclui o lembrete; avisar de novo e excluir o bloco também.
+        Put($"/planner/blocos/{bloco.Id}", new { titulo = "Daily", data = br, hora = "10:00", duracao_minutos = 15 }).AssertSessionHasNoErrors();
+        Assert.Null(LembreteDo(bloco));
+        Put($"/planner/blocos/{bloco.Id}", new { titulo = "Daily", data = br, hora = "10:00", duracao_minutos = 15, avisar_minutos_antes = 5 }).AssertSessionHasNoErrors();
+        Assert.NotNull(LembreteDo(bloco));
+        Delete($"/planner/blocos/{bloco.Id}").AssertRedirect();
+        Assert.Null(LembreteDo(bloco));
+        Assert.Equal(2, Banco.Lembretes.IgnoreQueryFilters().Count(l => l.DeletedAt != null));
+    }
+
+    [Fact]
+    public void Bloco_repetido_antigo_com_aviso_nao_toca_na_hora_de_salvar()
+    {
+        EntrarComo();
+        var antigo = Relogio.Hoje.AddDays(-14).ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+
+        Post("/planner/blocos", new { titulo = "Reunião", data = antigo, hora = "09:00", duracao_minutos = 30, repetir_semanalmente = 1, avisar_minutos_antes = 15 })
+            .AssertSessionHasNoErrors();
+
+        // A próxima ocorrência é a de hoje (se ainda não passou) ou uma das seguintes, nunca uma das semanas que já foram.
+        Assert.True(LembreteDo(Banco.BlocosDoPlanner.Single())!.TocaEm() > Relogio.Agora);
+    }
+
+    [Fact]
+    public void Aviso_precisa_de_hora_e_de_um_numero_valido()
+    {
+        EntrarComo();
+
+        Post("/planner/blocos", new { titulo = "Sem hora", data = "16/11/2026", duracao_minutos = 30, avisar_minutos_antes = 10 })
+            .AssertSessionHasErrors("avisar_minutos_antes");
+        Post("/planner/blocos", new { titulo = "Negativo", data = "16/11/2026", hora = "09:00", duracao_minutos = 30, avisar_minutos_antes = -5 })
+            .AssertSessionHasErrors("avisar_minutos_antes");
+        Assert.Empty(Banco.BlocosDoPlanner);
+        Assert.Empty(Banco.Lembretes);
     }
 }

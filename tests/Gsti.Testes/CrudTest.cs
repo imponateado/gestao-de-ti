@@ -416,6 +416,48 @@ public class CrudTest : TesteBase
     }
 
     [Fact]
+    public void Tarefa_criada_com_descricao_ja_comeca_a_conversa()
+    {
+        var outra = CriarTarefa("Outra");
+        var ana = CriarPessoa("Ana", "ana@teste.com");
+
+        // Recusada: nem a tarefa nem a mensagem ficam; o texto volta no formulário.
+        Post("/tarefas", new { titulo = "Longa", status = "A fazer", descricao = new string('x', 2001) }).AssertSessionHasErrors("descricao");
+        PostMultipart("/tarefas", new { titulo = "Grande", status = "A fazer" },
+            [("anexos[]", "grande.bin", new byte[(Anexo.LimiteEmKb() + 1) * 1024])]).AssertUnprocessable().AssertJsonValidationErrors("anexos.0");
+        Assert.Equal(1, Banco.Tarefas.Count());
+
+        // _relacionadas vai sempre no formulário: a menção não pode ser desfeita por ele.
+        PostMultipart("/tarefas", new { titulo = "Descrita", status = "A fazer", _relacionadas = "1", descricao = $"**Trava** ao salvar, @ana, como na #{outra.Id}" },
+            [("anexos[]", "print.txt", Encoding.UTF8.GetBytes("print"))]).AssertRedirect("/kanban");
+        var tarefa = Banco.Tarefas.Single(t => t.Titulo == "Descrita");
+        GetJson($"/tarefas/{tarefa.Id}/mensagens")
+            .AssertJsonPath("0.texto", "Tarefa aberta.")
+            .AssertJsonPath("1.tipo", "mensagem").AssertJsonPath("1.autor_id", _admin.Id).AssertJsonPath("1.anexos.0.nome", "print.txt")
+            .AssertJsonPath("1.html", (System.Text.Json.Nodes.JsonNode? html) => html!.ToString().Contains("<strong>Trava</strong>"));
+        Assert.Equal([outra.Id], Banco.IdsRelacionadas(tarefa.Id));
+        Assert.Equal(ana.Id, Assert.Single(Banco.Notificacoes.ToList()).PessoaId);
+
+        // Só espaços = sem descrição: a conversa fica só com a linha automática.
+        Post("/tarefas", new { titulo = "Sem descrição", status = "A fazer", descricao = "  " }).AssertSessionHasNoErrors();
+        var semDescricao = Banco.Tarefas.Single(t => t.Titulo == "Sem descrição").Id;
+        Assert.Equal(Mensagem.TipoEvento, Banco.Mensagens.Single(m => m.TarefaId == semDescricao).Tipo);
+    }
+
+    [Fact]
+    public void Sem_poder_comentar_a_tarefa_nova_nao_tem_descricao()
+    {
+        Banco.Papeis.Add(new Papel { Nome = "Abre", Permissoes = ["tarefas.ver", "tarefas.criar"] });
+        Banco.SaveChanges();
+        EntrarComo("Rui", "rui@teste.com", "Abre", admin: false);
+
+        Get("/kanban").AssertOk().AssertDontSee("name=\"descricao\"", false);
+        Post("/tarefas", new { titulo = "X", status = "A fazer", descricao = "oi" }).AssertForbidden();
+        Assert.Equal(0, Banco.Tarefas.Count());
+        Post("/tarefas", new { titulo = "X", status = "A fazer" }).AssertSessionHasNoErrors();
+    }
+
+    [Fact]
     public void Conversa_exportada_em_json_com_eventos_e_nomes_dos_anexos()
     {
         var tarefa = CriarTarefa("Impressora");
