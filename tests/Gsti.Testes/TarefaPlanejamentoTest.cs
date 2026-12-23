@@ -96,7 +96,7 @@ public class TarefaPlanejamentoTest : TesteBase
     [Fact]
     public void Banco_antigo_ganha_as_tabelas_e_a_coluna_do_planejamento()
     {
-        Banco.Database.ExecuteSqlRaw("drop table ausencias; drop table blocos_planner; drop table lembretes; alter table pessoas drop column tema");
+        Banco.Database.ExecuteSqlRaw("drop table blocos_planner; drop table lembretes; alter table pessoas drop column tema");
         Banco.Database.ExecuteSqlRaw("pragma user_version = 0");
         Assert.False(Banco.TemColuna("pessoas", "tema"));
 
@@ -107,7 +107,6 @@ public class TarefaPlanejamentoTest : TesteBase
         var pessoa = Banco.Pessoas.First();
         pessoa.TemaEscolhido = "escuro";
         var tarefa = CriarTarefa("Ligada");
-        Banco.Ausencias.Add(new Ausencia { PessoaId = pessoa.Id, Inicio = new DateOnly(2026, 12, 1), Dias = 5, Observacao = "Praia" });
         Banco.BlocosDoPlanner.Add(new BlocoDoPlanner { PessoaId = pessoa.Id, Titulo = "Foco", Data = new DateOnly(2026, 11, 23), Hora = new TimeOnly(9, 30),
             DuracaoMinutos = 60, RepetirSemanalmente = true, ConcluidoEm = ["2026-11-23"], TarefaId = tarefa.Id });
         Banco.Lembretes.Add(new Lembrete { PessoaId = pessoa.Id, Titulo = "Água", Quando = new DateTime(2026, 11, 20, 9, 5, 0), Repetir = "diario",
@@ -116,8 +115,6 @@ public class TarefaPlanejamentoTest : TesteBase
 
         Banco.ChangeTracker.Clear();
         Assert.Equal("escuro", Banco.Pessoas.Single(p => p.Id == pessoa.Id).TemaEscolhido);
-        var ausencia = Banco.Ausencias.Single();
-        Assert.Equal((new DateOnly(2026, 12, 1), 5, "Praia"), (ausencia.Inicio, ausencia.Dias, ausencia.Observacao));
         var bloco = Banco.BlocosDoPlanner.Single();
         Assert.Equal((new TimeOnly(9, 30), 60, true, tarefa.Id), (bloco.Hora!.Value, bloco.DuracaoMinutos, bloco.RepetirSemanalmente, bloco.TarefaId!.Value));
         Assert.Equal(["2026-11-23"], bloco.ConcluidoEm);

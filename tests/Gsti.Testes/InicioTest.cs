@@ -63,22 +63,12 @@ public class InicioTest : TesteBase
         Banco.Tarefas.Where(t => t.Id == parada.Id).ExecuteUpdate(s => s.SetProperty(t => t.UpdatedAt, Relogio.Agora.AddDays(-10)));
         CriarTarefa("Andando", "Em andamento");
         CriarTarefa("Vencida", extra: t => t.Prazo = new DateOnly(2020, 1, 1));
-        var bruno = CriarPessoa("Bruno", "bruno@exemplo.com");
-        Banco.Ausencias.Add(new Ausencia { PessoaId = bruno.Id, Inicio = new(2026, 11, 10), Dias = 10 });
-        Banco.SaveChanges();
 
         var resposta = Get("/inicio?semana=2026-11-16").AssertOk();
         Indicador(resposta, "wip", "2 / 1");
         resposta.AssertSee("1 card atrasado. O mais antigo: #").AssertSee("Vencida")
             .AssertSee("1 card em andamento sem movimento há 7 dias ou mais")
-            .AssertSee("Dia Nacional de Zumbi e da Consciência Negra (sex 20/11)")
-            .AssertSee("Ausentes nesta semana: Bruno. Confira");
-
-        // Sem acesso à aba Ausências, não sabe quem vai faltar.
-        Banco.Papeis.Add(new Papel { Nome = "Sem ausências", Permissoes = ["tarefas.ver"] });
-        Banco.SaveChanges();
-        EntrarComo("Lia", "lia@exemplo.com", "Sem ausências", admin: false);
-        Get("/inicio?semana=2026-11-16").AssertOk().AssertDontSee("Ausentes nesta semana").AssertDontSee("Bruno");
+            .AssertSee("Dia Nacional de Zumbi e da Consciência Negra (sex 20/11)");
     }
 
     [Fact]
@@ -152,7 +142,7 @@ public class InicioTest : TesteBase
             new BlocoDoPlanner { PessoaId = eu.Id, Titulo = "Revisar", Data = new(2026, 11, 24), DuracaoMinutos = 60 });
         Banco.SaveChanges();
 
-        // Semana sem feriado, sem atrasos, sem ausências.
+        // Semana sem feriado, sem atrasos.
         var corpo = Get("/inicio?semana=2026-11-23").AssertOk().AssertSee("Tudo em ordem nesta semana.").Corpo;
         Assert.DoesNotContain("inicio-indicador alerta", corpo);
         // A barra do dia mais cheio ocupa a altura toda; as outras, proporcionais.

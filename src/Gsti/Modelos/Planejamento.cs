@@ -1,20 +1,5 @@
 namespace Gsti.Modelos;
 
-/// <summary>Período em que alguém não está (férias, folga, viagem…), cadastrado por início e quantidade de dias.</summary>
-public class Ausencia : Registro, IExclusaoLogica
-{
-    public int PessoaId { get; set; }
-    public Pessoa? Pessoa { get; set; }
-    public DateOnly Inicio { get; set; }
-    public int Dias { get; set; }
-    public string? Observacao { get; set; }
-    public DateTime? DeletedAt { get; set; }
-    public int? ExcluidoPorId { get; set; }
-
-    /// <summary>Último dia da ausência (inclusive).</summary>
-    public DateOnly Fim() => Inicio.AddDays(Dias - 1);
-}
-
 /// <summary>
 /// Um bloco do planner semanal de uma pessoa. Repetido, é uma série só: Data é a primeira ocorrência,
 /// não tem fim, e mover/editar/excluir vale para a série; concluir é por ocorrência (ConcluidoEm).

@@ -140,7 +140,7 @@ public class Validador(Entrada entrada)
         ["estilo"] = "estilo", ["paleta"] = "paleta", ["cor_fundo"] = "cor do fundo", ["cor_texto"] = "cor do texto",
         ["projetos"] = "projetos", ["projetos.*"] = "projeto", ["papel"] = "perfil", ["autor_id"] = "autor",
         ["admin"] = "administrador", ["pasta"] = "pasta", ["permissoes"] = "permissões", ["permissoes.*"] = "permissão",
-        ["pessoa_id"] = "pessoa", ["dias"] = "dias", ["observacao"] = "observação", ["relacionadas"] = "tarefas relacionadas", ["relacionadas.*"] = "tarefa relacionada",
+        ["pessoa_id"] = "pessoa", ["observacao"] = "observação", ["relacionadas"] = "tarefas relacionadas", ["relacionadas.*"] = "tarefa relacionada",
         ["data"] = "data", ["hora"] = "hora", ["duracao_minutos"] = "duração", ["repetir_semanalmente"] = "repetir toda semana", ["tarefa_id"] = "tarefa", ["avisar_minutos_antes"] = "aviso", ["ocorrencia"] = "dia de origem",
         ["quando"] = "quando", ["repetir"] = "repetição", ["tocado_ate"] = "toque dispensado", ["adiado_ate"] = "adiamento",
         ["tags"] = "tags", ["checklist"] = "checklist", ["semana"] = "semana", ["para"] = "destinatários", ["na_conversa"] = "aviso por e-mail", ["situacao"] = "status", ["situacao_outro"] = "status", ["checklist.*"] = "item da checklist",

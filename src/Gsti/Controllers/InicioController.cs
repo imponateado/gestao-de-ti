@@ -8,7 +8,7 @@ namespace Gsti.Controllers;
 
 /// <summary>
 /// O resumo da semana: entregas, foco (Planner) e o que pede atenção, nas tarefas que a pessoa vê. Não é um
-/// recurso novo, só uma leitura das tarefas, das conversas, do Planner e das ausências.
+/// recurso novo, só uma leitura das tarefas, das conversas e do Planner.
 /// </summary>
 public class InicioController : ControladorBase
 {
@@ -116,13 +116,6 @@ public class InicioController : ControladorBase
         foreach (var feriado in dias.Select(dia => (Dia: dia, Nome: Feriados.Em(dia))).Where(f => f.Nome is not null))
         {
             insights.Add(new($"Feriado: {feriado.Nome} ({DiaCurto(feriado.Dia).ToLowerInvariant()} {feriado.Dia:dd/MM}). Revise prazos e o que vence no período.", false));
-        }
-        // Quem fica ausente só aparece para administradores, como a aba Ausências.
-        var ausentes = Eu.Admin ? Banco.AusenciasEntre(dias[0], dias[^1]) : [];
-        if (ausentes.Count > 0)
-        {
-            insights.Add(new("Ausentes nesta semana: " + string.Join(", ", ausentes.Select(a => a.Pessoa?.Nome).Distinct()) +
-                ". Confira cards e reuniões com essas pessoas.", false));
         }
 
         return View(new Tela(semana, indicadores, horasPorDia, entregas, insights, RelatorioDoDia.Montar(Banco, Eu)));

@@ -24,34 +24,13 @@ public class PlannerTest : TesteBase
     public void Semana_comeca_na_segunda_e_mostra_os_sete_dias()
     {
         var eu = EntrarComo();
-        var ana = CriarPessoa("Ana", "ana@exemplo.com");
-        var bruno = CriarPessoa("Bruno", "bruno@exemplo.com");
-        Banco.Ausencias.AddRange(
-            new Ausencia { PessoaId = eu.Id, Inicio = new(2026, 11, 16), Dias = 1 },
-            new Ausencia { PessoaId = bruno.Id, Inicio = new(2026, 11, 16), Dias = 1 },
-            new Ausencia { PessoaId = ana.Id, Inicio = new(2026, 11, 10), Dias = 7 });
-        Banco.SaveChanges();
         Criar(eu, "Daily", "2026-11-17", hora: "09:00");
 
         Get("/planner?semana=2026-11-18").AssertOk()
-            .AssertSeeInOrder("Segunda", "16", "Ausente", "Terça", "17", "09:00", "Daily", "Quarta", "18", "Quinta", "19",
+            .AssertSeeInOrder("Segunda", "16", "Terça", "17", "09:00", "Daily", "Quarta", "18", "Quinta", "19",
                 "Sexta", "20", "Consciência Negra", "Sábado", "21", "Domingo", "22")
             // Não é um <nav>: as regras globais das abas (app.css) não pegam o cabeçalho da semana.
-            .AssertSee("<div class=\"planner-semanas\" role=\"navigation\" aria-label=\"Semanas\">", false)
-            .AssertDontSee("Ana</p>", false);
-    }
-
-    [Fact]
-    public void Planner_so_mostra_as_ausencias_do_dono()
-    {
-        EntrarComo();
-        var leonardo = CriarPessoa("Leonardo", "leonardo@exemplo.com");
-        var carlos = CriarPessoa("Carlos", "carlos@exemplo.com");
-        Banco.Ausencias.Add(new Ausencia { PessoaId = carlos.Id, Inicio = new(2026, 12, 8), Dias = 6 });
-        Banco.SaveChanges();
-
-        Get($"/planner?semana=2026-12-07&pessoa_id={leonardo.Id}").AssertOk().AssertDontSee("planner-etiqueta ausencia", false);
-        Get($"/planner?semana=2026-12-07&pessoa_id={carlos.Id}").AssertOk().AssertSee("<p class=\"planner-etiqueta ausencia\">Ausente</p>", false);
+            .AssertSee("<div class=\"planner-semanas\" role=\"navigation\" aria-label=\"Semanas\">", false);
     }
 
     [Fact]

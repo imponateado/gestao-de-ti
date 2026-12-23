@@ -32,7 +32,7 @@ Na tela de entrada, clique em **Entrar com passkey**, ou preencha e-mail e senha
 
 ### Perdeu o aparelho ou esqueceu a senha?
 
-Peça a um administrador um novo link de acesso: por ele você cadastra outra passkey ou cria uma senha nova. Para não depender disso, cadastre **uma passkey em cada aparelho** que você usa (veja a seção 12).
+Peça a um administrador um novo link de acesso: por ele você cadastra outra passkey ou cria uma senha nova. Para não depender disso, cadastre **uma passkey em cada aparelho** que você usa (veja a seção 11).
 
 ---
 
@@ -66,7 +66,7 @@ Abaixo do card Hoje, o Início olha a semana inteira. Use ‹ › para trocar de
 - **Plano cumprido**: quantos blocos do **seu** Planner foram marcados como feitos.
 - **WIP / parados**: tarefas em andamento e quantas estão sem movimento há 7 dias ou mais. Mais de 5 em andamento, ou alguma parada, fica em alerta.
 
-Abaixo vêm dois gráficos (horas planejadas por dia e entregas nas últimas 8 semanas) e **O que pede atenção**: tarefas atrasadas, WIP alto, tarefas paradas, feriados e ausências da semana.
+Abaixo vêm dois gráficos (horas planejadas por dia e entregas nas últimas 8 semanas) e **O que pede atenção**: tarefas atrasadas, WIP alto, tarefas paradas e feriados da semana.
 
 ---
 
@@ -228,19 +228,13 @@ No dia a dia:
 - **Arraste** um bloco para outro dia para remarcar.
 - Clique no **✓** do bloco para marcar como feito (em blocos repetidos, vale só para aquele dia).
 - Use **Esta semana** e as setas para navegar entre semanas.
-- No topo de cada dia aparecem os **feriados** e as **ausências** de todos.
+- No topo de cada dia aparecem os **feriados**.
 
 Quem tem a permissão "Ver o de todos" escolhe outra pessoa em **Planner de** e vê (só lê) o planner dela.
 
 ---
 
-## 8. Ausências
-
-As ausências não têm aba própria: no **Planner**, clique em **Ausências**. Registre férias, folgas, viagens e licenças escolhendo a pessoa, o tipo, o primeiro dia e quantos dias. A ausência aparece no planner de todo mundo. O **‹** ao lado do título volta para o Planner.
-
----
-
-## 9. Lembretes
+## 8. Lembretes
 
 Lembretes são **pessoais**: ninguém mais vê os seus, nem os administradores.
 
@@ -252,7 +246,7 @@ Lembretes são **pessoais**: ninguém mais vê os seus, nem os administradores.
 
 ---
 
-## 10. Post-its
+## 9. Post-its
 
 Os **Post-its** são o seu mural de anotações, sem data nem alarme. Também são **pessoais**: ninguém mais vê os seus.
 
@@ -262,7 +256,7 @@ Os **Post-its** são o seu mural de anotações, sem data nem alarme. Também s�
 
 ---
 
-## 11. Sprints
+## 10. Sprints
 
 Em **Sprints** fica a lista das sprints: nome, objetivo, início, fim, situação (Planejada, Em andamento ou Encerrada, pelas datas) e quantas tarefas estão concluídas. **+ Adicionar sprint** cria uma nova (as datas são livres: uma semana, duas, um mês). **Sprint atual** abre a sprint cujas datas incluem hoje.
 
@@ -283,7 +277,7 @@ Clique no nome de uma sprint para abrir a página dela, feita para **apresentar*
 
 ---
 
-## 12. Configurações
+## 11. Configurações
 
 ### Aparência
 
@@ -305,11 +299,11 @@ As contas de e-mail conectadas (seção 4). **Desconectar** remove o acesso; **E
 
 ### Perfis e Triagem
 
-Ficam aqui também, para quem tem permissão (veja a seção 13).
+Ficam aqui também, para quem tem permissão (veja a seção 12).
 
 ---
 
-## 13. Para gestores e administradores
+## 12. Para gestores e administradores
 
 ### Pessoas e times
 

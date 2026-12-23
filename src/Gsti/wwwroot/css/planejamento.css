@@ -1580,7 +1580,6 @@ main.planejamento table {
   .planner-progresso span { border-radius: 999px; background: var(--accent); }
   .planner-etiqueta { border: 0; border-radius: var(--r-sm); color: var(--fg); font: 500 12px var(--font); }
   .planner-etiqueta.feriado { background: var(--ok-soft); }
-  .planner-etiqueta.ausencia { background: var(--wa-soft); }
   .bloco-hora { color: var(--fg-2); font-weight: 600; }
   .bloco .card-rodape .botao { color: var(--fg-2); background: transparent; border-color: transparent; }
   .bloco-feito[aria-pressed="true"] { background: var(--ok-soft); color: var(--ok-fg); }

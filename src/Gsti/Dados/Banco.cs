@@ -32,7 +32,6 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     public DbSet<Coluna> Colunas => Set<Coluna>();
     public DbSet<Sprint> Sprints => Set<Sprint>();
     public DbSet<Diretriz> Diretrizes => Set<Diretriz>();
-    public DbSet<Ausencia> Ausencias => Set<Ausencia>();
     public DbSet<BlocoDoPlanner> BlocosDoPlanner => Set<BlocoDoPlanner>();
     public DbSet<Lembrete> Lembretes => Set<Lembrete>();
     public DbSet<PostIt> PostIts => Set<PostIt>();
@@ -191,13 +190,6 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.ToTable("paginas_wiki");
             e.HasQueryFilter(p => p.DeletedAt == null);
             e.HasIndex(p => p.Titulo).IsUnique().HasFilter("deleted_at is null");
-        });
-
-        modelo.Entity<Ausencia>(e =>
-        {
-            e.ToTable("ausencias");
-            e.HasQueryFilter(a => a.DeletedAt == null);
-            e.HasOne(a => a.Pessoa).WithMany().HasForeignKey(a => a.PessoaId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelo.Entity<BlocoDoPlanner>(e =>
@@ -444,17 +436,6 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
                 : ["wiki.ver", "wiki.criar", "wiki.editar"]);
         }
 
-        if (!TemTabela("ausencias"))
-        {
-            Database.ExecuteSqlRaw("""
-                create table ausencias ("id" integer primary key autoincrement not null, "pessoa_id" integer not null,
-                    "inicio" text not null, "dias" integer not null, "observacao" text,
-                    "created_at" text, "updated_at" text, "deleted_at" text, "excluido_por_id" integer,
-                    foreign key ("pessoa_id") references pessoas ("id") on delete cascade);
-                create index "IX_ausencias_pessoa_id" on ausencias ("pessoa_id");
-                """);
-        }
-
         if (!TemTabela("blocos_planner"))
         {
             Database.ExecuteSqlRaw("""
@@ -607,12 +588,6 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
                 """);
         }
 
-        // A ausência deixou de ter tipo (férias, folga…): é só pessoa, período e observação.
-        if (TemColuna("ausencias", "tipo"))
-        {
-            Database.ExecuteSqlRaw("alter table ausencias drop column tipo");
-        }
-
         // O Assistente (LLM) e as notificações de marcação: as tabelas saem do próprio modelo, como o EnsureCreated faria.
         foreach (var tabela in new[] { "configuracao_da_llm", "conversas_do_assistente", "mensagens_do_assistente", "notificacoes" }.Where(t => !TemTabela(t)))
         {
@@ -683,7 +658,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         }
 
 #pragma warning restore EF1002
-        // Saíram da matriz: a aba Triagem e as Ausências (agora só de administradores). As chaves não ficam sobrando nos papéis.
+        // Saíram da matriz: a aba Triagem e as Ausências (a tabela ausencias fica nos bancos antigos, sem uso, para não perder dados). As chaves não ficam sobrando nos papéis.
         foreach (var papel in Papeis.IgnoreQueryFilters().ToList())
         {
             papel.Permissoes = [.. (papel.Permissoes ?? []).Where(p => !p.StartsWith("triagens.") && !p.StartsWith("ausencias."))];
