@@ -588,6 +588,11 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
                 """);
         }
 
+        if (!TemColuna("post_its", "titulo"))
+        {
+            Database.ExecuteSqlRaw("alter table post_its add column titulo text null");
+        }
+
         // O Assistente (LLM) e as notificações de marcação: as tabelas saem do próprio modelo, como o EnsureCreated faria.
         foreach (var tabela in new[] { "configuracao_da_llm", "conversas_do_assistente", "mensagens_do_assistente", "notificacoes" }.Where(t => !TemTabela(t)))
         {

@@ -56,6 +56,38 @@ public class PostItTest : TesteBase
     }
 
     [Fact]
+    public void Titulo_opcional_e_paleta_do_card_muda_so_a_cor()
+    {
+        EntrarComo();
+        Post("/anotacoes", new { titulo = "Compras", texto = "Café e açúcar", cor = "rosa" }).AssertSessionHasNoErrors();
+        var id = Banco.PostIts.Single().Id;
+        Get("/anotacoes").AssertOk().AssertSee("<strong>Compras</strong>", false).AssertSee("Café e açúcar");
+
+        Put($"/anotacoes/{id}", new { cor = "verde" }).AssertSessionHasNoErrors();
+        Put($"/anotacoes/{id}", new { cor = "outro", cor_rgb = "#12ab34" }).AssertSessionHasNoErrors();
+        var postIt = Banco.PostIts.AsNoTracking().Single();
+        Assert.Equal(("Compras", "Café e açúcar", "#12ab34"), (postIt.Titulo, postIt.Texto, postIt.Cor));
+
+        Put($"/anotacoes/{id}", new { texto = "", cor = "azul" }).AssertSessionHasErrors("texto");
+        Post("/anotacoes", new { cor = "azul" }).AssertSessionHasErrors("texto");
+        Put($"/anotacoes/{id}", new { titulo = "", texto = "Só café", cor = "azul" }).AssertSessionHasNoErrors();
+        Assert.Null(Banco.PostIts.AsNoTracking().Single().Titulo);
+    }
+
+    [Fact]
+    public void Banco_antigo_ganha_o_titulo_sem_perder_anotacoes()
+    {
+        var bia = CriarPessoa("Bia", "bia@exemplo.com");
+        Banco.PostIts.Add(new PostIt { PessoaId = bia.Id, Texto = "Antiga" });
+        Banco.SaveChanges();
+        Banco.Database.ExecuteSqlRaw("alter table post_its drop column titulo");
+
+        Banco.CriarSeNaoExistir();
+        Banco.CriarSeNaoExistir();
+        Assert.Equal("Antiga", Banco.PostIts.AsNoTracking().Single().Texto);
+    }
+
+    [Fact]
     public void Sem_a_permissao_nao_entra()
     {
         Banco.Papeis.Add(new Papel { Nome = "Sem mural", Permissoes = ["tarefas.ver"] });

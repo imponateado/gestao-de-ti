@@ -286,6 +286,61 @@
   padding: 0 6px;
 }
 
+/* Card de tarefa como no Trello: etiqueta em faixa, título, rodapé discreto. O planner usa só .card. */
+.card-tarefa {
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.card-tarefa .card-topo {
+  min-height: 0;
+}
+
+.card-tarefa .triagem-cor {
+  width: 40px;
+  height: 8px;
+}
+
+.card-tarefa .card-importante {
+  margin-left: 0;
+}
+
+.card-tarefa .card-rodape {
+  flex-wrap: wrap;
+}
+
+.card-tarefa .card-dono .avatar {
+  width: 26px;
+  height: 26px;
+}
+
+.card-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.card-acoes:not(:has(*)) {
+  display: none;
+}
+
+/* Com mouse, as ações só aparecem ao passar por cima ou com o foco do teclado; no toque ficam sempre à vista. */
+@media (hover: hover) and (pointer: fine) {
+  .card-acoes {
+    position: absolute;
+    z-index: 1;
+    top: 4px;
+    right: 4px;
+    background: var(--fundo);
+    opacity: 0;
+  }
+
+  .card:hover .card-acoes,
+  .card-acoes:focus-within {
+    opacity: 1;
+  }
+}
+
 /* ------------------------------------------------------------ folha "Mover para…" */
 dialog.folha {
   width: min(360px, calc(100vw - 32px));
@@ -1532,13 +1587,16 @@ main.planejamento table {
     color: var(--fg);
     box-shadow: var(--shadow-card);
   }
+  .card-tarefa { border-radius: 8px; }
+  .card-tarefa .triagem-cor { border: 0; border-radius: 999px; }
+  .card-acoes { border-radius: var(--r-sm); }
   .card.levantado { box-shadow: var(--shadow-2); }
   .card:has(.card-titulo:focus-visible) { outline-color: var(--accent); }
   .card-titulo { font-size: 14px; line-height: 1.35; }
   .card-numero, .card-rodape { color: var(--fg-3); }
   .card-importante { color: var(--wa); }
   .card-prazo.vencendo { padding: 0; border: 0; color: var(--er); font-weight: 500; }
-  .card .mover { min-height: 28px; color: var(--fg-2); background: transparent; }
+  .card .mover, .card .card-enviar { min-height: 28px; color: var(--fg-2); background: transparent; }
 
   dialog.folha { border-radius: var(--r-md); }
   .folha-opcao {
@@ -1554,7 +1612,7 @@ main.planejamento table {
   @media (hover: hover) and (pointer: fine) {
     .quadro-criar:hover, .folha-opcao:hover { background: var(--hover); color: var(--fg); }
     .card:hover { box-shadow: var(--shadow-2); }
-    .card .mover:hover { background: var(--hover); }
+    .card .mover:hover, .card .card-enviar:hover { background: var(--hover); }
   }
 
   @media (max-width: 720px) {
@@ -1765,6 +1823,7 @@ header > #tema { position: absolute; top: 10px; right: 16px; }
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 12px;
+  align-items: start; /* abrir uma anotação não estica as vizinhas */
 }
 .postit {
   --papel: #fff3a8;
@@ -1802,17 +1861,29 @@ header > #tema { position: absolute; top: 10px; right: 16px; }
   cursor: pointer;
 }
 .segmento + .segmento { margin-left: -1px; }
-.segmento input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.segmento input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
 .campos label.segmento:has(input:checked) { background: var(--texto); color: var(--fundo); }
 .segmento:has(input:focus-visible) { z-index: 1; outline: 2px solid var(--texto); outline-offset: 2px; }
 .amostra-cor { width: 12px; height: 12px; border: 1px solid var(--borda); background: var(--papel); }
-.postit p { flex: 1; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.postit-corpo { flex: 1; margin-bottom: 8px; }
+.postit-corpo summary { display: block; cursor: pointer; }
+.postit-corpo summary::-webkit-details-marker { display: none; }
+.postit-corpo strong { display: block; margin-bottom: 4px; overflow-wrap: anywhere; }
+.postit-texto { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.postit-corpo:not([open]) .postit-texto { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.postit { position: relative; } /* a paleta se prende ao papel, para não sair por baixo do menu */
+.postit-paleta summary { list-style: none; }
+.postit-paleta summary::-webkit-details-marker { display: none; }
+.postit-paleta form { position: absolute; right: 8px; bottom: 52px; z-index: 2; display: flex; gap: 4px; padding: 6px; border: 1px solid var(--borda); background: var(--fundo); }
+.postit-paleta :is(.amostra-cor, input) { width: 24px; height: 24px; padding: 0; cursor: pointer; }
+.postit-paleta [hidden] { display: none; }
 .postit-acoes { display: flex; justify-content: flex-end; gap: 4px; }
 .postit-acoes [data-selecionar] { margin-right: 6px; } /* no post-it a caixa fica no formulário, colada à lixeira */
 
 [data-estilo="devboard"] {
   /* A cor do papel misturada com a superfície: pastel cheio no claro, só um tom no escuro (--postit-forca). */
   .postit { border: 0; border-radius: var(--r-md); box-shadow: var(--shadow-1); color: var(--fg); background: color-mix(in srgb, var(--papel) var(--postit-forca), var(--surface)); }
+  .postit-paleta form { border-color: var(--line); border-radius: var(--r-sm); background: var(--surface); box-shadow: var(--shadow-1); }
   .postit .botao { color: var(--fg); background: transparent; border-color: transparent; }
   /* Cor livre: pode ser escura demais para o texto; o papel fica num tom pastel dela. */
   .postit[data-cor-livre] { background: color-mix(in srgb, var(--papel) calc(var(--postit-forca) * 0.35), var(--surface)); }

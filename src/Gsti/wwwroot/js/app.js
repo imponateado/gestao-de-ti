@@ -322,6 +322,21 @@ document.addEventListener('change', (evento) => {
   campo.value = calendario.value ? calendario.value.split('-').reverse().join('/') : '';
 });
 
+// ---------- Cor das anotações ----------
+// "Outro…" no modal já abre a paleta. Só pelo mouse ou toque (clique no rótulo): as setas do teclado clicam no próprio rádio.
+document.addEventListener('click', (evento) => {
+  const radio = evento.target.closest('.segmento')?.querySelector('input[name="cor"][value="outro"]');
+  if (!radio || evento.target === radio) return;
+  radio.checked = true; // o campo de cor só aparece com "Outro" marcado
+  const cor = radio.form.elements.cor_rgb;
+  try { cor.showPicker(); } catch { cor.focus(); }
+});
+
+// Paleta do card: escolher a cor livre já salva.
+document.addEventListener('change', (evento) => {
+  if (evento.target.matches('[data-cor-direta]')) evento.target.form.requestSubmit(evento.target.form.querySelector('[value="outro"]'));
+});
+
 // Endereços http(s) num texto livre (chat, prévia de e-mail) viram links; o resto passa por `resto`
 // (ex.: as menções #0012 do chat) ou fica texto puro. Só textContent: o texto vem de fora.
 function comLinks(texto, resto = (pedaco) => pedaco) {

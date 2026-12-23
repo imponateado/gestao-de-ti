@@ -99,6 +99,7 @@ public class PostIt : Registro, IExclusaoLogica
 
     public int PessoaId { get; set; }
     public Pessoa? Pessoa { get; set; }
+    public string? Titulo { get; set; }
     public string Texto { get; set; } = "";
     public string Cor { get; set; } = "amarelo";
     public DateTime? DeletedAt { get; set; }

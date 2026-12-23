@@ -6,15 +6,17 @@
     var podeEditar = Pode("tarefas.editar");
     var prazoVencendo = tarefa.Prazo is { } prazo && tarefa.Status != "Concluída" && prazo <= Relogio.Hoje;
 }
-<li class="card" @(Se(podeEditar, $"data-arrastavel data-url=\"/tarefas/{tarefa.Id}\" draggable=\"true\"")) @(Se(card.DeEmail && Pode("emails.usar"), "data-de-email"))>
-  <div class="card-topo">
-    @CorDaTriagem(tarefa.NivelDaTriagem())
-    <span class="card-numero">#@tarefa.Numero()</span>
-    @if (tarefa.Importante())
-    {
-      <span class="card-importante" title="Importante" role="img" aria-label="Importante">@Icone("estrela")</span>
-    }
-  </div>
+<li class="card card-tarefa" @(Se(podeEditar, $"data-arrastavel data-url=\"/tarefas/{tarefa.Id}\" draggable=\"true\"")) @(Se(card.DeEmail && Pode("emails.usar"), "data-de-email"))>
+  @if (tarefa.NivelDaTriagem() is { } triagem)
+  {
+    <div class="card-topo">
+      @CorDaTriagem(triagem)
+      @if (triagem.Importante)
+      {
+        <span class="card-importante" title="Importante" role="img" aria-label="Importante">@Icone("estrela")</span>
+      }
+    </div>
+  }
   @* O título abre a tarefa (o modal com a conversa); o clique vale para o card todo (CSS). *@
   <button class="card-titulo" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(tarefa, Model.Visiveis))">@tarefa.Titulo</button>
   @if (tarefa.Tags.Count > 0)
@@ -27,6 +29,7 @@
     </ul>
   }
   <div class="card-rodape">
+    <span class="card-numero">#@tarefa.Numero()</span>
     @if (tarefa.Prazo is not null)
     {
       <span class="card-prazo @(prazoVencendo ? "vencendo" : "")" title="Prazo">@tarefa.Prazo.Value.ToString("dd/MM")</span>
@@ -44,6 +47,8 @@
       <span class="card-conta" title="@card.Anexos @(card.Anexos == 1 ? "anexo" : "anexos")">@Icone("anexar")@card.Anexos</span>
     }
     <span class="card-dono" @(Se(tarefa.Responsavel is not null, $"title=\"{HtmlEncoder.Encode(tarefa.Responsavel?.Nome ?? "")}\""))>@Avatar(tarefa.Responsavel)</span>
+  </div>
+  <div class="card-acoes">
     @if (Pode("emails.usar"))
     {
       <button class="botao so-icone card-enviar" type="button" data-enviar-email="@tarefa.Id" data-titulo="#@tarefa.Numero() @tarefa.Titulo"

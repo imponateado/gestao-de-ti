@@ -48,12 +48,17 @@ public class PostItController : ControladorBase
         entrada.Mesclar("cor_rgb", entrada.Texto("cor_rgb")?.ToLowerInvariant());
         var outra = entrada.Texto("cor") == "outro";
         Validador.Regra[] rgb = outra ? [Validador.Obrigatorio, Validador.Formato(PostIt.FormatoDaCor)] : [];
+        // A paleta do card manda só a cor: título e texto ficam como estão.
+        var soACor = postIt.Id != 0 && entrada.Tem("cor") && !entrada.Tem("texto");
+        Validador.Regra[] texto = soACor ? [] : [Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(2000)];
         new Validador(entrada)
-            .Campo("texto", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(2000))
+            .Campo("titulo", Validador.ComoTexto, Validador.Max(255))
+            .Campo("texto", texto)
             .Campo("cor", Validador.Em([.. PostIt.Cores.Keys, "outro"]))
             .Campo("cor_rgb", rgb)
             .Validar();
-        postIt.Texto = entrada.Texto("texto")!;
+        if (entrada.Tem("titulo")) postIt.Titulo = entrada.Texto("titulo");
+        if (!soACor) postIt.Texto = entrada.Texto("texto")!;
         postIt.Cor = outra ? entrada.Texto("cor_rgb")! : entrada.Texto("cor") ?? "amarelo";
     }
 }
