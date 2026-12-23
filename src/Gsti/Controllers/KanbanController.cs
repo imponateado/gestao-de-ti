@@ -104,7 +104,7 @@ public class KanbanController : ControladorBase
             .OrderByDescending(e => e.CreatedAt).ThenByDescending(e => e.Id)
             .Take(EventosNaAtividade).ToList();
 
-        return View(new Tela(colunas, filtro, TarefaController.MontarTela(Banco, cards.Select(c => c.Tarefa).ToList()),
+        return View(new Tela(colunas, filtro, TarefaController.MontarTela(Banco, Eu, cards.Select(c => c.Tarefa).ToList()),
             Banco.TarefasVisiveisPara(Eu).Select(t => t.Id).ToHashSet(), visao, mes, eventos,
             // As tags de todas as tarefas que a pessoa vê, para o filtro.
             Banco.TarefasVisiveisPara(Eu).Select(t => t.Tags).ToList().SelectMany(t => t).DistinctBy(t => t.ToLowerInvariant()).ToList().EmOrdemAlfabetica(t => t),

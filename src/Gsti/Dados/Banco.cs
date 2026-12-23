@@ -183,6 +183,10 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
                 r => r.HasOne(typeof(Projeto)).WithMany().HasForeignKey("projeto_id").OnDelete(DeleteBehavior.Cascade),
                 l => l.HasOne(typeof(Diretriz)).WithMany().HasForeignKey("diretriz_id").OnDelete(DeleteBehavior.Cascade),
                 j => j.HasKey("diretriz_id", "projeto_id"));
+            e.HasMany(d => d.Times).WithMany().UsingEntity("diretriz_time",
+                r => r.HasOne(typeof(Time)).WithMany().HasForeignKey("time_id").OnDelete(DeleteBehavior.Cascade),
+                l => l.HasOne(typeof(Diretriz)).WithMany().HasForeignKey("diretriz_id").OnDelete(DeleteBehavior.Cascade),
+                j => j.HasKey("diretriz_id", "time_id"));
         });
 
         modelo.Entity<PaginaWiki>(e =>
@@ -593,8 +597,8 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             Database.ExecuteSqlRaw("alter table post_its add column titulo text null");
         }
 
-        // O Assistente (LLM) e as notificações de marcação: as tabelas saem do próprio modelo, como o EnsureCreated faria.
-        foreach (var tabela in new[] { "configuracao_da_llm", "conversas_do_assistente", "mensagens_do_assistente", "notificacoes" }.Where(t => !TemTabela(t)))
+        // O Assistente (LLM), as notificações de marcação e os times das diretrizes: as tabelas saem do próprio modelo, como o EnsureCreated faria.
+        foreach (var tabela in new[] { "configuracao_da_llm", "conversas_do_assistente", "mensagens_do_assistente", "notificacoes", "diretriz_time" }.Where(t => !TemTabela(t)))
         {
             CriarTabelaDoModelo(tabela);
         }

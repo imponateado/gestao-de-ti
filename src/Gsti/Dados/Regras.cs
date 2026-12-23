@@ -127,6 +127,18 @@ public partial class Banco
     public List<Papel> PapeisEmOrdem() => Papeis.ToList().EmOrdemAlfabetica(p => p.Nome);
 
     /// <summary>
+    /// As diretrizes que a pessoa pode ler: as sem time e as dos times dela; admin lê todas. Time excluído não
+    /// libera ninguém. Vêm com os projetos e times (inclusive os excluídos), das mais novas para as mais antigas.
+    /// </summary>
+    public List<Diretriz> DiretrizesVisiveisPara(Pessoa pessoa, bool todas = false) => Diretrizes
+        .IgnoreQueryFilters().Where(d => d.DeletedAt == null)
+        .Where(d => todas || pessoa.Admin || !d.Times.Any() || d.Times.Any(t => t.DeletedAt == null && t.Pessoas.Any(p => p.Id == pessoa.Id)))
+        .Include(d => d.Projetos).Include(d => d.Times)
+        .AsSplitQuery()
+        .OrderByDescending(d => d.Id)
+        .ToList();
+
+    /// <summary>
     /// O lembrete do bloco segue o bloco: criado, refeito ou excluído conforme o aviso, a hora e a repetição.
     /// Chamar depois de mexer no bloco (também ao excluir) e antes do SaveChanges.
     /// </summary>

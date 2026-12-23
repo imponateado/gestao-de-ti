@@ -170,7 +170,7 @@
       <h3 data-resumo></h3>
       @if (Model.Diretrizes.Count > 0)
       {
-        @* Vêm todas; o chat.js mostra as da tarefa aberta (sem projeto = todas) e marca como nova a criada depois da abertura. *@
+        @* Vêm as que a pessoa pode ler, de todos os projetos; o chat.js mostra as da tarefa aberta (sem projeto = todas) e marca como nova a criada depois da abertura. *@
         <details class="diretrizes" data-diretrizes>
           <summary>Diretrizes (<span data-diretrizes-total></span>) <span class="status andamento" data-diretrizes-novas hidden></span></summary>
           <ul>

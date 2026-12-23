@@ -18,6 +18,7 @@
         <th>#</th>
         <th data-sem-filtro>Diretriz</th>
         <th>Vale para</th>
+        <th>Visível para</th>
         <th>Criada em</th>
         @if (Pode("diretrizes.excluir")) {<th>Ações</th>}
       </tr>
@@ -26,6 +27,7 @@
       @foreach (var diretriz in Model.Diretrizes)
       {
         var nomes = diretriz.Projetos.Where(p => p.DeletedAt is null).Select(p => p.Nome).ToList();
+        var times = diretriz.Times.Where(t => t.DeletedAt is null).Select(t => t.Nome).ToList();
         <tr>
           @if (Pode("diretrizes.excluir")) {<td class="selecao"><input type="checkbox" data-selecionar form="excluir-@diretriz.Id" value="«@diretriz.Titulo»" aria-label="Selecionar «@diretriz.Titulo»"></td>}
           <td class="fraco">@Texto.Numero(diretriz.Id)</td>
@@ -40,6 +42,14 @@
           else
           {
             <td data-valores="@(nomes.Count > 0 ? string.Join("|", nomes) : "Projeto excluído")">@(nomes.Count > 0 ? string.Join(", ", nomes) : "Projeto excluído")</td>
+          }
+          @if (diretriz.Times.Count == 0)
+          {
+            <td data-valores="Todos os times">Todos os times</td>
+          }
+          else
+          {
+            <td data-valores="@(times.Count > 0 ? string.Join("|", times) : "Time excluído")">@(times.Count > 0 ? string.Join(", ", times) : "Time excluído")</td>
           }
           <td data-ordem="@diretriz.CreatedAt?.ToString("yyyy-MM-dd HH:mm")">@diretriz.CreatedAt?.ToString("dd/MM/yyyy")</td>
           @if (Pode("diretrizes.excluir"))
@@ -57,7 +67,7 @@
       }
       @if (Model.Diretrizes.Count == 0)
       {
-        <tr><td class="vazio" colspan="@(Pode("diretrizes.excluir") ? 6 : 4)">Nenhuma diretriz cadastrada</td></tr>
+        <tr><td class="vazio" colspan="@(Pode("diretrizes.excluir") ? 7 : 5)">Nenhuma diretriz cadastrada</td></tr>
       }
     </tbody>
   </table>
@@ -73,7 +83,7 @@
   <dialog id="modal"
           data-url="/diretrizes"
           data-titulo-novo="Adicionar diretriz"
-          data-padrao="@ParaJson(new { titulo = "", descricao = "", projetos = Array.Empty<int>() })"
+          data-padrao="@ParaJson(new { titulo = "", descricao = "", projetos = Array.Empty<int>(), times = Array.Empty<int>() })"
           @Reabrir()>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
     <form method="post">
@@ -95,6 +105,14 @@
             <label class="em-linha-campo"><input type="checkbox" name="projetos[]" value="@projeto.Id"> @projeto.Nome</label>
           }
           @if (Model.Projetos.Count == 0) { <span class="fraco">Nenhum projeto cadastrado: a diretriz vale para todas as tarefas.</span> }
+        </fieldset>
+        <fieldset class="opcoes">
+          <legend>Times que podem ver (nenhum marcado = todos)</legend>
+          @foreach (var time in Model.Times)
+          {
+            <label class="em-linha-campo"><input type="checkbox" name="times[]" value="@time.Id"> @time.Nome</label>
+          }
+          @if (Model.Times.Count == 0) { <span class="fraco">Nenhum time cadastrado: todos veem a diretriz.</span> }
         </fieldset>
       </div>
       <div class="modal-acoes">

@@ -14,13 +14,13 @@ public class TarefaController(Disco disco) : ControladorBase
         Dictionary<string, Pessoa> Apelidos);
 
     /// <summary>As tarefas e o que o modal da tarefa (Tarefa/_Modal) precisa para os campos. Também usado pelo quadro.</summary>
-    public static Tela MontarTela(Banco banco, List<Tarefa> tarefas) => new(
+    public static Tela MontarTela(Banco banco, Pessoa eu, List<Tarefa> tarefas) => new(
         tarefas,
         banco.PessoasAtivasEmOrdem(),
         banco.Projetos.ToList().EmOrdemAlfabetica(p => p.Nome),
         SprintController.DaMaisRecente(banco),
-        // Todas: o chat.js mostra as da tarefa aberta.
-        DiretrizController.Todas(banco),
+        // De todos os projetos: o chat.js mostra as da tarefa aberta.
+        banco.DiretrizesVisiveisPara(eu),
         // Para o autocompletar do @apelido na conversa (chat.js): os mesmos que marcam de verdade.
         banco.PessoasPorApelido());
 

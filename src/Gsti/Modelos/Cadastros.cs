@@ -132,15 +132,16 @@ public class PlanoDaSprint : Registro, IExclusaoLogica
 
 /// <summary>
 /// Regra de trabalho (aba Diretrizes). Sem projeto vale para todas as tarefas; com projetos, só para as
-/// tarefas deles. Aparece no topo da conversa da tarefa.
+/// tarefas deles. Com times, só quem é de um deles vê (Banco.DiretrizesVisiveisPara). Aparece no topo da conversa da tarefa.
 /// </summary>
 public class Diretriz : Registro, IExclusaoLogica
 {
     public string Titulo { get; set; } = "";
     public string? Descricao { get; set; }
 
-    /// <summary>Carregue com IgnoreQueryFilters: a diretriz de um projeto excluído não pode virar "para todos".</summary>
+    /// <summary>Carregue com IgnoreQueryFilters: a diretriz de um projeto excluído não pode virar "para todos". Vale também para os times.</summary>
     public List<Projeto> Projetos { get; set; } = [];
+    public List<Time> Times { get; set; } = [];
     public DateTime? DeletedAt { get; set; }
     public int? ExcluidoPorId { get; set; }
 

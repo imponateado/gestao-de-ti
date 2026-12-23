@@ -759,6 +759,50 @@ public class CrudTest : TesteBase
     }
 
     [Fact]
+    public void Diretriz_com_times_so_aparece_para_quem_e_de_um_deles()
+    {
+        var (infra, dev) = (new Time { Nome = "Infra" }, new Time { Nome = "Dev" });
+        Banco.Times.AddRange(infra, dev);
+        Banco.Papeis.Add(new Papel { Nome = "Leitor", Permissoes = [.. Papel.Padrao, "diretrizes.ver"] });
+        Banco.SaveChanges();
+
+        Post("/diretrizes", new { titulo = "X", times = new[] { 999 } }).AssertSessionHasErrors("times.0");
+        Post("/diretrizes", new { titulo = "Senha do cofre", times = new[] { infra.Id } }).AssertRedirect("/diretrizes");
+        Post("/diretrizes", new { titulo = "Regra geral" }).AssertRedirect("/diretrizes");
+
+        void Confere(string url, bool ve)
+        {
+            var pagina = Get(url).AssertOk().AssertSee("Regra geral");
+            if (ve) pagina.AssertSee("Senha do cofre"); else pagina.AssertDontSee("Senha do cofre");
+        }
+
+        // O admin lê todas, mesmo sem time.
+        Confere("/diretrizes", true);
+        Confere("/kanban", true);
+
+        EntrarComo("De dentro", "dentro@teste.com", "Leitor", admin: false, extra: p => p.Times.Add(Banco.Times.Single(t => t.Id == infra.Id)));
+        Confere("/diretrizes", true);
+        Confere("/kanban", true);
+
+        EntrarComo("De fora", "fora@teste.com", "Leitor", admin: false, extra: p => p.Times.Add(Banco.Times.Single(t => t.Id == dev.Id)));
+        Confere("/diretrizes", false);
+        Confere("/kanban", false);
+
+        // Quem administra vê todas na aba, mas na tarefa só as do time.
+        EntrarComo("Gestor de fora", "gestor@teste.com", "Gestor", admin: false);
+        Confere("/diretrizes", true);
+        Confere("/kanban", false);
+
+        // Time excluído: a diretriz continua restrita, não vira "para todos".
+        Banco.Excluir(Banco.Times.Single(t => t.Id == infra.Id));
+        Banco.SaveChanges();
+        Get("/diretrizes").AssertSee("Time excluído");
+        Entrar(Banco.Pessoas.Single(p => p.Email == "dentro@teste.com"));
+        Confere("/diretrizes", false);
+        Confere("/kanban", false);
+    }
+
+    [Fact]
     public void Wiki_cria_edita_e_exclui_paginas_e_todo_papel_novo_le_e_escreve()
     {
         Get("/wiki").AssertOk().AssertSee("Nenhuma página cadastrada")

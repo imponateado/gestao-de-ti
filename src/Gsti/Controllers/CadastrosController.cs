@@ -116,21 +116,18 @@ public class ProjetoController : ControladorBase
 
 /// <summary>
 /// Aba Diretrizes: só listar, adicionar e excluir (errou, exclui e cria de novo). Quem lê no dia a dia é o
-/// modal da tarefa, que não pede permissão nenhuma.
+/// modal da tarefa, que não pede permissão nenhuma (só o time, nas diretrizes que têm times).
 /// </summary>
 public class DiretrizController : ControladorBase
 {
-    public record Tela(List<Diretriz> Diretrizes, List<Projeto> Projetos);
-
-    /// <summary>Todas, das mais novas para as mais antigas, com os projetos (inclusive os excluídos).</summary>
-    public static List<Diretriz> Todas(Dados.Banco banco) => banco.Diretrizes
-        .IgnoreQueryFilters().Where(d => d.DeletedAt == null)
-        .Include(d => d.Projetos)
-        .OrderByDescending(d => d.Id)
-        .ToList();
+    public record Tela(List<Diretriz> Diretrizes, List<Projeto> Projetos, List<Time> Times);
 
     [HttpGet("/diretrizes"), Pode("diretrizes.ver")]
-    public IActionResult Index() => View(new Tela(Todas(Banco), Banco.Projetos.ToList().EmOrdemAlfabetica(p => p.Nome)));
+    public IActionResult Index() => View(new Tela(
+        // Quem cria ou exclui precisa ver todas para administrar.
+        Banco.DiretrizesVisiveisPara(Eu, todas: Eu.TemPermissao("diretrizes.criar") || Eu.TemPermissao("diretrizes.excluir")),
+        Banco.Projetos.ToList().EmOrdemAlfabetica(p => p.Nome),
+        Banco.Times.ToList().EmOrdemAlfabetica(t => t.Nome)));
 
     [HttpPost("/diretrizes"), Pode("diretrizes.criar")]
     public async Task<IActionResult> Salvar()
@@ -141,14 +138,17 @@ public class DiretrizController : ControladorBase
             .Campo("titulo", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(120))
             .Campo("descricao", Validador.ComoTexto, Validador.Max(5000))
             .Lista("projetos", [], [Validador.Inteiro, Validador.Distinto, Validador.Existe(p => Banco.Projetos.Any(x => x.Id.ToString() == p))])
+            .Lista("times", [], [Validador.Inteiro, Validador.Distinto, Validador.Existe(t => Banco.Times.Any(x => x.Id.ToString() == t))])
             .Validar();
 
         var projetos = entrada.Lista("projetos").Select(int.Parse).ToList();
+        var times = entrada.Lista("times").Select(int.Parse).ToList();
         Banco.Diretrizes.Add(new Diretriz
         {
             Titulo = entrada.Texto("titulo")!,
             Descricao = entrada.Texto("descricao"),
             Projetos = Banco.Projetos.Where(p => projetos.Contains(p.Id)).ToList(),
+            Times = Banco.Times.Where(t => times.Contains(t.Id)).ToList(),
         });
         Banco.SaveChanges();
         return Voltar("/diretrizes", "Diretriz adicionada.");
