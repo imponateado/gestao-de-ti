@@ -118,7 +118,7 @@ public class InicioController : ControladorBase
             insights.Add(new($"Feriado: {feriado.Nome} ({DiaCurto(feriado.Dia).ToLowerInvariant()} {feriado.Dia:dd/MM}). Revise prazos e o que vence no período.", false));
         }
 
-        return View(new Tela(semana, indicadores, horasPorDia, entregas, insights, RelatorioDoDia.Montar(Banco, Eu)));
+        return View(new Tela(semana, indicadores, horasPorDia, entregas, insights, RelatorioDoDia.Montar(Banco, Eu, entrada.Inteiro("pagina") ?? 1)));
     }
 
     private static string Porcento(int parte, int total) => $"{(int)Math.Round(parte * 100m / total)}%";

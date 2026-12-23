@@ -1,7 +1,9 @@
-@model RelatorioDoDia.Tela
+@model InicioController.Tela
 @using System.Globalization
 @{
-    var dia = Model.Dia.ToString("dddd, d 'de' MMMM", CultureInfo.GetCultureInfo("pt-BR"));
+    var hoje = Model.Hoje;
+    string Pagina(int n) => $"/inicio?semana={Model.Semana.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}&pagina={n}#mudou-hoje";
+    var dia = hoje.Dia.ToString("dddd, d 'de' MMMM", CultureInfo.GetCultureInfo("pt-BR"));
 }
 
 <section class="inicio-painel" aria-labelledby="hoje">
@@ -9,7 +11,7 @@
 
 @* Indicadores do dia nas tarefas que você vê; os que têm destino levam à lista que explica o número. *@
 <ul class="hoje-indicadores" aria-label="Indicadores do dia">
-  @foreach (var i in Model.Indicadores)
+  @foreach (var i in hoje.Indicadores)
   {
     var classe = "hoje-indicador" + (i.Alerta && i.Valor > 0 ? " alerta" : "");
     <li class="@classe">
@@ -25,15 +27,15 @@
   }
 </ul>
 
-<h4 class="hoje-titulo">O que mudou hoje</h4>
-@if (Model.Tarefas.Count == 0)
+<h4 class="hoje-titulo" id="mudou-hoje">O que mudou hoje</h4>
+@if (hoje.Tarefas.Count == 0)
 {
   <p class="quadro-vazio">Nada importante mudou hoje nas suas tarefas.</p>
 }
 else
 {
   <ul class="visao-atividade">
-    @foreach (var r in Model.Tarefas)
+    @foreach (var r in hoje.Tarefas)
     {
       var notas = new List<string>();
       if (r.AbertaHoje) notas.Add("aberta hoje");
@@ -46,5 +48,19 @@ else
       </li>
     }
   </ul>
+  @if (hoje.Paginas > 1)
+  {
+    <nav class="inicio-semana hoje-paginas" aria-label="Páginas de O que mudou hoje">
+      @if (hoje.Pagina > 1)
+      {
+        <a class="botao so-icone" href="@Pagina(hoje.Pagina - 1)" title="Página anterior" aria-label="Página anterior">‹</a>
+      }
+      <span>Página @hoje.Pagina de @hoje.Paginas</span>
+      @if (hoje.Pagina < hoje.Paginas)
+      {
+        <a class="botao so-icone" href="@Pagina(hoje.Pagina + 1)" title="Próxima página" aria-label="Próxima página">›</a>
+      }
+    </nav>
+  }
 }
 </section>

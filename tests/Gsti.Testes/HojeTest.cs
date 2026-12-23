@@ -1,3 +1,4 @@
+using Gsti.Controllers;
 using Gsti.Infra;
 using Gsti.Modelos;
 
@@ -62,6 +63,29 @@ public class HojeTest : TesteBase
         Assert.Contains("1 mensagem", outra);
         Assert.DoesNotContain("→", outra);
         Assert.DoesNotContain("aberta hoje", outra);
+    }
+
+    [Fact]
+    public void O_que_mudou_hoje_vem_em_paginas()
+    {
+        EntrarComo();
+        for (var i = 1; i <= RelatorioDoDia.PorPagina; i++)
+        {
+            Post("/tarefas", new { titulo = $"Tarefa {i:00}", status = "A fazer" });
+        }
+        // Uma página cheia não precisa de navegação.
+        Get("/inicio").AssertOk().AssertSee("<strong>Tarefa 01</strong>", false).AssertDontSee("Página 1 de");
+
+        Post("/tarefas", new { titulo = "Tarefa 11", status = "A fazer" });
+
+        Get("/inicio?semana=2026-11-02").AssertOk().AssertSee("<strong>Tarefa 11</strong>", false).AssertDontSee("<strong>Tarefa 01</strong>", false)
+            .AssertSee("Página 1 de 2").AssertDontSee("Página anterior")
+            .AssertSee("/inicio?semana=2026-11-02&amp;pagina=2#mudou-hoje", false);
+        Get("/inicio?pagina=2").AssertOk().AssertSee("<strong>Tarefa 01</strong>", false).AssertDontSee("<strong>Tarefa 11</strong>", false)
+            .AssertSee("Página 2 de 2").AssertDontSee("Próxima página");
+        // Fora do intervalo cai na página mais próxima.
+        Get("/inicio?pagina=99").AssertOk().AssertSee("Página 2 de 2");
+        Get("/inicio?pagina=-1").AssertOk().AssertSee("Página 1 de 2");
     }
 
     [Fact]

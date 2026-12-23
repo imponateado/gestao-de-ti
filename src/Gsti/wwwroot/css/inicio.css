@@ -5,6 +5,7 @@
 .inicio-topo h2 { margin: 0; }
 .inicio-sub { margin: 4px 0 0; font-size: 13px; color: var(--texto-fraco); }
 .inicio-semana { display: flex; gap: 6px; align-items: center; }
+.hoje-paginas { justify-content: flex-end; margin-top: 8px; font-size: 13px; }
 
 .inicio-indicadores {
   display: grid;

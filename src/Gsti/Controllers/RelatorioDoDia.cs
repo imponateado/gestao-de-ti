@@ -20,9 +20,12 @@ public static class RelatorioDoDia
         public bool MudouStatus => De is not null && De != Tarefa.Status;
     }
 
-    public record Tela(DateOnly Dia, List<Indicador> Indicadores, List<Resumo> Tarefas);
+    public const int PorPagina = 10;
 
-    public static Tela Montar(Banco Banco, Pessoa Eu)
+    /// <param name="Tarefas">Só as da página pedida.</param>
+    public record Tela(DateOnly Dia, List<Indicador> Indicadores, List<Resumo> Tarefas, int Pagina, int Paginas);
+
+    public static Tela Montar(Banco Banco, Pessoa Eu, int pagina)
     {
         var hoje = Relogio.Hoje;
         var inicio = hoje.ToDateTime(TimeOnly.MinValue);
@@ -49,6 +52,7 @@ public static class RelatorioDoDia
                 "/emails", Alerta: true));
         }
 
+        // shortcut: o saldo do dia é calculado em memória e só a página vai para a tela, levar para SQL se um dia tiver milhares de mensagens.
         // Uma linha por tarefa com o saldo do dia; ida e volta de status sem conversa não é importante.
         var resumos = doDia.Include(m => m.Tarefa).ToList().GroupBy(m => m.TarefaId).Select(g =>
         {
@@ -57,8 +61,10 @@ public static class RelatorioDoDia
             var tarefa = g.First().Tarefa!;
             return new Resumo(tarefa, primeira?.Texto[Mensagem.InicioDoEventoDeStatus.Length..].Split(Mensagem.Seta)[0], tarefa.CreatedAt >= inicio,
                 g.Count(m => m.Tipo == Mensagem.TipoMensagem), g.Max(m => m.CreatedAt));
-        }).Where(r => r.AbertaHoje || r.MudouStatus || r.Mensagens > 0).OrderByDescending(r => r.Ultima).ToList();
+        }).Where(r => r.AbertaHoje || r.MudouStatus || r.Mensagens > 0).OrderByDescending(r => r.Ultima).ThenByDescending(r => r.Tarefa.Id).ToList();
 
-        return new Tela(hoje, indicadores, resumos);
+        var paginas = Math.Max(1, (int)Math.Ceiling(resumos.Count / (double)PorPagina));
+        pagina = Math.Clamp(pagina, 1, paginas);
+        return new Tela(hoje, indicadores, resumos.Skip((pagina - 1) * PorPagina).Take(PorPagina).ToList(), pagina, paginas);
     }
 }
