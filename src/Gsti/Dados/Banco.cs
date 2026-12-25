@@ -521,6 +521,11 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             Database.ExecuteSqlRaw("alter table tarefas add column checklist text not null default '[]'");
         }
 
+        if (!TemColuna("tarefas", "descricao"))
+        {
+            Database.ExecuteSqlRaw("alter table tarefas add column descricao text null");
+        }
+
         // Ferramentas de planejamento, uma vez só (user_version < 1): senão uma permissão que o admin
         // tirou voltaria a cada inicialização. Todo papel ganha o padrão novo; os extras, só o Gestor.
         if (VersaoDoBanco() < 1)

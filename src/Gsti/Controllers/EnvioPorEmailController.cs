@@ -91,18 +91,17 @@ public class EnvioPorEmailController(Disco disco, ContasOAuth contas, Recebiment
         return lista;
     }
 
-    /// <summary>{{card.titulo}}, {{card.numero}}, {{card.coluna}} (o status) e {{card.descricao}} (a primeira mensagem da conversa).</summary>
-    public static string Preencher(string texto, Tarefa tarefa, string? descricao) => texto
+    /// <summary>{{card.titulo}}, {{card.numero}}, {{card.coluna}} (o status) e {{card.descricao}} (o campo descrição da tarefa).</summary>
+    public static string Preencher(string texto, Tarefa tarefa) => texto
         .Replace("{{card.titulo}}", tarefa.Titulo).Replace("{{card.numero}}", tarefa.Numero())
-        .Replace("{{card.coluna}}", tarefa.Status).Replace("{{card.descricao}}", descricao ?? "");
+        .Replace("{{card.coluna}}", tarefa.Status).Replace("{{card.descricao}}", tarefa.Descricao ?? "");
 
     /// <summary>Assunto "[#0012] Título" (ou o digitado); a mensagem digitada vem antes do ResumoDaTarefa (dados, checklist e histórico).</summary>
     private (byte[] Bruto, string MessageId) Mime(Tarefa tarefa, Conexao conexao, List<string> para, List<string> cc, List<string> cco,
         string? assunto, string? mensagem, List<Anexo> anexos)
     {
-        var descricao = Banco.Mensagens.Where(m => m.TarefaId == tarefa.Id && m.Tipo == Mensagem.TipoMensagem).OrderBy(m => m.Id).Select(m => m.Texto).FirstOrDefault();
         var (texto, html) = ResumoDaTarefa.Montar(Banco, tarefa, Eu.Nome);
-        var email = new MimeMessage { Subject = Preencher(assunto ?? $"[#{tarefa.Numero()}] {tarefa.Titulo}", tarefa, descricao) };
+        var email = new MimeMessage { Subject = Preencher(assunto ?? $"[#{tarefa.Numero()}] {tarefa.Titulo}", tarefa) };
         email.From.Add(new MailboxAddress(conexao.Nome ?? "", conexao.Email ?? ""));
         email.To.AddRange(para.Select(e => MailboxAddress.Parse(e)));
         email.Cc.AddRange(cc.Select(e => MailboxAddress.Parse(e)));
@@ -110,7 +109,7 @@ public class EnvioPorEmailController(Disco disco, ContasOAuth contas, Recebiment
         var corpo = new BodyBuilder { TextBody = texto, HtmlBody = html };
         if (mensagem is not null)
         {
-            var digitado = Preencher(mensagem, tarefa, descricao);
+            var digitado = Preencher(mensagem, tarefa);
             corpo.TextBody = digitado + "\n\n" + texto;
             corpo.HtmlBody = $"<p>{WebUtility.HtmlEncode(digitado).Replace("\n", "<br>")}</p><hr>" + html;
         }

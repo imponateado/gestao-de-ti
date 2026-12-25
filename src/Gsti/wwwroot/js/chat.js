@@ -64,7 +64,7 @@
     ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
-  // Arquivos escolhidos e ainda não enviados, no chat e na descrição da tarefa nova.
+  // Arquivos escolhidos e ainda não enviados no chat.
   function seletorDeAnexos(raiz, mostrarErro) {
     const campoArquivos = raiz.querySelector('[data-anexos-arquivos]');
     const listaPendentes = raiz.querySelector('[data-anexos-pendentes]');
@@ -131,12 +131,6 @@
   }
 
   const anexosDoChat = seletorDeAnexos(envio, mostrarErro);
-  const descricao = form.querySelector('[data-descricao]'); // só existe com a permissão tarefas.comentar
-  const anexosDaDescricao = descricao && seletorDeAnexos(descricao, (mensagem) => {
-    const aviso = descricao.querySelector('.chat-erro');
-    aviso.textContent = mensagem || '';
-    aviso.hidden = !mensagem;
-  });
 
   // "#0012" numa mensagem (e "tarefa 0012" numa linha automática) vira um link que abre aquela
   // tarefa, se ela está na lista da página. O resto continua texto puro.
@@ -251,7 +245,7 @@
   const podeEditar = modal.dataset.podeEditar !== '0';
   const sempreDesabilitados = new Set(form.querySelectorAll(':disabled'));
   function somenteLeitura(sim) {
-    for (const campo of form.querySelectorAll('.campos input, .campos select')) {
+    for (const campo of form.querySelectorAll('.campos input, .campos select, .campos textarea')) {
       if (!sempreDesabilitados.has(campo)) campo.disabled = sim;
     }
     form.querySelector('[data-salvar]').hidden = sim;
@@ -260,10 +254,20 @@
   // Sem permissão de escrever na conversa, ela só é lida.
   envio.hidden = modal.dataset.podeComentar === '0';
 
+  // Projeto e quadro andam juntos; a coluna era do quadro anterior, então o servidor escolhe outra pelo status.
+  const { projeto_id: projeto, quadro_id: quadro, coluna_id: coluna } = form.elements;
+  quadro.addEventListener('change', () => {
+    projeto.value = quadro.selectedOptions[0].parentElement.dataset.projeto ?? '';
+    coluna.value = '';
+  });
+  projeto.addEventListener('change', () => {
+    quadro.value = quadro.querySelector(`optgroup[data-projeto="${projeto.value}"] option`)?.value ?? '';
+    coluna.value = '';
+  });
+
   modal.addEventListener('modal:aberto', (evento) => {
     const { id, registro, comErros } = evento.detail;
     tarefaId = id ? Number(id) : null;
-    anexosDaDescricao?.limpar();
     somenteLeitura(!!tarefaId && !podeEditar);
     modal.classList.toggle('com-chat', !!tarefaId);
     chat.hidden = !tarefaId;

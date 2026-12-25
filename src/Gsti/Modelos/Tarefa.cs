@@ -25,7 +25,11 @@ public class Tarefa : Registro, IExclusaoLogica
     /// <summary>Os nomes das triagens importantes, para o filtro "Só importantes" virar um "in" no SQL.</summary>
     public static readonly string[] TriagensImportantes = Triagens.Where(n => n.Importante).Select(n => n.Nome).ToArray();
 
+    public const int MaximoDaDescricao = 2000;
+
     public string Titulo { get; set; } = "";
+    /// <summary>Texto livre da tarefa (opcional), só dela: não entra na conversa.</summary>
+    public string? Descricao { get; set; }
     public string Status { get; set; } = "A fazer";
     /// <summary>O nome de um dos níveis de Triagens, ou null (sem triagem).</summary>
     public string? Triagem { get; set; }

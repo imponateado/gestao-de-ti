@@ -15,7 +15,7 @@
         data-titulo-editar="Tarefa"
         data-usuario="@Eu!.Id"
         data-chat="@Eu.ModoDeChat()"
-        data-padrao="@ParaJson(new { status = "A fazer", responsavel_id = "", projeto_id = "", quadro_id = "", coluna_id = "", triagem = "", sprint_id = "", abertura = Data(Relogio.Hoje), prazo = "" })"
+        data-padrao="@ParaJson(new { status = "A fazer", responsavel_id = "", projeto_id = "", quadro_id = "", coluna_id = "", triagem = "", sprint_id = "", abertura = Data(Relogio.Hoje), prazo = "", descricao = "" })"
         @Reabrir()>
   <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
   <h2></h2>
@@ -32,8 +32,7 @@
       @* Depois de salvar, volta para a tela que abriu o modal (a lista ou o quadro, com os filtros) *@
       <input type="hidden" name="_voltar" value="@(Context.Request.Path + Context.Request.QueryString)">
       <input type="hidden" name="_id">
-      @* O quadro e a coluna em que a tarefa nasce ou está (o "+ Criar tarefa" de uma coluna preenche) *@
-      <input type="hidden" name="quadro_id">
+      @* A coluna em que a tarefa nasce ou está (o "+ Criar tarefa" de uma coluna preenche); trocar o quadro a limpa (chat.js) *@
       <input type="hidden" name="coluna_id">
 
       @ListaDeErros()
@@ -41,26 +40,7 @@
       <div class="campos">
         <label># <input name="numero" disabled></label>
         <label>Título <input name="titulo" required maxlength="200" autocomplete="off"></label>
-        @if (Pode("tarefas.comentar"))
-        {
-          @* Só ao criar: vira a primeira mensagem da conversa (o chat.js cuida dos anexos) *@
-          <div class="campo-com-ferramentas" data-descricao data-so-sem="_id">
-            <label for="tarefa-descricao">Descrição (opcional)</label>
-            @if (Eu.FormatoDeTexto() is var formatoDaDescricao && formatoDaDescricao != Mensagem.TextoPuro)
-            {
-              @Ferramentas(formatoDaDescricao)
-            }
-            <textarea id="tarefa-descricao" name="descricao" rows="4" maxlength="@MensagemController.MaximoDoTexto"
-                      placeholder="Vira a primeira mensagem da conversa. @@ marca alguém."></textarea>
-            <ul class="anexos pendentes" data-anexos-pendentes hidden></ul>
-            <p class="chat-erro" role="alert" hidden></p>
-            <div class="chat-acoes">
-              <input type="file" name="anexos[]" multiple hidden data-anexos-arquivos
-                     data-maximo="@Anexo.MaximoPorMensagem" data-limite-kb="@Anexo.LimiteEmKb()">
-              <button aria-label="Anexar à descrição" class="botao so-icone" type="button" data-anexar title="Anexar: até @Anexo.MaximoPorMensagem arquivos de @(Anexo.LimiteEmKb() / 1024) MB cada">@Icone("anexar")</button>
-            </div>
-          </div>
-        }
+        <label>Descrição (opcional) <textarea name="descricao" rows="4" maxlength="@Tarefa.MaximoDaDescricao"></textarea></label>
         <label>Status
           <select name="status">
             @foreach (var status in Tarefa.StatusPossiveis)
@@ -94,6 +74,21 @@
             @foreach (var projeto in Model.Projetos)
             {
               <option value="@projeto.Id">@projeto.Nome</option>
+            }
+          </select>
+        </label>
+        @* Todo projeto tem quadro: escolher um acerta o outro (chat.js) *@
+        <label>Quadro
+          <select name="quadro_id">
+            <option value="">— sem quadro —</option>
+            @foreach (var projeto in Model.Projetos)
+            {
+              <optgroup label="@projeto.Nome" data-projeto="@projeto.Id">
+                @foreach (var quadro in Model.Quadros.Where(q => q.ProjetoId == projeto.Id))
+                {
+                  <option value="@quadro.Id">@quadro.Nome</option>
+                }
+              </optgroup>
             }
           </select>
         </label>

@@ -191,6 +191,26 @@ public class QuadroTest : TesteBase
     }
 
     [Fact]
+    public void Modal_da_tarefa_deixa_escolher_o_quadro_e_a_troca_vira_evento()
+    {
+        var principal = CriarQuadro();
+        Post("/quadros", new { projeto_id = principal.ProjetoId, nome = "Infra" });
+        var infra = Banco.Quadros.Include(q => q.Colunas).Single(q => q.Nome == "Infra");
+        Get("/kanban").AssertOk().AssertSee($"<optgroup label=\"Portal\" data-projeto=\"{principal.ProjetoId}\">", false)
+            .AssertSee($"<option value=\"{infra.Id}\">Infra</option>", false).AssertDontSee("<input type=\"hidden\" name=\"quadro_id\">", false);
+
+        // Como o formulário manda depois de escolher o quadro: sem coluna, que segue o status.
+        Post("/tarefas", new { titulo = "Trocar switch", status = "A fazer", projeto_id = principal.ProjetoId, quadro_id = infra.Id, coluna_id = "" }).AssertSessionHasNoErrors();
+        var tarefa = Banco.Tarefas.AsNoTracking().Single(t => t.Titulo == "Trocar switch");
+        Assert.Equal((infra.Id, infra.Colunas.Single(c => c.Status == "A fazer").Id), (tarefa.QuadroId, tarefa.ColunaId));
+
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Trocar switch", status = "A fazer", projeto_id = principal.ProjetoId, quadro_id = principal.Id, coluna_id = "" }).AssertSessionHasNoErrors();
+        var depois = Banco.Tarefas.AsNoTracking().Single(t => t.Id == tarefa.Id);
+        Assert.Equal((principal.Id, principal.Colunas.Single(c => c.Status == "A fazer").Id), (depois.QuadroId, depois.ColunaId));
+        Assert.True(Banco.Mensagens.Any(m => m.TarefaId == tarefa.Id && m.Texto == "Quadro: Infra → Principal"));
+    }
+
+    [Fact]
     public void Lista_gantt_e_tabela_tambem_separam_os_quadros()
     {
         var principal = CriarQuadro();

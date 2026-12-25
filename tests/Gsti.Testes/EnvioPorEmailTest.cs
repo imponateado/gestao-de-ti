@@ -114,10 +114,11 @@ public class EnvioPorEmailTest : TesteBase
     public void Envio_com_copias_assunto_mensagem_variaveis_e_anexos_da_tarefa()
     {
         var tarefa = TarefaComConexao();
+        tarefa.Descricao = "Toner acabou.";
         Servico<Disco>().Gravar("anexos/relatorio", "conteúdo"u8.ToArray());
         Banco.Mensagens.Add(new Mensagem
         {
-            TarefaId = tarefa.Id, Texto = "Toner acabou.",
+            TarefaId = tarefa.Id, Texto = "Ainda não trocado.",
             Anexos = [new Anexo { Nome = "relatorio.txt", Caminho = "anexos/relatorio", Tipo = "text/plain", Tamanho = 9 }],
         });
         Banco.SaveChanges();

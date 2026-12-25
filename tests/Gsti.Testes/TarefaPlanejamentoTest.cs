@@ -56,6 +56,23 @@ public class TarefaPlanejamentoTest : TesteBase
     }
 
     [Fact]
+    public void Banco_antigo_ganha_a_coluna_descricao_da_tarefa()
+    {
+        var tarefa = CriarTarefa("Antiga");
+        Banco.Database.ExecuteSqlRaw("alter table tarefas drop column descricao");
+        Assert.False(Banco.TemColuna("tarefas", "descricao"));
+        Banco.ChangeTracker.Clear();
+
+        Banco.CriarSeNaoExistir();
+        Banco.CriarSeNaoExistir();
+
+        Assert.True(Banco.TemColuna("tarefas", "descricao"));
+        var salva = Banco.Tarefas.AsNoTracking().Single(t => t.Id == tarefa.Id);
+        Assert.Equal("Antiga", salva.Titulo);
+        Assert.Null(salva.Descricao);
+    }
+
+    [Fact]
     public void Banco_antigo_troca_a_tabela_de_triagens_pelo_nome_na_tarefa()
     {
         var ids = new[] { "Emergência", "Pouco urgente", "Só urgente", "Pouco e nada", "Nada" }.Select(t => CriarTarefa(t).Id).ToArray();

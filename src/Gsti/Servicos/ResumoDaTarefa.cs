@@ -19,6 +19,7 @@ public static class ResumoDaTarefa
         string Data(DateOnly? d) => d?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
         var dados = new (string Nome, string Valor)[]
         {
+            ("Descrição", tarefa.Descricao ?? "—"),
             ("Status", tarefa.Status + (tarefa.Atrasada() ? " (atrasada)" : "")),
             ("Responsável", tarefa.Responsavel?.Nome ?? "—"),
             ("Projeto", tarefa.Projeto?.Nome ?? "—"),

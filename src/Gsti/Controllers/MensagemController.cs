@@ -111,7 +111,7 @@ public class MensagemController(Disco disco, RespostaPorEmail respostaPorEmail) 
         }
     }
 
-    /// <summary>Grava a mensagem com os anexos e notifica as pessoas marcadas. Também usado ao criar a tarefa com descrição; a transação é de quem chama.</summary>
+    /// <summary>Grava a mensagem com os anexos e notifica as pessoas marcadas; a transação é de quem chama.</summary>
     public static async Task<Mensagem> Gravar(Banco banco, Disco disco, int tarefaId, Pessoa autor, string texto, List<IFormFile> arquivos)
     {
         var mensagem = new Mensagem

@@ -458,7 +458,9 @@ dialog h2 {
   outline-offset: 1px;
 }
 
-.campos input:disabled {
+.campos input:disabled,
+.campos select:disabled,
+.campos textarea:disabled {
   background: var(--fundo-alt);
   color: var(--texto-fraco);
   border-color: var(--borda-fraca);
@@ -1881,16 +1883,6 @@ th[aria-sort="descending"]::after {
 
 .ferramentas+textarea {
   margin-top: -6px;
-}
-
-.campo-com-ferramentas {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-}
-
-.campo-com-ferramentas[hidden] {
-  display: none;
 }
 
 .mensagens>li {

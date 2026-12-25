@@ -2,15 +2,14 @@ using System.Globalization;
 using Gsti.Dados;
 using Gsti.Infra;
 using Gsti.Modelos;
-using Gsti.Servicos;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Gsti.Controllers;
 
-public class TarefaController(Disco disco) : ControladorBase
+public class TarefaController : ControladorBase
 {
-    public record Tela(List<Tarefa> Tarefas, List<Pessoa> Pessoas, List<Projeto> Projetos, List<SprintController.Linha> Sprints, List<Diretriz> Diretrizes,
+    public record Tela(List<Tarefa> Tarefas, List<Pessoa> Pessoas, List<Projeto> Projetos, List<Quadro> Quadros, List<SprintController.Linha> Sprints, List<Diretriz> Diretrizes,
         Dictionary<string, Pessoa> Apelidos);
 
     /// <summary>As tarefas e o que o modal da tarefa (Tarefa/_Modal) precisa para os campos. Também usado pelo quadro.</summary>
@@ -18,6 +17,8 @@ public class TarefaController(Disco disco) : ControladorBase
         tarefas,
         banco.PessoasAtivasEmOrdem(),
         banco.Projetos.ToList().EmOrdemAlfabetica(p => p.Nome),
+        // Por id: o primeiro de cada projeto é o mesmo que o Banco usa quando não vem quadro.
+        banco.Quadros.OrderBy(q => q.Id).ToList(),
         SprintController.DaMaisRecente(banco),
         // De todos os projetos: o chat.js mostra as da tarefa aberta.
         banco.DiretrizesVisiveisPara(eu),
@@ -32,6 +33,7 @@ public class TarefaController(Disco disco) : ControladorBase
     {
         ["id"] = tarefa.Id,
         ["titulo"] = tarefa.Titulo,
+        ["descricao"] = tarefa.Descricao ?? "",
         ["status"] = tarefa.Status,
         ["responsavel_id"] = tarefa.ResponsavelId,
         ["projeto_id"] = tarefa.ProjetoId,
@@ -58,18 +60,6 @@ public class TarefaController(Disco disco) : ControladorBase
         ValidarColuna(entrada, null);
         var relacionadas = RelacionadasDoFormulario(entrada);
 
-        // A descrição é a primeira mensagem da conversa: mesmas regras e mesma permissão do chat.
-        var descricao = entrada.Texto("descricao")?.Trim() ?? "";
-        var arquivos = MensagemController.Arquivos(entrada);
-        var descrita = descricao != "" || arquivos.Count > 0;
-        if (descrita && !Eu.TemPermissao("tarefas.comentar"))
-        {
-            return Proibido();
-        }
-        var validador = new Validador(entrada).Campo("descricao", Validador.ComoTexto, Validador.Max(MensagemController.MaximoDoTexto));
-        MensagemController.ValidarAnexos(validador, arquivos);
-        validador.Validar();
-
         using var transacao = Banco.Database.BeginTransaction();
         // A abertura é sempre o dia da criação e nunca vem do formulário.
         var tarefa = new Tarefa { Abertura = Relogio.Hoje };
@@ -77,16 +67,7 @@ public class TarefaController(Disco disco) : ControladorBase
         Banco.Tarefas.Add(tarefa);
         Banco.SaveChanges();
         Banco.RegistrarEvento(tarefa.Id, "Tarefa aberta.");
-        if (descrita)
-        {
-            await MensagemController.Gravar(Banco, disco, tarefa.Id, Eu, descricao, arquivos);
-        }
         SincronizarRelacionadas(tarefa, relacionadas ?? []);
-        // Depois de sincronizar, que desfaria as relações fora do formulário.
-        if (Eu.TemPermissao("tarefas.editar"))
-        {
-            MensagemController.RelacionarMencionadas(Banco, Eu, tarefa, descricao);
-        }
         transacao.Commit();
 
         return Voltar(Destino(entrada), "Tarefa criada.");
@@ -104,13 +85,14 @@ public class TarefaController(Disco disco) : ControladorBase
             return Proibido();
         }
 
-        var (tituloAntes, statusAntes, prazoAntes, triagemAntes) = (tarefa.Titulo, tarefa.Status, tarefa.Prazo, tarefa.Triagem);
+        var (tituloAntes, descricaoAntes, statusAntes, prazoAntes, triagemAntes) = (tarefa.Titulo, tarefa.Descricao, tarefa.Status, tarefa.Prazo, tarefa.Triagem);
         var (tagsAntes, checklistAntes) = (string.Join(", ", tarefa.Tags), tarefa.Checklist);
-        var (responsavelAntes, projetoAntes, sprintAntes) = (tarefa.ResponsavelId, tarefa.ProjetoId, tarefa.SprintId);
+        var (responsavelAntes, projetoAntes, quadroAntes, sprintAntes) = (tarefa.ResponsavelId, tarefa.ProjetoId, tarefa.QuadroId, tarefa.SprintId);
         // Com os excluídos: se o responsável, o projeto ou a sprint foram excluídos, o registro
         // de alteração ainda mostra de onde a tarefa saiu.
         string? NomeDaPessoa(int? id) => Banco.Pessoas.IgnoreQueryFilters().Where(p => p.Id == id).Select(p => p.Nome).FirstOrDefault();
         string? NomeDoProjeto(int? id) => Banco.Projetos.IgnoreQueryFilters().Where(p => p.Id == id).Select(p => p.Nome).FirstOrDefault();
+        string? NomeDoQuadro(int? id) => Banco.Quadros.IgnoreQueryFilters().Where(q => q.Id == id).Select(q => q.Nome).FirstOrDefault();
         string? NomeDaSprint(int? id) => Banco.Sprints.IgnoreQueryFilters().Where(s => s.Id == id).Select(s => s.Nome).FirstOrDefault();
 
         // Corpo JSON = edição parcial (o quadro, a matriz): só as chaves que vieram mudam. O formulário manda tudo.
@@ -131,6 +113,10 @@ public class TarefaController(Disco disco) : ControladorBase
         {
             Banco.RegistrarEvento(tarefa.Id, $"Título: «{tituloAntes}» → «{tarefa.Titulo}»");
         }
+        if (tarefa.Descricao != descricaoAntes)
+        {
+            Banco.RegistrarEvento(tarefa.Id, "Descrição alterada.");
+        }
         if (tarefa.Status != statusAntes)
         {
             Banco.RegistrarEvento(tarefa.Id, Mensagem.EventoDeStatus(statusAntes, tarefa.Status));
@@ -150,6 +136,11 @@ public class TarefaController(Disco disco) : ControladorBase
         if (tarefa.ProjetoId != projetoAntes)
         {
             Banco.RegistrarEvento(tarefa.Id, $"Projeto: {NomeDoProjeto(projetoAntes) ?? "nenhum"} → {NomeDoProjeto(tarefa.ProjetoId) ?? "nenhum"}");
+        }
+        // Mudou de projeto: o quadro muda junto e o evento acima já conta.
+        else if (tarefa.QuadroId != quadroAntes)
+        {
+            Banco.RegistrarEvento(tarefa.Id, $"Quadro: {NomeDoQuadro(quadroAntes) ?? "nenhum"} → {NomeDoQuadro(tarefa.QuadroId) ?? "nenhum"}");
         }
         if (tarefa.Prazo != prazoAntes)
         {
@@ -220,6 +211,7 @@ public class TarefaController(Disco disco) : ControladorBase
 
         new Validador(entrada)
             .Campo("titulo", Exigido("titulo", Validador.ComoTexto, Validador.Max(200)))
+            .Campo("descricao", Validador.ComoTexto, Validador.Max(Tarefa.MaximoDaDescricao))
             .Campo("status", Exigido("status", Validador.Em(Tarefa.StatusPossiveis)))
             .Campo("responsavel_id", Validador.Inteiro, Existe(banco.Pessoas.Where(p => p.Situacao == Pessoa.Ativa)))
             .Campo("projeto_id", Validador.Inteiro, Existe(banco.Projetos))
@@ -237,6 +229,7 @@ public class TarefaController(Disco disco) : ControladorBase
     public static void PreencherCampos(Tarefa tarefa, Entrada entrada, bool parcial = false)
     {
         if (!parcial || entrada.Tem("titulo")) tarefa.Titulo = entrada.Texto("titulo")!;
+        if (entrada.Tem("descricao")) tarefa.Descricao = entrada.Texto("descricao")?.Trim() is { Length: > 0 } descricao ? descricao : null;
         if (!parcial || entrada.Tem("status")) tarefa.Status = entrada.Texto("status")!;
         if (entrada.Tem("responsavel_id")) tarefa.ResponsavelId = entrada.Inteiro("responsavel_id");
         if (entrada.Tem("projeto_id")) tarefa.ProjetoId = entrada.Inteiro("projeto_id");
