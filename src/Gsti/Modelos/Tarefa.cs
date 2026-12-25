@@ -35,6 +35,9 @@ public class Tarefa : Registro, IExclusaoLogica
     public string? Triagem { get; set; }
     public int? ResponsavelId { get; set; }
     public Pessoa? Responsavel { get; set; }
+    /// <summary>Quem criou a tarefa; definido uma vez na criação e não muda depois.</summary>
+    public int? CriadorId { get; set; }
+    public Pessoa? Criador { get; set; }
     public DateOnly Abertura { get; set; }
     public DateOnly? Prazo { get; set; }
     public int? ProjetoId { get; set; }

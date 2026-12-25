@@ -39,18 +39,24 @@ public class CrudTest : TesteBase
     {
         var pessoa = Pessoa();
 
-        // A abertura enviada pelo formulário é ignorada: vale sempre o dia da criação.
-        Post("/tarefas", new { titulo = "Nova", status = "A fazer", responsavel_id = pessoa.Id, abertura = "2020-01-01" }).AssertRedirect("/kanban");
+        // A abertura e o criador enviados pelo formulário são ignorados: valem sempre o dia da criação e quem está logado.
+        Post("/tarefas", new { titulo = "Nova", status = "A fazer", responsavel_id = pessoa.Id, abertura = "2020-01-01", criador_id = pessoa.Id }).AssertRedirect("/kanban");
         var tarefa = Banco.Tarefas.Single();
         Assert.Equal("Nova", tarefa.Titulo);
         Assert.Equal(Relogio.Hoje, tarefa.Abertura);
+        Assert.Equal(_admin.Id, tarefa.CriadorId);
 
-        Put($"/tarefas/{tarefa.Id}", new { titulo = "Editada", status = "Concluída", responsavel_id = "", abertura = "2020-01-01" }).AssertRedirect("/kanban");
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Editada", status = "Concluída", responsavel_id = "", abertura = "2020-01-01", criador_id = pessoa.Id, criador = "Falso" }).AssertRedirect("/kanban");
         tarefa = Banco.Tarefas.Single();
         Assert.Equal("Editada", tarefa.Titulo);
         Assert.Equal("Concluída", tarefa.Status);
         Assert.Null(tarefa.ResponsavelId);
         Assert.Equal(Relogio.Hoje, tarefa.Abertura);
+        Assert.Equal(_admin.Id, tarefa.CriadorId);
+
+        Get("/kanban?visao=tabela").AssertOk()
+            .AssertSee("name=\"criador\" disabled", false)
+            .AssertSee("&quot;criador&quot;:&quot;Admin de Teste&quot;", false);
 
         // Criação e cada alteração viram linhas automáticas na conversa, em nome de quem fez.
         var eventos = Banco.Mensagens.Where(m => m.TarefaId == tarefa.Id).OrderBy(m => m.Id).ToList();
@@ -73,6 +79,21 @@ public class CrudTest : TesteBase
         Post("/tarefas", invalida).Seguir()
             .AssertSee("data-reabrir", false)
             .AssertSee("O campo título é obrigatório.");
+    }
+
+    [Fact]
+    public void Banco_antigo_prenche_o_criador_pela_abertura()
+    {
+        Post("/tarefas", new { titulo = "Antiga", status = "A fazer" }).AssertSessionHasNoErrors();
+        var tarefa = Banco.Tarefas.Single();
+        Assert.Equal(_admin.Id, tarefa.CriadorId);
+        Banco.Database.ExecuteSqlRaw("update tarefas set criador_id = null where id = {0}", tarefa.Id);
+        Banco.ChangeTracker.Clear();
+
+        Banco.CriarSeNaoExistir();
+        Banco.CriarSeNaoExistir();
+
+        Assert.Equal(_admin.Id, Banco.Tarefas.AsNoTracking().Single(t => t.Id == tarefa.Id).CriadorId);
     }
 
     [Fact]

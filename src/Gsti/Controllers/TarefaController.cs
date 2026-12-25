@@ -34,6 +34,7 @@ public class TarefaController : ControladorBase
         ["id"] = tarefa.Id,
         ["titulo"] = tarefa.Titulo,
         ["descricao"] = tarefa.Descricao ?? "",
+        ["criador"] = tarefa.Criador?.Nome ?? "—",
         ["status"] = tarefa.Status,
         ["responsavel_id"] = tarefa.ResponsavelId,
         ["projeto_id"] = tarefa.ProjetoId,
@@ -61,8 +62,8 @@ public class TarefaController : ControladorBase
         var relacionadas = RelacionadasDoFormulario(entrada);
 
         using var transacao = Banco.Database.BeginTransaction();
-        // A abertura é sempre o dia da criação e nunca vem do formulário.
-        var tarefa = new Tarefa { Abertura = Relogio.Hoje };
+        // A abertura e o criador são definidos na criação e nunca vêm do formulário.
+        var tarefa = new Tarefa { Abertura = Relogio.Hoje, CriadorId = Eu.Id };
         PreencherCampos(tarefa, entrada);
         Banco.Tarefas.Add(tarefa);
         Banco.SaveChanges();

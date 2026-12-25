@@ -154,7 +154,8 @@ public class RecebimentoDeEmails(Banco banco, LeitorDeEml leitor, Disco disco, C
         }
 
         await using var transacao = await banco.Database.BeginTransactionAsync();
-        var tarefa = new Tarefa { Abertura = Relogio.Hoje };
+        // Aprovado por alguém = quem aprovou; direto no endereço do quadro (em segundo plano) = dono da caixa.
+        var tarefa = new Tarefa { Abertura = Relogio.Hoje, CriadorId = banco.UsuarioAtualId ?? banco.ConexaoDe(email)?.PessoaId };
         preencher(tarefa);
         banco.Tarefas.Add(tarefa);
         banco.SaveChanges();

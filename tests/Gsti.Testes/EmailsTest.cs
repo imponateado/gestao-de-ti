@@ -339,7 +339,7 @@ public class EmailsTest : TesteBase
             .Seguir().AssertSee("criada a partir do e-mail");
 
         var tarefa = Banco.Tarefas.Single();
-        Assert.Equal(("Impressora do 3º andar", (int?)_eu.Id, (DateOnly?)new DateOnly(2026, 11, 20)), (tarefa.Titulo, tarefa.ResponsavelId, tarefa.Prazo));
+        Assert.Equal(("Impressora do 3º andar", (int?)_eu.Id, (DateOnly?)new DateOnly(2026, 11, 20), _eu.Id), (tarefa.Titulo, tarefa.ResponsavelId, tarefa.Prazo, tarefa.CriadorId));
 
         var conversa = GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertOk()
             .AssertJsonPath("0.autor", "João Cliente <joao@cliente.com>")
@@ -810,7 +810,7 @@ public class EmailsTest : TesteBase
         await Buscar(conexao);
 
         var tarefa = Banco.Tarefas.Single(t => t.ProjetoId == projeto.Id);
-        Assert.Equal(("Login quebrado #nova", "Backlog", ana.Id), (tarefa.Titulo, tarefa.Status, tarefa.ResponsavelId));
+        Assert.Equal(("Login quebrado #nova", "Backlog", ana.Id, _eu.Id), (tarefa.Titulo, tarefa.Status, tarefa.ResponsavelId, tarefa.CriadorId));
         Assert.Equal(["portal"], tarefa.Tags);
         Assert.Contains(MensagensDa(tarefa), m => m.Texto.Trim() == "Não entra.");
         Assert.Equal(EmailRecebido.Aprovado, Banco.EmailsRecebidos.Single(e => e.IdExterno == "m1").Situacao);

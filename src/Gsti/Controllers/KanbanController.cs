@@ -189,7 +189,7 @@ public class KanbanController : ControladorBase
 
     /// <summary>Os cards (tarefa, mensagens, anexos) de uma consulta de tarefas, com o que o card mostra. </summary>
     public static List<Card> Cards(IQueryable<Tarefa> consulta) => consulta
-        .Include(t => t.Responsavel).Include(t => t.Projeto).Include(t => t.Sprint)
+        .Include(t => t.Responsavel).Include(t => t.Criador).Include(t => t.Projeto).Include(t => t.Sprint)
         .Include(t => t.RelacionadasComoA).Include(t => t.RelacionadasComoB)
         .AsSplitQuery()
         .Select(t => new Card(t, t.Mensagens.Count(m => m.Tipo == Mensagem.TipoMensagem), t.Mensagens.SelectMany(m => m.Anexos).Count(),

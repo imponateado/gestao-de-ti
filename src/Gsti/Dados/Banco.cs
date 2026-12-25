@@ -90,6 +90,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.ToTable("tarefas");
             e.HasQueryFilter(t => t.DeletedAt == null);
             e.HasOne(t => t.Responsavel).WithMany().HasForeignKey(t => t.ResponsavelId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(t => t.Criador).WithMany().HasForeignKey(t => t.CriadorId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(t => t.Projeto).WithMany(p => p.Tarefas).HasForeignKey(t => t.ProjetoId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(t => t.Sprint).WithMany(s => s.Tarefas).HasForeignKey(t => t.SprintId).OnDelete(DeleteBehavior.SetNull);
             e.HasMany(t => t.Mensagens).WithOne(m => m.Tarefa).HasForeignKey(m => m.TarefaId).OnDelete(DeleteBehavior.Cascade);
@@ -525,6 +526,25 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         {
             Database.ExecuteSqlRaw("alter table tarefas add column descricao text null");
         }
+
+        if (!TemColuna("tarefas", "criador_id"))
+        {
+            Database.ExecuteSqlRaw("""
+                alter table tarefas add column criador_id integer null references pessoas ("id") on delete set null;
+                create index if not exists "IX_tarefas_criador_id" on tarefas ("criador_id");
+                """);
+        }
+
+        // Tarefas antigas: o criador é quem assinou a linha automática de abertura (quando ela tem autor).
+        Database.ExecuteSqlRaw("""
+            update tarefas set criador_id = (
+                select m.autor_id from mensagens m
+                where m.tarefa_id = tarefas.id and m.tipo = 'evento'
+                  and m.texto in ('Tarefa aberta.', 'Tarefa aberta a partir de um e-mail.')
+                  and m.autor_id is not null
+                order by m.id limit 1)
+            where criador_id is null
+            """);
 
         // Ferramentas de planejamento, uma vez só (user_version < 1): senão uma permissão que o admin
         // tirou voltaria a cada inicialização. Todo papel ganha o padrão novo; os extras, só o Gestor.
