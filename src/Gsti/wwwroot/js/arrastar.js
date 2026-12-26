@@ -30,7 +30,7 @@
 
   function contar(zona) {
     if (!zona.id) return;
-    const total = zona.querySelectorAll('[data-arrastavel]').length;
+    const total = zona.querySelectorAll('[data-arrastavel]:not([hidden])').length;
     for (const contador of document.querySelectorAll(`[data-contador][data-de="${zona.id}"]`)) {
       contador.dataset.contador = total;
       contador.textContent = total;

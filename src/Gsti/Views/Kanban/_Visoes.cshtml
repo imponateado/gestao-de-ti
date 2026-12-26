@@ -83,7 +83,7 @@ else
           <ul>
             @foreach (var t in cards.Select(c => c.Tarefa))
             {
-              <li class="lista-linha">
+              <li class="lista-linha" data-tarefa-id="@t.Id">
                 <span class="lista-nome">
                   <span class="card-numero">#@t.Numero()</span>
                   <button class="visao-titulo" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@t.Titulo</button>
@@ -121,9 +121,8 @@ else
 
   case "tabela":
     {
-    @* A antiga tela de Tarefas: todas as tarefas (também as concluídas há mais tempo), agrupadas por status e com o filtro. *@
+    @* A antiga tela de Tarefas: todas as tarefas (também as concluídas há mais tempo), agrupadas por status. *@
     var tabela = tarefas.OrderBy(t => Array.IndexOf(Tarefa.OrdemNaLista, t.Status)).ThenBy(t => t.Id).ToList();
-    @Filtros("Status")
 
     <div class="rolagem">
       <table>
@@ -146,7 +145,7 @@ else
           @foreach (var tarefa in tabela)
           {
             var relacionadas = tarefa.Relacionadas();
-            <tr>
+            <tr data-tarefa-id="@tarefa.Id">
               <td class="fraco">@tarefa.Numero()</td>
               @* Só a cor: o título da triagem aparece ao passar o mouse, no filtro e no modal *@
               <td @(Se(tarefa.Triagem is null, "class=\"fraco\"")) data-ordem="@(tarefa.Triagem ?? "—")" data-valores="@(tarefa.Triagem ?? "—")">@if (tarefa.NivelDaTriagem() is { } nivel) {@CorDaTriagem(nivel)} else {<text>—</text>}</td>
@@ -221,7 +220,7 @@ else
             {
               foreach (var t in doDia)
               {
-                <button class="visao-evento @(t.Atrasada() ? "vencendo" : "")" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@CorDaTriagem(t.NivelDaTriagem()) @t.Titulo</button>
+                <button class="visao-evento @(t.Atrasada() ? "vencendo" : "")" type="button" data-tarefa-id="@t.Id" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@CorDaTriagem(t.NivelDaTriagem()) @t.Titulo</button>
               }
             }
           </div>
@@ -234,7 +233,7 @@ else
           <span class="visao-nota">Sem prazo:</span>
           @foreach (var t in semPrazo)
           {
-            <button class="visao-evento" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@CorDaTriagem(t.NivelDaTriagem()) @t.Titulo</button>
+            <button class="visao-evento" type="button" data-tarefa-id="@t.Id" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@CorDaTriagem(t.NivelDaTriagem()) @t.Titulo</button>
           }
         </div>
       }
@@ -290,10 +289,10 @@ else
               var inicio = cortaInicio ? de : Inicio(t);
               var fim = cortaFim ? ate : Fim(t);
               if (fim < inicio) fim = inicio; // venceu antes da janela: fica um toco no primeiro dia, marcado como atrasado
-              <button class="gantt-tarefa" type="button" style="grid-row: @linha" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))"
+              <button class="gantt-tarefa" type="button" style="grid-row: @linha" data-tarefa-id="@t.Id" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))"
                       title="#@t.Numero() @t.Titulo">#@t.Numero() @t.Titulo</button>
               <div class="gantt-barra @(t.Atrasada() ? "vencendo" : "") @(t.Status == "Concluída" ? "concluida" : "") @(t.Prazo is null ? "sem-prazo" : "")"
-                   style="grid-row: @linha; grid-column: @Coluna(inicio) / span @(fim.DayNumber - inicio.DayNumber + 1)"
+                   data-tarefa-id="@t.Id" style="grid-row: @linha; grid-column: @Coluna(inicio) / span @(fim.DayNumber - inicio.DayNumber + 1)"
                    title="@t.Titulo: @Data(t.Abertura) a @(t.Prazo is null ? "sem prazo" : Data(t.Prazo)) · @t.Status">@if (cortaInicio) {@Icone("antes")}@CorDaTriagem(t.NivelDaTriagem())<span>@t.Status@(t.Prazo is null ? " · sem prazo" : "")</span>@if (cortaFim) {<span class="gantt-continua">@Icone("depois")</span>}</div>
             }
           </div>
@@ -312,7 +311,7 @@ else
       <ol class="visao-atividade">
         @foreach (var e in Model.Eventos)
         {
-          <li>
+          <li data-tarefa-id="@e.TarefaId">
             <time datetime="@e.CreatedAt?.ToString("yyyy-MM-ddTHH:mm")">@e.CreatedAt?.ToString("dd/MM HH:mm")</time>
             <span class="visao-meta">@(e.Autor?.Nome ?? e.AutorNome ?? "Sistema")</span>
             <span><span class="card-numero">#@e.Tarefa!.Numero()</span> @e.Tarefa.Titulo</span>

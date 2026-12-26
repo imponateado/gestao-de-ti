@@ -25,6 +25,9 @@
   @await Html.PartialAsync("~/Views/Kanban/_Abas.cshtml", (Model.Visao, filtro))
 </div>
 
+@* Filtro cliente das tarefas, único para todas as visões do Kanban. *@
+@Filtros("Status")
+
 @if (Model.Visao != "quadro")
 {
   @await Html.PartialAsync("~/Views/Kanban/_Visoes.cshtml", Model)
@@ -71,6 +74,9 @@ else
 {
   @await Html.PartialAsync("~/Views/Shared/_EnviarEmail.cshtml")
 }
+
+@* Os valores das tarefas para o filtro cliente, no fim do conteúdo para não aparecer antes das visões. *@
+<div hidden data-filtros-tarefas="@ParaJson(Model.DadosDoFiltro())"></div>
 
 @await Html.PartialAsync("~/Views/Tarefa/_Modal.cshtml", Model.Tarefas)
 

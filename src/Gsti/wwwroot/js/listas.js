@@ -2,7 +2,6 @@
 // A escolha fica guardada enquanto a aba do navegador estiver aberta, para não se perder ao salvar algo.
 (() => {
   const tabelas = [...document.querySelectorAll('main table')].filter((tabela) => tabela.tHead && tabela.tBodies[0]);
-  if (!tabelas.length) return;
 
   const chave = `listas:${location.pathname}`;
   let estado = { projeto: '', valor: '', ordens: {} };
@@ -18,6 +17,7 @@
   // ---------- Ordenação: clicar no nome da coluna ----------
   const VAZIOS = ['', '—', 'nenhum', 'nenhuma', 'nunca'];
   const comparador = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
+  const simples = (texto) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
   // Valor usado para comparar: data-ordem da célula, se houver; senão o texto (datas viram ano-mês-dia).
   const valorDaCelula = (linha, coluna) => {
@@ -123,10 +123,210 @@
     return [textoDe(celula)];
   };
 
-  [...document.querySelectorAll('[data-filtros]')].forEach((barra, numero) => {
-    const tabela = tabelas.find((t) => barra.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING);
+  // ---------- Filtro das visões do Kanban: as tarefas vêm em data-filtros-tarefas ----------
+  // Cada item de tarefa em qualquer visão traz [data-tarefa-id]; o filtro só esconde esses itens e acerta
+  // contadores, grupos da Lista, rodapés/aviso das Tabelas, "sem prazo" do Calendário e a Atividade.
+  function filtroDeTarefas(barra, numero, dados) {
+    const tarefas = dados.tarefas ?? {};
+    const colunas = (dados.colunas ?? []).map((coluna) => ({ nome: coluna.nome, abas: coluna.abas ?? [] }));
+    if (!Object.keys(tarefas).length || !colunas.length) return;
+
+    const selecao = barra.querySelector('[data-filtro-coluna]');
+    const abas = barra.querySelector('.filtro-abas');
+    const ativos = barra.querySelector('[data-filtros-ativos]');
+    for (const { nome } of colunas) selecao.add(new Option(nome, nome));
+
+    const guardado = estado.filtros[numero] ?? {};
+    const filtro = { coluna: guardado.coluna, valores: { ...(guardado.valores ?? {}) }, busca: guardado.busca ?? '' };
+    if (guardado.valor != null && guardado.coluna) filtro.valores[guardado.coluna] ??= guardado.valor;
+    if (!colunas.some((c) => c.nome === filtro.coluna)) {
+      filtro.coluna = colunas.find((c) => c.nome === barra.dataset.colunaPadrao)?.nome ?? colunas[0].nome;
+    }
+
+    const colunaAtual = () => colunas.find((c) => c.nome === filtro.coluna);
+    const valorDe = (nome) => filtro.valores[nome] ?? null;
+    const valoresDeTarefa = (tarefa, nome) => String(tarefa?.valores?.[nome] ?? '').split('|').filter(Boolean);
+    const textos = new Map(Object.entries(tarefas).map(([id, tarefa]) =>
+      [id, simples([tarefa.titulo ?? '', ...Object.values(tarefa.valores ?? {})].join(' '))]));
+    const busca = barra.querySelector('[data-filtro-busca]');
+    const passaNaBusca = (id) => simples(filtro.busca).split(/\s+/).filter(Boolean)
+      .every((palavra) => textos.get(id)?.includes(palavra));
+
+    const valoresDaColuna = (coluna) => {
+      const fixos = coluna.abas;
+      const achados = new Set(Object.values(tarefas).flatMap((tarefa) => valoresDeTarefa(tarefa, coluna.nome)));
+      const resto = [...achados].filter((v) => !fixos.includes(v)).sort((a, b) => {
+        const vazioA = VAZIOS.includes(a.toLowerCase());
+        const vazioB = VAZIOS.includes(b.toLowerCase());
+        if (vazioA !== vazioB) return vazioA ? 1 : -1;
+        const data = (v) => v.replace(/^(\d{2})\/(\d{2})\/(\d{4})/, '$3-$2-$1');
+        return comparador.compare(data(a), data(b));
+      });
+      return [...fixos, ...resto];
+    };
+    const filtradas = () => colunas.filter(({ nome }) => valorDe(nome) !== null);
+
+    const ajustarEstrutura = (emUso) => {
+      // Contadores das colunas do Quadro e dos quadrantes da matriz.
+      for (const zona of document.querySelectorAll('[data-soltar][id]')) {
+        const visiveis = [...zona.querySelectorAll('[data-itens] > [data-tarefa-id]')].filter((item) => !item.hidden).length;
+        for (const contador of document.querySelectorAll(`[data-contador][data-de="${CSS.escape(zona.id)}"]`)) {
+          contador.dataset.contador = visiveis;
+          contador.textContent = visiveis;
+        }
+      }
+      // Lista: grupo sem linha visível some; os totais de grupo e de seção acompanham.
+      for (const grupo of document.querySelectorAll('.lista-grupo')) {
+        const visiveis = [...grupo.querySelectorAll('.lista-linha')].filter((linha) => !linha.hidden).length;
+        grupo.hidden = visiveis === 0;
+        const total = grupo.querySelector(':scope > summary .lista-total');
+        if (total) total.textContent = `${visiveis} ${visiveis === 1 ? 'tarefa' : 'tarefas'}`;
+      }
+      for (const secao of document.querySelectorAll('.lista-projeto, .quadro-secao')) {
+        const ids = new Set([...secao.querySelectorAll('[data-tarefa-id]')].filter((item) => !item.hidden).map((item) => item.dataset.tarefaId));
+        const total = secao.querySelector(':scope > header .lista-total');
+        if (total) total.textContent = `${ids.size} ${ids.size === 1 ? 'tarefa' : 'tarefas'}`;
+      }
+      // Tabela: aviso de vazio e rodapé por tabela.
+      for (const tabela of document.querySelectorAll('main table')) {
+        const corpo = tabela.tBodies[0];
+        if (!corpo) continue;
+        const linhas = [...corpo.rows].filter((linha) => linha.dataset.tarefaId);
+        if (!linhas.length) continue;
+        const visiveis = linhas.filter((linha) => !linha.hidden).length;
+        let aviso = corpo.querySelector('tr[data-sem-resultado]');
+        if (!aviso) {
+          aviso = corpo.insertRow();
+          aviso.dataset.semResultado = '1';
+          const celula = aviso.insertCell();
+          celula.className = 'vazio';
+          celula.colSpan = tabela.tHead.rows[0].cells.length;
+          celula.textContent = 'Nada encontrado com esse filtro';
+        }
+        aviso.hidden = visiveis > 0;
+        const rodape = tabela.closest('.rolagem')?.nextElementSibling;
+        if (rodape?.classList.contains('rodape')) {
+          rodape.dataset.total ??= rodape.textContent.trim().replace(/\s+/g, ' ');
+          rodape.textContent = emUso.length || filtro.busca.trim() !== '' ? `${rodape.dataset.total} · mostrando ${visiveis}` : rodape.dataset.total;
+        }
+      }
+      // Calendário: "Sem prazo:" some se tudo dele foi filtrado.
+      for (const bloco of document.querySelectorAll('.visao-sem-prazo')) {
+        bloco.hidden = !bloco.querySelector('[data-tarefa-id]:not([hidden])');
+      }
+      // Atividade: aviso quando o filtro esconde todos os eventos.
+      const atividade = document.querySelector('.visao-atividade');
+      if (atividade) {
+        const visiveis = [...atividade.children].some((item) => !item.hidden);
+        let aviso = atividade.nextElementSibling?.matches?.('[data-vazio-filtro]') ? atividade.nextElementSibling : null;
+        if (!aviso) {
+          aviso = document.createElement('p');
+          aviso.className = 'quadro-vazio';
+          aviso.dataset.vazioFiltro = '';
+          aviso.textContent = 'Nenhuma atividade com estes filtros.';
+          atividade.after(aviso);
+        }
+        aviso.hidden = visiveis;
+      }
+    };
+
+    const aplicar = () => {
+      const emUso = filtradas();
+      for (const item of document.querySelectorAll('[data-tarefa-id]')) {
+        const tarefa = tarefas[item.dataset.tarefaId];
+        item.hidden = !tarefa
+          || !emUso.every(({ nome }) => valoresDeTarefa(tarefa, nome).includes(valorDe(nome)))
+          || !passaNaBusca(item.dataset.tarefaId);
+      }
+      for (const aba of abas.children) {
+        aba.setAttribute('aria-pressed', String((aba.dataset.valor ?? null) === valorDe(filtro.coluna)));
+      }
+      for (const opcao of selecao.options) {
+        opcao.textContent = valorDe(opcao.value) === null ? opcao.value : `${opcao.value} •`;
+      }
+      desenharAtivos(emUso);
+      ajustarEstrutura(emUso);
+      estado.filtros[numero] = filtro;
+      guardar();
+    };
+
+    const escolher = (nome, valor) => {
+      if (valor === null) delete filtro.valores[nome];
+      else filtro.valores[nome] = valor;
+    };
+
+    const desenharAtivos = (emUso) => {
+      ativos.replaceChildren();
+      for (const { nome } of emUso) {
+        const etiqueta = document.createElement('button');
+        etiqueta.type = 'button';
+        etiqueta.className = 'filtro-ativo';
+        etiqueta.title = `Tirar o filtro de ${nome}`;
+        etiqueta.append(`${nome}: ${valorDe(nome)} `);
+        const x = document.createElement('span');
+        x.setAttribute('aria-hidden', 'true');
+        x.textContent = '×';
+        etiqueta.append(x);
+        etiqueta.addEventListener('click', () => { escolher(nome, null); aplicar(); });
+        ativos.append(etiqueta);
+      }
+      if (emUso.length > 1) {
+        const limpar = document.createElement('button');
+        limpar.type = 'button';
+        limpar.className = 'filtro-limpar';
+        limpar.textContent = 'Limpar filtros';
+        limpar.addEventListener('click', () => { filtro.valores = {}; aplicar(); });
+        ativos.append(limpar);
+      }
+      ativos.hidden = emUso.length === 0;
+    };
+
+    for (const coluna of colunas) {
+      const valor = valorDe(coluna.nome);
+      if (valor !== null && !valoresDaColuna(coluna).includes(valor)) escolher(coluna.nome, null);
+    }
+    for (const nome of Object.keys(filtro.valores)) {
+      if (!colunas.some((c) => c.nome === nome)) delete filtro.valores[nome];
+    }
+
+    const montarAbas = () => {
+      abas.replaceChildren();
+      const criar = (rotulo, valor) => {
+        const aba = document.createElement('button');
+        aba.type = 'button';
+        aba.textContent = rotulo;
+        if (valor !== null) aba.dataset.valor = valor;
+        aba.addEventListener('click', () => animado(() => { escolher(filtro.coluna, valor); aplicar(); }));
+        abas.append(aba);
+      };
+      criar('Todos', null);
+      valoresDaColuna(colunaAtual()).forEach((valor) => criar(valor, valor));
+      aplicar();
+    };
+
+    selecao.value = filtro.coluna;
+    selecao.addEventListener('change', () => { filtro.coluna = selecao.value; montarAbas(); });
+    busca.value = filtro.busca;
+    busca.addEventListener('input', () => { filtro.busca = busca.value; aplicar(); });
+    barra.hidden = false;
+    montarAbas();
+  }
+
+  const barras = [...document.querySelectorAll('[data-filtros]')];
+  const dadosDasTarefas = document.querySelector('[data-filtros-tarefas]')?.dataset.filtrosTarefas;
+  barras.forEach((barra, numero) => {
+    if (dadosDasTarefas) {
+      filtroDeTarefas(barra, numero, JSON.parse(dadosDasTarefas));
+      return;
+    }
+    // Uma barra vale para as tabelas que vêm depois dela até a próxima barra (o Kanban empilha uma tabela por quadro).
+    const proximaBarra = barras[numero + 1] ?? null;
+    const tabelasDaBarra = tabelas.filter((t) => (barra.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING)
+      && (!proximaBarra || (t.compareDocumentPosition(proximaBarra) & Node.DOCUMENT_POSITION_FOLLOWING)));
+    const tabela = tabelasDaBarra[0];
     if (!tabela) return;
-    const linhas = linhasDe(tabela);
+    const linhasPorTabela = new Map(tabelasDaBarra.map((t) => [t, linhasDe(t)]));
+    const linhas = [...linhasPorTabela.values()].flat();
     const cabecalhos = [...tabela.tHead.rows[0].cells];
     // Colunas que servem de filtro: ficam de fora "#", "Ações" e as marcadas com data-sem-filtro
     // (título, nome, e-mail: cada linha tem o seu, não agrupam nada).
@@ -155,7 +355,6 @@
 
     // Busca: procura o que foi digitado em todas as colunas da linha (menos "Ações"), sem
     // diferenciar maiúsculas nem acentos. Cada palavra digitada precisa aparecer em algum lugar.
-    const simples = (texto) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const indiceAcoes = cabecalhos.findIndex((th) => th.textContent.trim() === 'Ações');
     const textoDaLinha = new Map(linhas.map((linha) => [linha, simples(
       [...linha.cells].filter((_, i) => i !== indiceAcoes)
@@ -184,11 +383,8 @@
 
     const aplicar = () => {
       const emUso = filtradas();
-      let visiveis = 0;
       for (const linha of linhas) {
-        const passaNasAbas = emUso.every(({ nome, indice }) => valoresDe(linha.cells[indice]).includes(valorDe(nome)));
-        linha.hidden = !(passaNasAbas && passaNaBusca(linha));
-        if (!linha.hidden) visiveis++;
+        linha.hidden = !(emUso.every(({ nome, indice }) => valoresDe(linha.cells[indice]).includes(valorDe(nome))) && passaNaBusca(linha));
       }
       for (const aba of abas.children) {
         aba.setAttribute('aria-pressed', String((aba.dataset.valor ?? null) === valorDe(filtro.coluna)));
@@ -199,23 +395,27 @@
       }
       desenharAtivos(emUso);
 
-      // Nada passou no filtro: uma linha de aviso no lugar.
-      let aviso = tabela.tBodies[0].querySelector('tr[data-sem-resultado]');
-      if (!aviso) {
-        aviso = tabela.tBodies[0].insertRow();
-        aviso.dataset.semResultado = '1';
-        const celula = aviso.insertCell();
-        celula.className = 'vazio';
-        celula.colSpan = cabecalhos.length;
-        celula.textContent = 'Nada encontrado com esse filtro';
-      }
-      aviso.hidden = visiveis > 0;
+      for (const [tabelaAtual, linhasDaTabela] of linhasPorTabela) {
+        if (linhasDaTabela.length === 0) continue;
+        const visiveis = linhasDaTabela.filter((linha) => !linha.hidden).length;
+        // Nada passou no filtro: uma linha de aviso no lugar.
+        let aviso = tabelaAtual.tBodies[0].querySelector('tr[data-sem-resultado]');
+        if (!aviso) {
+          aviso = tabelaAtual.tBodies[0].insertRow();
+          aviso.dataset.semResultado = '1';
+          const celula = aviso.insertCell();
+          celula.className = 'vazio';
+          celula.colSpan = cabecalhos.length;
+          celula.textContent = 'Nada encontrado com esse filtro';
+        }
+        aviso.hidden = visiveis > 0;
 
-      // O rodapé da tabela ("4 tarefas") avisa quantas estão aparecendo.
-      const rodape = tabela.closest('.rolagem')?.nextElementSibling;
-      if (rodape?.classList.contains('rodape')) {
-        rodape.dataset.total ??= rodape.textContent.trim().replace(/\s+/g, ' ');
-        rodape.textContent = emUso.length || filtro.busca.trim() !== '' ? `${rodape.dataset.total} · mostrando ${visiveis}` : rodape.dataset.total;
+        // O rodapé da tabela ("4 tarefas") avisa quantas estão aparecendo.
+        const rodape = tabelaAtual.closest('.rolagem')?.nextElementSibling;
+        if (rodape?.classList.contains('rodape')) {
+          rodape.dataset.total ??= rodape.textContent.trim().replace(/\s+/g, ' ');
+          rodape.textContent = emUso.length || filtro.busca.trim() !== '' ? `${rodape.dataset.total} · mostrando ${visiveis}` : rodape.dataset.total;
+        }
       }
 
       estado.filtros[numero] = filtro;

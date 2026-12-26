@@ -70,6 +70,42 @@ public class KanbanController : ControladorBase
         string Visao, DateOnly Mes, List<Mensagem> Eventos, Quadro? Quadro = null, List<Quadro>? Quadros = null, List<string>? Caixas = null, List<Secao>? Secoes = null)
     {
         public IEnumerable<Card> Todos => Colunas.SelectMany(c => c.Cards);
+
+        /// <summary>Os valores de cada tarefa para o filtro cliente (as mesmas colunas filtráveis da Tabela).</summary>
+        public object DadosDoFiltro()
+        {
+            string Data(DateOnly? data) => data?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
+            var nomesDosQuadros = (Quadros ?? []).ToDictionary(q => q.Id, q => q.Nome);
+            var colunas = new object[]
+            {
+                new { nome = "Triagem" },
+                new { nome = "Status", abas = Tarefa.OrdemNaLista },
+                new { nome = "Projeto" },
+                new { nome = "Quadro" },
+                new { nome = "Sprint" },
+                new { nome = "Responsável" },
+                new { nome = "Abertura" },
+                new { nome = "Prazo" },
+            };
+            var tarefas = Todos.Select(c => c.Tarefa).DistinctBy(t => t.Id).ToDictionary(
+                t => t.Id.ToString(CultureInfo.InvariantCulture),
+                t => new
+                {
+                    titulo = t.Titulo,
+                    valores = new Dictionary<string, string>
+                    {
+                        ["Triagem"] = t.Triagem ?? "—",
+                        ["Status"] = t.Status + (t.Atrasada() ? "|Atrasada" : ""),
+                        ["Projeto"] = t.Projeto?.Nome ?? "—",
+                        ["Quadro"] = t.QuadroId is { } id && nomesDosQuadros.TryGetValue(id, out var quadro) ? quadro : "—",
+                        ["Sprint"] = t.Sprint?.Nome ?? "—",
+                        ["Responsável"] = t.Responsavel?.Nome ?? "—",
+                        ["Abertura"] = Data(t.Abertura),
+                        ["Prazo"] = Data(t.Prazo),
+                    },
+                });
+            return new { colunas, tarefas };
+        }
     }
 
     [HttpGet("/kanban"), Pode("tarefas.ver")]

@@ -136,6 +136,23 @@ public class KanbanTest : TesteBase
     }
 
     [Fact]
+    public void Visoes_do_kanban_tem_os_dados_do_filtro_de_tarefas()
+    {
+        EntrarComo();
+        var tarefa = CriarTarefa("Filtrável", extra: t => t.Triagem = "Urgente + Importante");
+        Banco.RegistrarEvento(tarefa.Id, "Status: A fazer → Em andamento");
+
+        foreach (var visao in new[] { "quadro", "lista", "tabela", "calendario", "gantt", "eisenhower", "atividade" })
+        {
+            Get($"/kanban?visao={visao}").AssertOk().AssertSee($"data-tarefa-id=\"{tarefa.Id}\"", false);
+        }
+        Get("/kanban?visao=tabela").AssertOk()
+            .AssertSee("data-filtros-tarefas=\"", false)
+            .AssertSee("&quot;Status&quot;:&quot;A fazer&quot;", false)
+            .AssertSee("&quot;Triagem&quot;:&quot;Urgente &#x2B; Importante&quot;", false);
+    }
+
+    [Fact]
     public void Menu_mostra_o_kanban_no_grupo_planejamento()
     {
         EntrarComo();

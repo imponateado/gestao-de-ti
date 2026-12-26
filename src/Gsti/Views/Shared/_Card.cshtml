@@ -6,7 +6,7 @@
     var podeEditar = Pode("tarefas.editar");
     var prazoVencendo = tarefa.Prazo is { } prazo && tarefa.Status != "Concluída" && prazo <= Relogio.Hoje;
 }
-<li class="card card-tarefa" @(Se(podeEditar, $"data-arrastavel data-url=\"/tarefas/{tarefa.Id}\" draggable=\"true\"")) @(Se(card.DeEmail && Pode("emails.usar"), "data-de-email"))>
+<li class="card card-tarefa" data-tarefa-id="@tarefa.Id" @(Se(podeEditar, $"data-arrastavel data-url=\"/tarefas/{tarefa.Id}\" draggable=\"true\"")) @(Se(card.DeEmail && Pode("emails.usar"), "data-de-email"))>
   @if (tarefa.NivelDaTriagem() is { } triagem)
   {
     <div class="card-topo">

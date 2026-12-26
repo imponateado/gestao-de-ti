@@ -115,8 +115,15 @@
   text-align: center;
 }
 
-.quadro-cards:has(.card) .quadro-vazio {
+.quadro-cards:has(.card:not([hidden])) .quadro-vazio {
   display: none;
+}
+
+/* Filtro cliente: item de tarefa escondido some do layout mesmo com display próprio. */
+[data-tarefa-id][hidden],
+.visao-sem-prazo[hidden],
+.lista-grupo[hidden] {
+  display: none !important;
 }
 
 .quadro-coluna.alvo {
