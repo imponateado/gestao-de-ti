@@ -634,6 +634,17 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             TrocarTriagemPeloNome();
         }
 
+        // Nomes antigos das triagens → nome do quadrante (urgente/importante).
+        Database.ExecuteSqlRaw("""
+            update tarefas set triagem = case triagem
+                when 'Emergência' then 'Urgente + Importante'
+                when 'Urgência' then 'Urgente + Não importante'
+                when 'Importante' then 'Não urgente + Importante'
+                when 'Não urgente' then 'Não urgente + Não importante'
+                else triagem end
+            where triagem in ('Emergência', 'Urgência', 'Importante', 'Não urgente')
+            """);
+
         // "Aberta" deixou de existir: a tarefa ainda não começada é "A fazer".
         Database.ExecuteSqlRaw("update tarefas set status = 'A fazer' where status = 'Aberta'");
     }
@@ -658,7 +669,16 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     {
         string Marcada(string coluna) => TemColuna("tarefas", coluna) ? $"{coluna} = 1" : "0";
         var (urgente, importante) = (Marcada("urgente"), Marcada("importante"));
-        var nomes = string.Join(", ", Tarefa.Triagens.Select(n => $"'{n.Nome}'"));
+        string Nome(bool u, bool i) => Tarefa.Triagens.Single(n => n.Urgente == u && n.Importante == i).Nome;
+        var antigos = new Dictionary<string, string>
+        {
+            ["Emergência"] = Nome(true, true),
+            ["Urgência"] = Nome(true, false),
+            ["Importante"] = Nome(false, true),
+            ["Não urgente"] = Nome(false, false),
+        };
+        var nomes = string.Join(", ", antigos.Keys.Select(n => $"'{n}'"));
+        var mapa = string.Join(" ", antigos.Select(p => $"when '{p.Key}' then '{p.Value}'"));
         // O SQLite não apaga coluna presa numa chave estrangeira: a tabela é refeita pelo esquema do modelo.
         var script = Database.GenerateCreateScript().Split(";", StringSplitOptions.TrimEntries);
         var criarTabela = script.Single(c => c.StartsWith("CREATE TABLE \"tarefas\" ("));
@@ -673,9 +693,9 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             Database.ExecuteSqlRaw("alter table tarefas add column triagem text null");
             Database.ExecuteSqlRaw($"""
                 update tarefas set triagem = coalesce(
-                    (select titulo from triagens where triagens.id = tarefas.triagem_id and titulo in ({nomes})),
-                    case when {urgente} and {importante} then 'Emergência' when {urgente} then 'Urgência'
-                         when {importante} then 'Importante' when triagem_id is not null then 'Não urgente' end)
+                    (select case titulo {mapa} end from triagens where triagens.id = tarefas.triagem_id and titulo in ({nomes})),
+                    case when {urgente} and {importante} then '{Nome(true, true)}' when {urgente} then '{Nome(true, false)}'
+                         when {importante} then '{Nome(false, true)}' when triagem_id is not null then '{Nome(false, false)}' end)
                 """);
             Database.ExecuteSqlRaw(criarTabela.Replace("CREATE TABLE \"tarefas\" (", "CREATE TABLE \"tarefas_nova\" ("));
             var colunas = string.Join(", ", Database.SqlQuery<string>(

@@ -73,7 +73,7 @@ public class KanbanTest : TesteBase
         EntrarComo();
         var bruno = CriarPessoa("Bruno", "bruno@exemplo.com");
         CriarTarefa("Do Bruno", extra: t => t.ResponsavelId = bruno.Id);
-        CriarTarefa("Importante sem dono", extra: t => t.Triagem = "Emergência");
+        CriarTarefa("Importante sem dono", extra: t => t.Triagem = "Urgente + Importante");
 
         Get($"/kanban?responsavel_id={bruno.Id}").AssertOk().AssertSee("Do Bruno").AssertDontSee("Importante sem dono");
         Get("/kanban?importantes=1").AssertOk().AssertSee("Importante sem dono").AssertDontSee("Do Bruno");
@@ -84,12 +84,12 @@ public class KanbanTest : TesteBase
     {
         EntrarComo();
         var bruno = CriarPessoa("Bruno", "bruno@exemplo.com");
-        var tarefa = CriarTarefa("Trocar toner", extra: t => (t.ResponsavelId, t.Triagem) = (bruno.Id, "Emergência"));
+        var tarefa = CriarTarefa("Trocar toner", extra: t => (t.ResponsavelId, t.Triagem) = (bruno.Id, "Urgente + Importante"));
         Banco.Mensagens.Add(new Mensagem { TarefaId = tarefa.Id, Texto = "Oi" });
         Banco.SaveChanges();
 
         Get("/kanban").AssertOk()
-            .AssertSee("title=\"Bruno\"", false).AssertSee("Triagem: Emergência").AssertSee("title=\"1 mensagem\"", false)
+            .AssertSee("title=\"Bruno\"", false).AssertSee("Triagem: Urgente &#x2B; Importante", false).AssertSee("title=\"1 mensagem\"", false)
             .AssertSee($"data-arrastavel data-url=\"/tarefas/{tarefa.Id}\"", false)
             .AssertSee("data-soltar data-campo=\"status\" data-valor=\"Em andamento\"", false)
             .AssertSee("<dialog id=\"mover\"", false);
@@ -122,6 +122,17 @@ public class KanbanTest : TesteBase
 
         Get("/kanban?visao=tabela").AssertOk().AssertSee("Concluída faz tempo").AssertDontSee("title=\"Tarefas\"", false);
         Get("/kanban").AssertDontSee("Concluída faz tempo");
+    }
+
+    [Fact]
+    public void Kanban_nao_tem_mais_o_painel_de_filtros_do_servidor()
+    {
+        EntrarComo();
+
+        Get("/kanban").AssertOk()
+            .AssertDontSee("</svg>Filtros</summary>", false)
+            .AssertDontSee("<form class=\"quadro-filtros\" method=\"get\" action=\"/kanban\">", false)
+            .AssertDontSee("aria-label=\"Triagens\"", false);
     }
 
     [Fact]
@@ -226,7 +237,7 @@ public class KanbanTest : TesteBase
         EntrarComo();
         var bruno = CriarPessoa("Bruno", "bruno@exemplo.com");
         var toner = CriarTarefa("Trocar toner", extra: t => (t.ResponsavelId, t.Prazo, t.Triagem, t.Checklist) =
-            (bruno.Id, Relogio.Hoje.AddDays(-3), "Emergência", ["[x] Comprar", "[ ] Trocar"]));
+            (bruno.Id, Relogio.Hoje.AddDays(-3), "Urgente + Importante", ["[x] Comprar", "[ ] Trocar"]));
         CriarTarefa("=HYPERLINK(\"x\")", extra: t => t.ResponsavelId = bruno.Id);
         CriarTarefa("De outro");
 
@@ -243,7 +254,7 @@ public class KanbanTest : TesteBase
         Assert.Equal(2, tabela.DataRange.RowCount());
         var linha = tabela.DataRange.Rows().Single(l => l.Field("Título").GetString() == "Trocar toner");
         Assert.Equal(toner.Numero(), linha.Field("Nº").GetFormattedString());
-        Assert.Equal("Emergência", linha.Field("Triagem").GetString());
+        Assert.Equal("Urgente + Importante", linha.Field("Triagem").GetString());
         Assert.Equal(Relogio.Hoje.AddDays(-3).ToDateTime(TimeOnly.MinValue), linha.Field("Prazo").GetDateTime());
         Assert.Equal(3, linha.Field("Dias de atraso").GetValue<int>());
         Assert.Equal(0.5, linha.Field("Progresso").GetDouble());
@@ -254,14 +265,14 @@ public class KanbanTest : TesteBase
         // No resumo, os números grandes: 2 tarefas, 2 em aberto, 1 atrasada, 0 concluídas.
         var resumo = planilha.Worksheet("Resumo");
         Assert.Equal([2, 2, 1, 0], new[] { "A5", "C5", "E5", "G5" }.Select(c => resumo.Cell(c).GetValue<int>()));
-        Assert.Equal(1, resumo.Table("PorTriagem").DataRange.Rows().Single(l => l.Field("Triagem").GetString() == "Emergência").Field("Tarefas").GetValue<int>());
+        Assert.Equal(1, resumo.Table("PorTriagem").DataRange.Rows().Single(l => l.Field("Triagem").GetString() == "Urgente + Importante").Field("Tarefas").GetValue<int>());
     }
 
     [Fact]
     public void Pdf_das_tarefas_abre_na_aba()
     {
         EntrarComo();
-        CriarTarefa("Trocar toner", extra: t => t.Triagem = "Urgência");
+        CriarTarefa("Trocar toner", extra: t => t.Triagem = "Urgente + Não importante");
 
         var resposta = Get("/kanban/tarefas.pdf").AssertOk();
         Assert.Equal("application/pdf", resposta.Cabecalho("Content-Type"));

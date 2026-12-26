@@ -623,10 +623,10 @@ public class CrudTest : TesteBase
         Assert.False(Banco.TemColuna("tarefas", "triagem_id"));
         Get("/triagens").AssertNotFound();
 
-        Post("/tarefas", new { titulo = "Triada", status = "A fazer", triagem = "Urgência" }).AssertSessionHasNoErrors();
+        Post("/tarefas", new { titulo = "Triada", status = "A fazer", triagem = "Urgente + Não importante" }).AssertSessionHasNoErrors();
         Get("/kanban?visao=tabela").AssertOk()
-            .AssertSee("class=\"triagem-cor\" style=\"background: #f9a825\" title=\"Urgência\"", false)
-            .AssertSee("<option>Urgência</option>", false);
+            .AssertSee("class=\"triagem-cor\" style=\"background: #f9a825\" title=\"Urgente &#x2B; Não importante\"", false)
+            .AssertSee("<option>Urgente &#x2B; Não importante</option>", false);
     }
 
     [Fact]

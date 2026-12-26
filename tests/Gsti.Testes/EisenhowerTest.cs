@@ -10,12 +10,12 @@ public class EisenhowerTest : TesteBase
     public void Quadrantes_pela_triagem()
     {
         EntrarComo();
-        CriarTarefa("Tarefa-agora", extra: t => t.Triagem = "Emergência");
-        CriarTarefa("Tarefa-agendar", extra: t => t.Triagem = "Importante");
-        CriarTarefa("Tarefa-delegar", extra: t => t.Triagem = "Urgência");
-        CriarTarefa("Tarefa-eliminar", extra: t => t.Triagem = "Não urgente");
+        CriarTarefa("Tarefa-agora", extra: t => t.Triagem = "Urgente + Importante");
+        CriarTarefa("Tarefa-agendar", extra: t => t.Triagem = "Não urgente + Importante");
+        CriarTarefa("Tarefa-delegar", extra: t => t.Triagem = "Urgente + Não importante");
+        CriarTarefa("Tarefa-eliminar", extra: t => t.Triagem = "Não urgente + Não importante");
         CriarTarefa("Tarefa-sem-triagem");
-        CriarTarefa("Tarefa-concluida", "Concluída", t => t.Triagem = "Emergência");
+        CriarTarefa("Tarefa-concluida", "Concluída", t => t.Triagem = "Urgente + Importante");
 
         var concluida = Banco.Tarefas.Single(t => t.Titulo == "Tarefa-concluida");
         Get("/kanban?visao=eisenhower").AssertOk()
@@ -29,13 +29,13 @@ public class EisenhowerTest : TesteBase
     {
         EntrarComo();
         var tarefa = CriarTarefa("Servidor lento");
-        Get("/kanban").AssertSee("<select name=\"triagem\">", false).AssertSee("<option>Emergência</option>", false).AssertSee("<option>Não urgente</option>", false)
+        Get("/kanban").AssertSee("<select name=\"triagem\">", false).AssertSee("<option>Urgente &#x2B; Importante</option>", false).AssertSee("<option>Não urgente &#x2B; Não importante</option>", false)
             .AssertDontSee("name=\"urgente\"", false).AssertDontSee("name=\"importante\"", false);
 
-        Put($"/tarefas/{tarefa.Id}", new { titulo = "Servidor lento", status = "A fazer", triagem = "Emergência" }).AssertSessionHasNoErrors();
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Servidor lento", status = "A fazer", triagem = "Urgente + Importante" }).AssertSessionHasNoErrors();
         var depois = Banco.Tarefas.AsNoTracking().Single();
-        Assert.Equal(("Emergência", true, true), (depois.Triagem, depois.Urgente(), depois.Importante()));
-        GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertJsonFragment("texto", "Triagem: nenhuma → Emergência");
+        Assert.Equal(("Urgente + Importante", true, true), (depois.Triagem, depois.Urgente(), depois.Importante()));
+        GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertJsonFragment("texto", "Triagem: nenhuma → Urgente + Importante");
 
         // Só os nomes da lista; vazio tira a triagem.
         Put($"/tarefas/{tarefa.Id}", new { titulo = "Servidor lento", status = "A fazer", triagem = "Muito urgente" }).AssertSessionHasErrors("triagem");
@@ -58,21 +58,21 @@ public class EisenhowerTest : TesteBase
     public void Arrastar_entre_quadrantes_troca_a_triagem()
     {
         EntrarComo();
-        var tarefa = CriarTarefa("Ligar para o fornecedor", extra: t => t.Triagem = "Urgência");
-        Get("/kanban?visao=eisenhower").AssertSee("data-quadrante=\"agendar\" data-soltar data-nome=\"Agendar\" data-campos=\"{&quot;triagem&quot;:&quot;Importante&quot;}\"", false);
+        var tarefa = CriarTarefa("Ligar para o fornecedor", extra: t => t.Triagem = "Urgente + Não importante");
+        Get("/kanban?visao=eisenhower").AssertSee("data-quadrante=\"agendar\" data-soltar data-nome=\"Agendar\" data-campos=\"{&quot;triagem&quot;:&quot;Não urgente &#x2B; Importante&quot;}\"", false);
 
-        PutJson($"/tarefas/{tarefa.Id}", new { triagem = "Importante" }).AssertOk().AssertJsonPath("triagem", "Importante");
+        PutJson($"/tarefas/{tarefa.Id}", new { triagem = "Não urgente + Importante" }).AssertOk().AssertJsonPath("triagem", "Não urgente + Importante");
 
-        Assert.Equal("Importante", Banco.Tarefas.AsNoTracking().Single().Triagem);
-        GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertJsonFragment("texto", "Triagem: Urgência → Importante");
+        Assert.Equal("Não urgente + Importante", Banco.Tarefas.AsNoTracking().Single().Triagem);
+        GetJson($"/tarefas/{tarefa.Id}/mensagens").AssertJsonFragment("texto", "Triagem: Urgente + Não importante → Não urgente + Importante");
     }
 
     [Fact]
     public void Aba_do_kanban_mostra_a_matriz_com_os_filtros_e_so_para_quem_ve_a_matriz()
     {
         EntrarComo();
-        CriarTarefa("Importante do portal", extra: t => t.Triagem = "Importante");
-        var feita = CriarTarefa("Já feita", "Concluída", t => t.Triagem = "Importante");
+        CriarTarefa("Importante do portal", extra: t => t.Triagem = "Não urgente + Importante");
+        var feita = CriarTarefa("Já feita", "Concluída", t => t.Triagem = "Não urgente + Importante");
 
         Get("/kanban?visao=eisenhower").AssertOk()
             .AssertSee("data-quadrante=\"agendar\"", false).AssertSee("Importante do portal").AssertDontSee($"data-url=\"/tarefas/{feita.Id}\"", false)

@@ -67,7 +67,7 @@ public class KanbanController : ControladorBase
     /// <param name="Quadros">Os quadros do projeto filtrado, para as abas.</param>
     /// <param name="Caixas">Os e-mails das contas conectadas da pessoa, para mostrar o endereço do quadro.</param>
     public record Tela(List<Grupo> Colunas, Filtro Filtro, TarefaController.Tela Tarefas, ISet<int> Visiveis,
-        string Visao, DateOnly Mes, List<Mensagem> Eventos, List<string> Tags, Quadro? Quadro = null, List<Quadro>? Quadros = null, List<string>? Caixas = null, List<Secao>? Secoes = null)
+        string Visao, DateOnly Mes, List<Mensagem> Eventos, Quadro? Quadro = null, List<Quadro>? Quadros = null, List<string>? Caixas = null, List<Secao>? Secoes = null)
     {
         public IEnumerable<Card> Todos => Colunas.SelectMany(c => c.Cards);
     }
@@ -106,8 +106,6 @@ public class KanbanController : ControladorBase
 
         return View(new Tela(colunas, filtro, TarefaController.MontarTela(Banco, Eu, cards.Select(c => c.Tarefa).ToList()),
             Banco.TarefasVisiveisPara(Eu).Select(t => t.Id).ToHashSet(), visao, mes, eventos,
-            // As tags de todas as tarefas que a pessoa vê, para o filtro.
-            Banco.TarefasVisiveisPara(Eu).Select(t => t.Tags).ToList().SelectMany(t => t).DistinctBy(t => t.ToLowerInvariant()).ToList().EmOrdemAlfabetica(t => t),
             quadro, quadros, Banco.Conexoes.Where(c => c.PessoaId == Eu.Id && c.Email != null).Select(c => c.Email!).ToList(), secoes));
     }
 

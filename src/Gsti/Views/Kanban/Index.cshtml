@@ -3,7 +3,6 @@
     var podeEditar = Pode("tarefas.editar");
     var podeCriar = Pode("tarefas.criar");
     var filtro = Model.Filtro;
-    var ativos = new object?[] { filtro.ProjetoId, filtro.QuadroId, filtro.ResponsavelId, filtro.SprintId, filtro.Importantes ? true : null, filtro.Tag }.Count(f => f is not null);
     // O "+ Nova tarefa" do topo leva o quadro aberto (na primeira coluna dele).
     object extra = Model.Quadro is { } aberto
         ? new { status = aberto.Colunas.OrderBy(c => c.Ordem).ThenBy(c => c.Id).First().Status, projeto_id = aberto.ProjetoId.ToString(), quadro_id = aberto.Id.ToString(), coluna_id = "" }
@@ -22,84 +21,8 @@
 @await Html.PartialAsync("~/Views/Kanban/_Quadro.cshtml", Model)
 
 <div class="quadro-topo nao-imprimir">
-@* As visões são as mesmas tarefas filtradas; cada aba leva os filtros junto. *@
+@* As visões são as mesmas tarefas; cada aba leva os filtros da URL junto (quadro aberto, mês do calendário). *@
   @await Html.PartialAsync("~/Views/Kanban/_Abas.cshtml", (Model.Visao, filtro))
-
-  @* Filtros e legenda recolhidos num painel: o quadro começa logo abaixo das abas. *@
-  <details class="quadro-mais">
-    <summary class="botao">@Icone("filtro")Filtros@(ativos > 0 ? $" ({ativos})" : "")</summary>
-    <div class="quadro-mais-painel">
-    @* Filtros no servidor (query string); a legenda mostra o que cada cor de triagem quer dizer. *@
-    <form class="quadro-filtros" method="get" action="/kanban">
-      <input type="hidden" name="visao" value="@Model.Visao">
-      <label>Projeto
-        <select name="projeto_id">
-          <option value="">Todos</option>
-          @foreach (var projeto in Model.Tarefas.Projetos)
-          {
-            <option value="@projeto.Id" @(Se(filtro.ProjetoId == projeto.Id, "selected"))>@projeto.Nome</option>
-          }
-        </select>
-      </label>
-      @if (Model.Quadros is { Count: > 0 } quadros)
-      {
-        @* Sem quadro escolhido, todos aparecem (um embaixo do outro no Quadro; separados na Lista e no Gantt). *@
-        <label>Quadro
-          <select name="quadro_id">
-            <option value="">Todos</option>
-            @foreach (var q in quadros)
-            {
-              <option value="@q.Id" @(Se(filtro.QuadroId == q.Id, "selected"))>@(filtro.ProjetoId is null ? $"{q.Projeto?.Nome} · {q.Nome}" : q.Nome)</option>
-            }
-          </select>
-        </label>
-      }
-      <label>Responsável
-        <select name="responsavel_id">
-          <option value="">Todos</option>
-          @foreach (var pessoa in Model.Tarefas.Pessoas)
-          {
-            <option value="@pessoa.Id" @(Se(filtro.ResponsavelId == pessoa.Id, "selected"))>@pessoa.Nome</option>
-          }
-        </select>
-      </label>
-      <label>Sprint
-        <select name="sprint_id">
-          <option value="">Todas</option>
-          @foreach (var linha in Model.Tarefas.Sprints)
-          {
-            <option value="@linha.Sprint.Id" @(Se(filtro.SprintId == linha.Sprint.Id, "selected"))>@linha.Sprint.Nome</option>
-          }
-        </select>
-      </label>
-      @if (Model.Tags.Count > 0)
-      {
-        <label>Tag
-          <select name="tag">
-            <option value="">Todas</option>
-            @foreach (var tag in Model.Tags)
-            {
-              <option @(Se(string.Equals(filtro.Tag, tag, StringComparison.OrdinalIgnoreCase), "selected"))>@tag</option>
-            }
-          </select>
-        </label>
-      }
-      <label class="quadro-caixa"><input type="checkbox" name="importantes" value="1" @(Se(filtro.Importantes, "checked"))> Só importantes</label>
-      <button class="botao" type="submit">Filtrar</button>
-      @if (!filtro.Vazio)
-      {
-        <a class="filtro-limpar" href="/kanban?visao=@Model.Visao">Limpar</a>
-      }
-    </form>
-    
-    <ul class="quadro-legenda" aria-label="Triagens">
-      @foreach (var triagem in Tarefa.Triagens)
-      {
-        <li>@CorDaTriagem(triagem) @triagem.Nome</li>
-      }
-    </ul>
-    </div>
-  </details>
 </div>
 
 @if (Model.Visao != "quadro")

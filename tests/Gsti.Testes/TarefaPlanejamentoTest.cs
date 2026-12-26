@@ -56,6 +56,19 @@ public class TarefaPlanejamentoTest : TesteBase
     }
 
     [Fact]
+    public void Banco_antigo_renomeia_as_triagens_para_o_nome_do_quadrante()
+    {
+        var ids = new[] { "Emergência", "Urgência", "Importante", "Não urgente" }.Select(n => CriarTarefa(n, extra: t => t.Triagem = n).Id).ToArray();
+
+        Banco.CriarSeNaoExistir();
+        Banco.CriarSeNaoExistir();
+
+        Assert.Equal(
+            ["Urgente + Importante", "Urgente + Não importante", "Não urgente + Importante", "Não urgente + Não importante"],
+            ids.Select(id => Banco.Tarefas.AsNoTracking().Single(t => t.Id == id).Triagem));
+    }
+
+    [Fact]
     public void Banco_antigo_ganha_a_coluna_descricao_da_tarefa()
     {
         var tarefa = CriarTarefa("Antiga");
@@ -101,7 +114,8 @@ public class TarefaPlanejamentoTest : TesteBase
         Banco.CriarSeNaoExistir();
 
         // O título que está na lista fica; senão vale o quadrante das caixas.
-        Assert.Equal(["Emergência", "Importante", "Urgência", "Não urgente", null], ids.Select(id => Banco.Tarefas.AsNoTracking().Single(t => t.Id == id).Triagem));
+        Assert.Equal(["Urgente + Importante", "Não urgente + Importante", "Urgente + Não importante", "Não urgente + Não importante", null],
+            ids.Select(id => Banco.Tarefas.AsNoTracking().Single(t => t.Id == id).Triagem));
         Assert.False(Banco.TemTabela("triagens"));
         foreach (var coluna in new[] { "triagem_id", "urgente", "importante" }) Assert.False(Banco.TemColuna("tarefas", coluna), coluna);
         Assert.Equal(1, Banco.Mensagens.Count(m => m.TarefaId == ids[0]));

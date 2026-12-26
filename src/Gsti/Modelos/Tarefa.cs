@@ -13,13 +13,13 @@ public class Tarefa : Registro, IExclusaoLogica
     public static readonly string[] OrdemNaLista = ["Em andamento", "Em revisão", "A fazer", "Backlog", "Pausada", "Concluída"];
 
     /// <summary>A triagem é fixa no código, como os status: a tarefa guarda só o nome (tarefas.triagem), e ele decide o
-    /// quadrante da matriz de Eisenhower. Tarefa sem triagem cai em Eliminar, como "Não urgente".</summary>
+    /// quadrante da matriz de Eisenhower. Tarefa sem triagem cai em Eliminar, como "Não urgente + Não importante".</summary>
     public static readonly NivelDeTriagem[] Triagens =
     [
-        new("Emergência", "#d32f2f", Urgente: true, Importante: true),
-        new("Urgência", "#f9a825", Urgente: true, Importante: false),
-        new("Importante", "#1976d2", Urgente: false, Importante: true),
-        new("Não urgente", "#388e3c", Urgente: false, Importante: false),
+        new("Urgente + Importante", "#d32f2f", Urgente: true, Importante: true),
+        new("Não urgente + Importante", "#1976d2", Urgente: false, Importante: true),
+        new("Urgente + Não importante", "#f9a825", Urgente: true, Importante: false),
+        new("Não urgente + Não importante", "#388e3c", Urgente: false, Importante: false),
     ];
 
     /// <summary>Os nomes das triagens importantes, para o filtro "Só importantes" virar um "in" no SQL.</summary>

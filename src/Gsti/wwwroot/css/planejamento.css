@@ -40,23 +40,6 @@
   color: var(--texto);
 }
 
-.quadro-legenda {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0 0 12px;
-  padding: 0;
-  list-style: none;
-  font-size: 12px;
-  color: var(--texto-fraco);
-}
-
-.quadro-legenda .triagem-cor {
-  width: 12px;
-  height: 12px;
-  vertical-align: -2px;
-}
-
 .quadro-chips {
   display: none;
 }
@@ -1242,8 +1225,7 @@ main.planejamento table {
   background: var(--fundo);
 }
 
-.quadro-mais-painel .quadro-filtros,
-.quadro-mais-painel .quadro-legenda {
+.quadro-mais-painel .quadro-filtros {
   margin: 0;
 }
 
@@ -1558,7 +1540,6 @@ main.planejamento table {
     color: var(--fg);
   }
   .quadro-filtros .quadro-caixa { min-height: 36px; color: var(--fg); }
-  .quadro-legenda { color: var(--fg-2); }
 
   .quadro-coluna {
     border: 0;
