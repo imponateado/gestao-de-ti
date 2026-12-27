@@ -133,12 +133,15 @@ public class Pessoa : Registro, IExclusaoLogica
         : Paleta is not null ? (Paleta.EndsWith("-branco") ? "claro" : "escuro")
         : null;
 
+    /// <summary>Estilo do DiceBear usado por todos, trocado de tempos em tempos (EstiloDosAvatares).</summary>
+    public static string EstiloDoAvatar { get; set; } = "notionists";
+
     /// <summary>
-    /// Foto de perfil gerada pelo DiceBear, sempre a mesma para a mesma pessoa. A semente deriva do id e
-    /// da APP_KEY, para nenhum dado pessoal sair do sistema (e é a mesma do sistema em PHP).
+    /// Foto de perfil gerada pelo DiceBear, a mesma para a mesma pessoa enquanto o estilo não muda. A semente
+    /// deriva do id e da APP_KEY, para nenhum dado pessoal sair do sistema (e é a mesma do sistema em PHP).
     /// </summary>
     public string AvatarUrl() =>
-        "https://api.dicebear.com/10.x/notionists/svg?backgroundColor=ececed&inkColor=3b3d42&paperColor=fafafa&seed="
+        $"https://api.dicebear.com/10.x/{EstiloDoAvatar}/svg?backgroundColor=ececed&inkColor=3b3d42&paperColor=fafafa&seed="
         + Texto.Hmac("avatar-" + Id, CifraLaravel.ChaveTexto)[..16];
 
     /// <summary>A primeira aba que a pessoa pode ver, para onde vai quem abre o endereço raiz.</summary>

@@ -138,6 +138,7 @@ builder.Services.AddSingleton<SiteInterno>();
 if (!builder.Environment.IsEnvironment("Testing"))
 {
     builder.Services.AddHostedService<BuscaAgendada>();
+    builder.Services.AddHostedService<EstiloDosAvatares>();
 }
 
 var app = builder.Build();
