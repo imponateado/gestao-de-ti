@@ -18,13 +18,21 @@
     </div>
   }
   @* O título abre a tarefa (o modal com a conversa); o clique vale para o card todo (CSS). *@
-  <button class="card-titulo" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(tarefa, Model.Visiveis))">@tarefa.Titulo</button>
+  <button class="card-titulo" type="button" title="@tarefa.Titulo" data-editar="@ParaJson(TarefaController.ParaEditar(tarefa, Model.Visiveis))"><span class="card-titulo-texto">@tarefa.Titulo</span></button>
+  @if (!string.IsNullOrWhiteSpace(tarefa.Descricao))
+  {
+    <p class="card-descricao">@Texto.Limitar(tarefa.Descricao, 100)</p>
+  }
   @if (tarefa.Tags.Count > 0)
   {
     <ul class="card-tags" aria-label="Tags">
-      @foreach (var tag in tarefa.Tags)
+      @foreach (var tag in tarefa.Tags.Take(3))
       {
         <li>@tag</li>
+      }
+      @if (tarefa.Tags.Count > 3)
+      {
+        <li>+@(tarefa.Tags.Count - 3)</li>
       }
     </ul>
   }

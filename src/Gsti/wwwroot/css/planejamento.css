@@ -126,6 +126,18 @@
   display: none !important;
 }
 
+/* Kanban: cabem uns 2 ou 3 cards por coluna; o resto rola dentro dela. O respiro de 3px evita cortar o contorno de foco. */
+.quadro[data-quadro] .quadro-cards {
+  max-height: 400px;
+  margin: -3px;
+  padding: 3px;
+  overflow: hidden auto;
+}
+
+.quadro[data-quadro] .card {
+  flex: none;
+}
+
 .quadro-coluna.alvo {
   outline: 2px solid var(--borda);
   outline-offset: -2px;
@@ -218,6 +230,21 @@
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
+}
+
+/* O card é um resumo: título longo para na terceira linha; inteiro só na dica e na tarefa aberta. */
+.card-titulo-texto {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.card-descricao {
+  margin: 0;
+  color: var(--texto-fraco);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .card-titulo::after {
@@ -1581,7 +1608,7 @@ main.planejamento table {
   .card.levantado { box-shadow: var(--shadow-2); }
   .card:has(.card-titulo:focus-visible) { outline-color: var(--accent); }
   .card-titulo { font-size: 14px; line-height: 1.35; }
-  .card-numero, .card-rodape { color: var(--fg-3); }
+  .card-numero, .card-rodape, .card-descricao { color: var(--fg-3); }
   .card-importante { color: var(--wa); }
   .card-prazo.vencendo { padding: 0; border: 0; color: var(--er); font-weight: 500; }
   .card .mover, .card .card-enviar { min-height: 28px; color: var(--fg-2); background: transparent; }
@@ -1783,6 +1810,24 @@ header > #tema { position: absolute; top: 10px; right: 16px; }
 }
 .card-conta.completa { font-weight: 700; }
 
+/* Modal da tarefa: campos em grupos de duas colunas, que viram uma quando falta largura. */
+dialog.modal-tarefa:not(.com-chat) { width: min(640px, calc(100vw - 32px)); }
+dialog.modal-tarefa.com-chat .modal-dados { flex-basis: min(500px, 45%); }
+.campos fieldset.grupo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(170px, 40%)), 1fr));
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid var(--borda-fraca);
+}
+.campos fieldset.registro { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+.campos fieldset.grupo legend { padding: 0 8px 0 0; font-size: 13px; font-weight: 700; color: var(--texto); }
+.campos .grupo label { min-width: 0; align-content: start; }
+.campos .campo-inteiro { grid-column: 1 / -1; }
+
 .campos fieldset.checklist { flex-direction: column; gap: 6px; }
 .checklist-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .checklist-lista:empty { display: none; }
@@ -1797,6 +1842,8 @@ header > #tema { position: absolute; top: 10px; right: 16px; }
 [data-estilo="devboard"] {
   .card-tags li { border: 0; border-radius: var(--r-sm); background: var(--hover); color: var(--fg-2); }
   .card-conta.completa { color: var(--ok-fg); }
+  .campos fieldset.grupo { border-color: var(--line); }
+  .campos fieldset.grupo legend { font-weight: 600; color: var(--fg); }
   .campos .checklist-lista label { font-size: 14px; color: var(--fg); }
   .checklist-lista li { border-color: var(--line); }
   .campos .checklist-lista li.feito label { color: var(--fg-3); }

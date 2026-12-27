@@ -44,6 +44,31 @@ public class KanbanTest : TesteBase
     }
 
     [Fact]
+    public void Card_mostra_ate_100_caracteres_da_descricao()
+    {
+        EntrarComo();
+        CriarTarefa("Sem descrição");
+        Get("/kanban").AssertOk().AssertDontSee("card-descricao", false);
+
+        CriarTarefa("Curta", extra: t => t.Descricao = new string('a', 100));
+        CriarTarefa("Longa", extra: t => t.Descricao = new string('b', 101));
+        Get("/kanban").AssertOk()
+            .AssertSee($"<p class=\"card-descricao\">{new string('a', 100)}</p>", false)
+            .AssertSee($"<p class=\"card-descricao\">{new string('b', 100)}...</p>", false);
+    }
+
+    [Fact]
+    public void Card_mostra_so_tres_tags_e_conta_o_resto()
+    {
+        EntrarComo();
+        CriarTarefa("Com três", extra: t => t.Tags = ["a1", "a2", "a3"]);
+        Get("/kanban").AssertOk().AssertSee("<li>a3</li>", false).AssertDontSee("<li>+", false);
+
+        CriarTarefa("Com cinco", extra: t => t.Tags = ["b1", "b2", "b3", "b4", "b5"]);
+        Get("/kanban").AssertOk().AssertSee("<li>b3</li>", false).AssertDontSee("<li>b4</li>", false).AssertSee("<li>+2</li>", false);
+    }
+
+    [Fact]
     public void Modal_leva_relacionada_que_nao_esta_no_quadro()
     {
         EntrarComo();

@@ -7,7 +7,7 @@
   Modal único: "Nova tarefa" mostra só os dados; "Interagir" mostra Informações e Conversa lado a lado (abas no celular).
   Sem tarefas.editar, as Informações ficam só para leitura; sem tarefas.comentar, a conversa não tem o campo de envio (chat.js).
 *@
-<dialog id="modal"
+<dialog id="modal" class="modal-tarefa"
         data-url="/tarefas"
         data-pode-editar="@(Pode("tarefas.editar") ? "1" : "0")"
         data-pode-comentar="@(Pode("tarefas.comentar") ? "1" : "0")"
@@ -38,80 +38,82 @@
       @ListaDeErros()
 
       <div class="campos">
-        <label># <input name="numero" disabled></label>
         <label>Título <input name="titulo" required maxlength="200" autocomplete="off"></label>
         <label>Descrição (opcional) <textarea name="descricao" rows="4" maxlength="@Tarefa.MaximoDaDescricao"></textarea></label>
-        <label>Status
-          <select name="status">
-            @foreach (var status in Tarefa.StatusPossiveis)
+        <fieldset class="grupo">
+          <legend>Andamento</legend>
+          <label>Status
+            <select name="status">
+              @foreach (var status in Tarefa.StatusPossiveis)
+              {
+                <option>@status</option>
+              }
+            </select>
+          </label>
+          <label>Responsável
+            <select name="responsavel_id">
+              <option value="">— sem responsável —</option>
+              @foreach (var pessoa in Model.Pessoas)
+              {
+                <option value="@pessoa.Id">@pessoa.Nome</option>
+              }
+            </select>
+          </label>
+          <label>Prazo (opcional) @CampoData("prazo")</label>
+          <label>Sprint
+            <select name="sprint_id">
+              <option value="">— sem sprint —</option>
+              @foreach (var linha in Model.Sprints)
+              {
+                <option value="@linha.Sprint.Id">@linha.Sprint.Nome (@linha.Sprint.Periodo())</option>
+              }
+            </select>
+          </label>
+          @* A triagem decide o quadrante da matriz de Eisenhower *@
+          <label class="campo-inteiro">Triagem
+            <select name="triagem">
+              <option value="">— sem triagem —</option>
+              @foreach (var triagem in Tarefa.Triagens)
+              {
+                <option>@triagem.Nome</option>
+              }
+            </select>
+          </label>
+        </fieldset>
+        <fieldset class="grupo">
+          <legend>Organização</legend>
+          <label>Projeto
+            <select name="projeto_id">
+              <option value="">— sem projeto —</option>
+              @foreach (var projeto in Model.Projetos)
+              {
+                <option value="@projeto.Id">@projeto.Nome</option>
+              }
+            </select>
+          </label>
+          @* Todo projeto tem quadro: escolher um acerta o outro (chat.js) *@
+          <label>Quadro
+            <select name="quadro_id">
+              <option value="">— sem quadro —</option>
+              @foreach (var projeto in Model.Projetos)
+              {
+                <optgroup label="@projeto.Nome" data-projeto="@projeto.Id">
+                  @foreach (var quadro in Model.Quadros.Where(q => q.ProjetoId == projeto.Id))
+                  {
+                    <option value="@quadro.Id">@quadro.Nome</option>
+                  }
+                </optgroup>
+              }
+            </select>
+          </label>
+          <label class="campo-inteiro">Tags <input name="tags" list="tags-existentes" maxlength="500" autocomplete="off" placeholder="Separadas por vírgula"></label>
+          <datalist id="tags-existentes">
+            @foreach (var tag in Model.Tarefas.SelectMany(t => t.Tags).DistinctBy(t => t.ToLowerInvariant()).EmOrdemAlfabetica(t => t))
             {
-              <option>@status</option>
+              <option value="@tag"></option>
             }
-          </select>
-        </label>
-        <label>Responsável
-          <select name="responsavel_id">
-            <option value="">— sem responsável —</option>
-            @foreach (var pessoa in Model.Pessoas)
-            {
-              <option value="@pessoa.Id">@pessoa.Nome</option>
-            }
-          </select>
-        </label>
-        @* A triagem decide o quadrante da matriz de Eisenhower *@
-        <label>Triagem
-          <select name="triagem">
-            <option value="">— sem triagem —</option>
-            @foreach (var triagem in Tarefa.Triagens)
-            {
-              <option>@triagem.Nome</option>
-            }
-          </select>
-        </label>
-        <label>Projeto
-          <select name="projeto_id">
-            <option value="">— sem projeto —</option>
-            @foreach (var projeto in Model.Projetos)
-            {
-              <option value="@projeto.Id">@projeto.Nome</option>
-            }
-          </select>
-        </label>
-        @* Todo projeto tem quadro: escolher um acerta o outro (chat.js) *@
-        <label>Quadro
-          <select name="quadro_id">
-            <option value="">— sem quadro —</option>
-            @foreach (var projeto in Model.Projetos)
-            {
-              <optgroup label="@projeto.Nome" data-projeto="@projeto.Id">
-                @foreach (var quadro in Model.Quadros.Where(q => q.ProjetoId == projeto.Id))
-                {
-                  <option value="@quadro.Id">@quadro.Nome</option>
-                }
-              </optgroup>
-            }
-          </select>
-        </label>
-        <label>Sprint
-          <select name="sprint_id">
-            <option value="">— sem sprint —</option>
-            @foreach (var linha in Model.Sprints)
-            {
-              <option value="@linha.Sprint.Id">@linha.Sprint.Nome (@linha.Sprint.Periodo())</option>
-            }
-          </select>
-        </label>
-        @* Só leitura: a abertura e o criador são definidos pelo servidor na criação e nunca mudam. *@
-        <label>Autor <input name="criador" disabled></label>
-        <label>Abertura <input name="abertura" disabled></label>
-        <label>Prazo (opcional) @CampoData("prazo")</label>
-        <label>Tags <input name="tags" list="tags-existentes" maxlength="500" autocomplete="off" placeholder="Separadas por vírgula"></label>
-        <datalist id="tags-existentes">
-          @foreach (var tag in Model.Tarefas.SelectMany(t => t.Tags).DistinctBy(t => t.ToLowerInvariant()).EmOrdemAlfabetica(t => t))
-          {
-            <option value="@tag"></option>
-          }
-        </datalist>
+          </datalist>
+        </fieldset>
         @* Preenchido pelo checklist.js: cada item vira uma linha com um checklist[] oculto ("[x] texto" ou "[ ] texto"). *@
         <fieldset class="opcoes checklist" data-checklist>
           <legend>Checklist</legend>
@@ -136,6 +138,13 @@
               <option value="#@opcao.Numero() · @opcao.Titulo"></option>
             }
           </datalist>
+        </fieldset>
+        <fieldset class="grupo registro">
+          <legend>Registro</legend>
+          <label># <input name="numero" disabled></label>
+          @* Só leitura: a abertura e o criador são definidos pelo servidor na criação e nunca mudam. *@
+          <label>Autor <input name="criador" disabled></label>
+          <label>Abertura <input name="abertura" disabled></label>
         </fieldset>
       </div>
       <div class="modal-acoes">

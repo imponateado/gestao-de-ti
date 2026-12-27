@@ -84,7 +84,9 @@
     const lugarDeOrigem = item.parentElement;
     const depoisDe = item.nextElementSibling;
     const dados = corpo(zona, item);
-    lugarDosItens(zona).append(item);
+    const lista = lugarDosItens(zona);
+    lista.append(item);
+    lista.scrollTop = lista.scrollHeight; // entra no fim: rola a coluna para o card ficar à vista
     contar(origem);
     contar(zona);
 
