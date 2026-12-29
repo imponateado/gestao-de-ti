@@ -38,6 +38,7 @@ public class AssistenteTest : TesteBase
         Get("/assistente").AssertForbidden();
         Get("/configuracoes/llm").AssertForbidden();
         Put("/configuracoes/llm", new { provedor = "openai", modelo = "x", chave = "y" }).AssertForbidden();
+        Delete("/configuracoes/llm").AssertForbidden();
         Get("/configuracoes/aparencia").AssertOk().AssertDontSee("href=\"/assistente\"", false).AssertDontSee("href=\"/configuracoes/llm\"", false);
     }
 
@@ -53,10 +54,41 @@ public class AssistenteTest : TesteBase
         Assert.DoesNotContain("sk-segredo", gravada);
         Get("/configuracoes/llm").AssertOk().AssertDontSee("sk-segredo").AssertSee("Deixe em branco para manter");
 
-        Put("/configuracoes/llm", new { provedor = "outro", endereco = "http://localhost:11434/v1", modelo = "qwen3" }).AssertSessionHasNoErrors();
-        var config = Banco.ConfiguracoesDaLlm.Single();
-        Assert.Equal("sk-segredo", config.Chave);
-        Assert.Equal("http://localhost:11434/v1", config.EnderecoDaApi());
+        Put("/configuracoes/llm", new { provedor = "deepseek", modelo = "deepseek-reasoner" }).AssertSessionHasNoErrors();
+        var config = Banco.ConfiguracoesDaLlm.AsNoTracking().Single();
+        Assert.Equal(("sk-segredo", "deepseek-reasoner"), (config.Chave, config.Modelo));
+    }
+
+    [Fact]
+    public void Trocar_o_provedor_ou_o_endereco_pede_a_chave_de_novo()
+    {
+        EntrarComo();
+        ConfigurarLlm();
+        Put("/configuracoes/llm", new { provedor = "openai", modelo = "gpt" }).AssertSessionHasErrors("chave");
+        Put("/configuracoes/llm", new { provedor = "outro", endereco = "http://localhost:11434/v1", modelo = "qwen3" }).AssertSessionHasErrors("chave");
+        Assert.Equal("https://api.deepseek.com", Banco.ConfiguracoesDaLlm.AsNoTracking().Single().EnderecoDaApi());
+
+        Put("/configuracoes/llm", new { provedor = "outro", endereco = "http://localhost:11434/v1", modelo = "qwen3", chave = "k" }).AssertSessionHasNoErrors();
+        Put("/configuracoes/llm", new { provedor = "outro", endereco = "https://outro.test/v1", modelo = "qwen3" }).AssertSessionHasErrors("chave");
+        var config = Banco.ConfiguracoesDaLlm.AsNoTracking().Single();
+        Assert.Equal(("k", "http://localhost:11434/v1"), (config.Chave, config.EnderecoDaApi()));
+    }
+
+    [Fact]
+    public void Excluir_a_chave_mantem_o_provedor_e_o_assistente_volta_a_pedir_configuracao()
+    {
+        EntrarComo();
+        Get("/configuracoes/llm").AssertSee("Nenhuma chave salva");
+        ConfigurarLlm();
+        Get("/configuracoes/llm").AssertDontSee("Nenhuma chave salva").AssertSee("aria-label=\"Excluir\"", false);
+
+        Delete("/configuracoes/llm").AssertRedirect("/configuracoes/llm");
+        var config = Banco.ConfiguracoesDaLlm.AsNoTracking().Single();
+        Assert.Null(config.Chave);
+        Assert.Equal(("deepseek", "deepseek-chat"), (config.Provedor, config.Modelo));
+        Get("/configuracoes/llm").AssertSee("Nenhuma chave salva");
+        Get("/assistente").AssertSee("A LLM ainda não foi configurada");
+        Put("/configuracoes/llm", new { provedor = "deepseek", modelo = "deepseek-chat" }).AssertSessionHasErrors("chave");
     }
 
     [Fact]

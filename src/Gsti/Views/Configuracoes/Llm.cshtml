@@ -32,3 +32,44 @@
     <button class="botao cheio" type="submit">@Icone("salvar")Salvar</button>
   </div>
 </form>
+
+<div class="barra secao">
+  <h2>Chave em uso</h2>
+</div>
+
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        <th>Provedor</th>
+        <th>Endereço</th>
+        <th>Modelo</th>
+        <th>Salva em</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      @if (Model.Chave is null)
+      {
+        <tr><td class="vazio" colspan="5">Nenhuma chave salva</td></tr>
+      }
+      else
+      {
+        <tr>
+          <td class="titulo">@ConfiguracaoDaLlm.Provedores[Model.Provedor].Nome</td>
+          <td class="fraco">@Model.EnderecoDaApi()</td>
+          <td>@Model.Modelo</td>
+          <td class="fraco">@Model.UpdatedAt?.ToString("dd/MM/yyyy HH:mm")</td>
+          <td>
+            <form class="em-linha" method="post" action="/configuracoes/llm" data-confirmar-acao="Excluir"
+                  data-confirmar="Excluir a chave de API? O Assistente para de funcionar até alguém salvar outra. Para cancelar a chave de vez, revogue-a também no site do provedor.">
+              @Csrf()
+              @Metodo("DELETE")
+              <button title="Excluir" aria-label="Excluir" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+            </form>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

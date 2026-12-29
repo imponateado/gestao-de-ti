@@ -143,13 +143,19 @@ public class ConfiguracaoDaLlmController : ControladorBase
         var entrada = await LerEntrada();
         var config = Banco.ConfiguracoesDaLlm.FirstOrDefault() ?? Banco.ConfiguracoesDaLlm.Add(new ConfiguracaoDaLlm()).Entity;
         var outro = entrada.Texto("provedor") == ConfiguracaoDaLlm.Outro;
-        new Validador(entrada)
+        var validador = new Validador(entrada)
             .Campo("provedor", Validador.Obrigatorio, Validador.Em(ConfiguracaoDaLlm.Provedores.Keys))
             .Campo("endereco", outro ? [Validador.Obrigatorio, Validador.Formato(@"^https?://[^\s]+$"), Validador.Max(500)] : [Validador.Max(500)])
             .Campo("modelo", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(200))
             // Chave em branco mantém a que já está salva.
-            .Campo("chave", config.Chave is null ? [Validador.Obrigatorio, Validador.Max(500)] : [Validador.Max(500)])
-            .Validar();
+            .Campo("chave", config.Chave is null ? [Validador.Obrigatorio, Validador.Max(500)] : [Validador.Max(500)]);
+        // Senão a chave de um provedor seria enviada a outro.
+        if (config.Chave is not null && entrada.Texto("chave") is null
+            && (entrada.Texto("provedor") != config.Provedor || outro && entrada.Texto("endereco") != config.Endereco))
+        {
+            validador.Falhar("chave", "Para trocar o provedor ou o endereço, digite também a chave de API dele.");
+        }
+        validador.Validar();
 
         config.Provedor = entrada.Texto("provedor")!;
         config.Endereco = outro ? entrada.Texto("endereco") : null;
@@ -157,5 +163,17 @@ public class ConfiguracaoDaLlmController : ControladorBase
         config.Chave = entrada.Texto("chave")?.Trim() ?? config.Chave;
         Banco.SaveChanges();
         return Voltar("/configuracoes/llm", "LLM salva.");
+    }
+
+    /// <summary>Apaga só a chave: o provedor e o modelo ficam, e o Assistente para até alguém salvar outra.</summary>
+    [HttpDelete("/configuracoes/llm")]
+    public IActionResult Excluir()
+    {
+        if (Banco.ConfiguracoesDaLlm.FirstOrDefault() is { } config)
+        {
+            config.Chave = null;
+            Banco.SaveChanges();
+        }
+        return Voltar("/configuracoes/llm", "Chave de API excluída.");
     }
 }
