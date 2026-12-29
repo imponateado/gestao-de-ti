@@ -10,7 +10,6 @@ using Gsti.Infra;
 using Gsti.Modelos;
 using Gsti.Servicos.Email;
 using Microsoft.AspNetCore.Antiforgery;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -41,7 +40,7 @@ public class Assistente(Banco banco, IHttpClientFactory fabrica, SiteInterno sit
 
     /// <summary>Rotas de credenciais, sessão e do próprio Assistente: a LLM não lê nem mexe (um link de acesso iria para o provedor).</summary>
     private static readonly Regex Bloqueadas = new(
-        @"^/(_|acesso|entrar|sair|sessoes|passkeys|user/|pedir-acesso|assistente|configuracoes/(passkeys|senha|conexoes|llm)|pessoas/[^/]+/convite)",
+        @"^/(_|acesso|entrar|sair|sessoes|passkeys|user/|pedir-acesso|assistente|configuracoes/(passkeys|senha|conexoes|llm|backup)|pessoas/[^/]+/convite)",
         RegexOptions.IgnoreCase);
 
     // Só caminhos simples: sem "..", "//" ou escapes que o roteamento leria diferente da lista acima.
@@ -243,7 +242,7 @@ public class Assistente(Banco banco, IHttpClientFactory fabrica, SiteInterno sit
     {
         var pipeline = site.Pipeline ?? throw new InvalidOperationException("O site ainda não subiu.");
         using var escopo = escopos.CreateScope();
-        var usuario = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, eu.Id.ToString())], CookieAuthenticationDefaults.AuthenticationScheme));
+        var usuario = new ClaimsPrincipal(Autenticacao.Identidade(eu));
         var http = new DefaultHttpContext { RequestServices = escopo.ServiceProvider, User = usuario };
         var partes = caminho.Split('?', 2);
         http.Request.Method = metodo;

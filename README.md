@@ -86,6 +86,15 @@ Tudo fica no `src/Gsti/.env`. Variáveis de ambiente de verdade têm prioridade 
 
 O banco, os anexos e o `.env` não vão para o repositório.
 
+## Backup
+
+Em **Configurações → Backup** (só administradores), **Exportar backup** baixa um `.tar.zst` com o banco, os anexos e o `.env`, que é tudo o que não está no repositório. **Importar backup** troca os dados atuais pelos do arquivo e, antes, guarda o que havia em `antes-de-importar-<data>.tar.zst`, na pasta do banco (apague os antigos quando não precisar mais deles).
+
+- O arquivo contém a `APP_KEY` e os segredos do `.env` sem criptografia: guarde-o em lugar seguro.
+- `DB_DATABASE` e `STORAGE_PATH` são de cada máquina: ao importar, valem os que já estão nela.
+- Depois de importar, reinicie o sistema para `APP_URL`, `APP_TIMEZONE` e `GSTI_ESTILO` valerem.
+- Sem o sistema no ar, dá para restaurar à mão: apague `database/database.sqlite-wal` e `-shm`, se existirem, e rode `tar --zstd -xf gsti-<data>.tar.zst` dentro de `src/Gsti`.
+
 ## Testes
 
 ```sh

@@ -9,6 +9,7 @@
   @if (Pode("administrar"))
   {
     <a href="/configuracoes/llm" @(Se(RotaAtual("/configuracoes/llm"), "aria-current=\"page\""))>LLM</a>
+    <a href="/configuracoes/backup" @(Se(RotaAtual("/configuracoes/backup"), "aria-current=\"page\""))>Backup</a>
   }
   @if (Pode("papeis.ver"))
   {

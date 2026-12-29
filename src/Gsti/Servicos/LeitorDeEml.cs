@@ -10,11 +10,13 @@ namespace Gsti.Servicos;
 /// <summary>O disco privado dos anexos (o disco "local" do Laravel, em storage/app/private).</summary>
 public class Disco(string raiz)
 {
+    public string Raiz { get; } = Path.TrimEndingDirectorySeparator(Path.GetFullPath(raiz));
+
     public string Caminho(string relativo)
     {
-        var completo = Path.GetFullPath(Path.Combine(raiz, relativo));
+        var completo = Path.GetFullPath(Path.Combine(Raiz, relativo));
         // O caminho vem do banco, mas nunca sai da pasta do disco; com a barra no fim, "private-x" não passa por "private".
-        var pasta = Path.TrimEndingDirectorySeparator(Path.GetFullPath(raiz)) + Path.DirectorySeparatorChar;
+        var pasta = Raiz + Path.DirectorySeparatorChar;
         return completo.StartsWith(pasta, StringComparison.Ordinal) ? completo : throw new InvalidOperationException("Caminho fora do disco.");
     }
 

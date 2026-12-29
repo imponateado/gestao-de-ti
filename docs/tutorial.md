@@ -328,6 +328,13 @@ Em **Configurações → Perfis**, cada perfil marca o que pode fazer em cada pa
 - **Diretrizes**: regras de trabalho que aparecem no topo das tarefas do projeto.
 - **Wiki**: páginas em Markdown para a documentação da equipe.
 
+### Backup
+
+Em **Configurações → Backup** (só administradores):
+
+- **Exportar backup** baixa um arquivo `.tar.zst` com o banco de dados, os anexos e as configurações (`.env`). Guarde-o em lugar seguro: ele dá acesso a tudo.
+- **Importar backup** troca **todos** os dados atuais pelos do arquivo. O que havia antes fica guardado em outro backup, na pasta do banco. Quem não existe no backup importado sai do sistema.
+
 ### Nada é apagado de verdade
 
 Excluir tira o registro das telas, mas ele fica no banco com a data e quem excluiu.

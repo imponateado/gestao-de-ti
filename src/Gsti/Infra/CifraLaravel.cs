@@ -18,12 +18,15 @@ public static class CifraLaravel
 
     public static void Configurar(string appKey)
     {
+        _chave = Bytes(appKey);
         ChaveTexto = appKey;
-        _chave = appKey.StartsWith("base64:") ? Convert.FromBase64String(appKey[7..]) : Encoding.UTF8.GetBytes(appKey);
-        if (_chave.Length != 32)
-        {
-            throw new InvalidOperationException("A APP_KEY precisa ter 32 bytes (AES-256).");
-        }
+    }
+
+    /// <summary>Os 32 bytes da APP_KEY; se ela não serve, exceção.</summary>
+    public static byte[] Bytes(string appKey)
+    {
+        var bytes = appKey.StartsWith("base64:") ? Convert.FromBase64String(appKey[7..]) : Encoding.UTF8.GetBytes(appKey);
+        return bytes.Length == 32 ? bytes : throw new InvalidOperationException("A APP_KEY precisa ter 32 bytes (AES-256).");
     }
 
     public static string NovaChave() => "base64:" + Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));

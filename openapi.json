@@ -63,6 +63,9 @@
       "name": "Assistente"
     },
     {
+      "name": "Backup"
+    },
+    {
       "name": "Pessoas"
     },
     {
@@ -1207,6 +1210,104 @@
           },
           "404": {
             "$ref": "#/components/responses/NaoEncontrado"
+          }
+        }
+      }
+    },
+    "/configuracoes/backup": {
+      "get": {
+        "tags": [
+          "Backup"
+        ],
+        "summary": "Tela do backup",
+        "operationId": "get_configuracoes_backup",
+        "description": "Permissão: só administradores.",
+        "responses": {
+          "200": {
+            "description": "Página HTML",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirecionamento"
+          },
+          "401": {
+            "$ref": "#/components/responses/SemLogin"
+          },
+          "403": {
+            "$ref": "#/components/responses/SemPermissao"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Backup"
+        ],
+        "summary": "Importar um backup",
+        "operationId": "put_configuracoes_backup",
+        "description": "Permissão: só administradores. O corpo é o próprio arquivo. Troca o banco, os anexos e o `.env`; o estado anterior fica num backup na pasta do banco.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/zstd": {
+              "schema": {}
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Importado"
+          },
+          "400": {
+            "$ref": "#/components/responses/CsrfInvalido"
+          },
+          "401": {
+            "$ref": "#/components/responses/SemLogin"
+          },
+          "403": {
+            "$ref": "#/components/responses/SemPermissao"
+          },
+          "422": {
+            "$ref": "#/components/responses/Validacao"
+          }
+        }
+      }
+    },
+    "/configuracoes/backup.tar.zst": {
+      "get": {
+        "tags": [
+          "Backup"
+        ],
+        "summary": "Exportar o backup",
+        "operationId": "get_configuracoes_backup_tar_zst",
+        "description": "Permissão: só administradores.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/zstd": {
+                "schema": {}
+              }
+            }
+          },
+          "302": {
+            "$ref": "#/components/responses/Redirecionamento"
+          },
+          "401": {
+            "$ref": "#/components/responses/SemLogin"
+          },
+          "403": {
+            "$ref": "#/components/responses/SemPermissao"
           }
         }
       }

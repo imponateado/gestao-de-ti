@@ -1,0 +1,29 @@
+@section subabas { @await Html.PartialAsync("~/Views/Configuracoes/_Subabas.cshtml") }
+
+<div class="barra">
+  <h2>Backup</h2>
+</div>
+
+<p class="fraco">Um arquivo <code>.tar.zst</code> com tudo o que é deste sistema: o banco de dados, os anexos e o <code>.env</code>. Guarde-o em lugar seguro: ele leva as conversas, as chaves e o acesso às contas de e-mail conectadas.</p>
+
+<div class="barra-acoes">
+  <a class="botao cheio" href="/configuracoes/backup.tar.zst">@Icone("baixar")Exportar backup</a>
+</div>
+
+<div class="barra secao">
+  <h2>Importar</h2>
+</div>
+
+<p class="fraco">Troca <strong>todos</strong> os dados atuais pelos do arquivo. Antes da troca, o sistema guarda sozinho um backup do que há hoje na pasta do banco.</p>
+
+<form class="campos" data-importar-backup>
+  <label>Arquivo de backup <input name="arquivo" type="file" accept=".zst" required></label>
+  <p class="chat-erro" role="alert" hidden></p>
+  <div class="barra-acoes">
+    <button class="botao cheio" type="submit">Importar backup</button>
+  </div>
+</form>
+
+@section scripts {
+  <script src="@Asset("js/backup.js")"></script>
+}

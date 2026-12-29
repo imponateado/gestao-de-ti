@@ -144,7 +144,7 @@ public class AssistenteTest : TesteBase
     public void Rotas_de_credenciais_e_do_proprio_assistente_ficam_de_fora()
     {
         EntrarComo();
-        foreach (var caminho in new[] { "/configuracoes/llm", "/Assistente/conversas", "/pessoas/3/convite", "/acesso/1/abc", "/configuracoes/senha", "/kanban/../assistente", "//x" })
+        foreach (var caminho in new[] { "/configuracoes/llm", "/Assistente/conversas", "/pessoas/3/convite", "/acesso/1/abc", "/configuracoes/senha", "/configuracoes/backup", "/configuracoes/backup.tar.zst", "/kanban/../assistente", "//x" })
         {
             Assert.False(Assistente.Permitida(caminho), caminho);
         }

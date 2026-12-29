@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -59,6 +60,7 @@ public static class Flash
 public static class Autenticacao
 {
     private const string Chave = "_eu";
+    private const string Criada = "criada";
 
     public static Pessoa? Eu(this HttpContext contexto) => contexto.Items[Chave] as Pessoa;
 
@@ -78,7 +80,8 @@ public static class Autenticacao
 
         var banco = contexto.RequestServices.GetRequiredService<Banco>();
         var pessoa = banco.Pessoas.Include(p => p.Aparencia).FirstOrDefault(p => p.Id == int.Parse(id));
-        if (pessoa is null || pessoa.Situacao != Pessoa.Ativa)
+        var criada = contexto.User.FindFirstValue(Criada);
+        if (pessoa is null || pessoa.Situacao != Pessoa.Ativa || criada is not null && criada != QuandoCriada(pessoa))
         {
             await contexto.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             contexto.User = new ClaimsPrincipal(new ClaimsIdentity());
@@ -88,12 +91,27 @@ public static class Autenticacao
         banco.CarregarPapeis([pessoa]);
         banco.UsuarioAtualId = pessoa.Id;
         contexto.Items[Chave] = pessoa;
+        if (criada is null)
+        {
+            // Login de antes de o cookie levar a data: ganha um novo, com a mesma duração, em vez de cair.
+            await Entrar(contexto, pessoa, (await contexto.AuthenticateAsync()).Properties?.IsPersistent == true);
+        }
     }
+
+    private static string QuandoCriada(Pessoa pessoa) => pessoa.CreatedAt?.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) ?? "";
+
+    /// <summary>
+    /// Quem está no cookie: o id e quando a pessoa foi criada. Depois de importar um backup, o mesmo id pode ser de
+    /// outra pessoa, e a data impede que um login antigo entre como ela.
+    /// </summary>
+    public static ClaimsIdentity Identidade(Pessoa pessoa) => new(
+        [new Claim(ClaimTypes.NameIdentifier, pessoa.Id.ToString()), new Claim(Criada, QuandoCriada(pessoa))],
+        CookieAuthenticationDefaults.AuthenticationScheme);
 
     /// <summary>Entra como a pessoa. "Lembrar" mantém o login por 400 dias, como o remember me do Laravel.</summary>
     public static async Task Entrar(HttpContext contexto, Pessoa pessoa, bool lembrar = false)
     {
-        var identidade = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, pessoa.Id.ToString())], CookieAuthenticationDefaults.AuthenticationScheme);
+        var identidade = Identidade(pessoa);
         // Sessão nova a cada login (o session()->regenerate() do Laravel), sem perder o flash.
         var flash = contexto.Session.GetString("_flash.novo");
         contexto.Session.Clear();

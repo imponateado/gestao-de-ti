@@ -37,6 +37,8 @@ public class Fabrica : WebApplicationFactory<Program>
 
     private readonly SqliteConnection _conexao = new("Data Source=:memory:");
     public string PastaDoDisco { get; } = Path.Combine(Path.GetTempPath(), "gsti-testes-" + Guid.NewGuid().ToString("N"));
+    /// <summary>O .env e as cópias de segurança do Backup: nunca os de verdade de quem roda os testes.</summary>
+    public string PastaDoBackup => PastaDoDisco + "-backup";
     public HttpFalso Http { get; } = new();
     public Dictionary<string, string?> Configuracao { get; } = new();
 
@@ -58,6 +60,8 @@ public class Fabrica : WebApplicationFactory<Program>
         {
             servicos.RemoveAll<DbContextOptions<Banco>>();
             servicos.AddDbContext<Banco>(o => o.UseSqlite(_conexao));
+            servicos.RemoveAll<LugaresDoBackup>();
+            servicos.AddSingleton(new LugaresDoBackup(Path.Combine(Directory.CreateDirectory(PastaDoBackup).FullName, ".env"), PastaDoBackup));
             servicos.AddHttpClient(Provedores.ClienteHttp).ConfigurePrimaryHttpMessageHandler(() => Http);
             servicos.AddTransient<Microsoft.AspNetCore.Hosting.IStartupFilter, RotasDeTeste>();
             servicos.AddControllersWithViews().AddApplicationPart(typeof(ControladorDeTeste).Assembly);
@@ -71,6 +75,10 @@ public class Fabrica : WebApplicationFactory<Program>
         if (Directory.Exists(PastaDoDisco))
         {
             Directory.Delete(PastaDoDisco, true);
+        }
+        if (Directory.Exists(PastaDoBackup))
+        {
+            Directory.Delete(PastaDoBackup, true);
         }
     }
 }
@@ -115,6 +123,12 @@ public class ControladorDeTeste : Microsoft.AspNetCore.Mvc.Controller
         await Autenticacao.Entrar(HttpContext, banco.Pessoas.IgnoreQueryFilters().First(p => p.Id == id));
         return NoContent();
     }
+
+    /// <summary>Um cookie de antes de ele levar a data de criação da pessoa: só o id.</summary>
+    [Microsoft.AspNetCore.Mvc.HttpGet("/_teste/entrar-antigo/{id:int}")]
+    public Microsoft.AspNetCore.Mvc.IActionResult EntrarAntigo(int id) => SignIn(
+        new(new System.Security.Claims.ClaimsIdentity([new(System.Security.Claims.ClaimTypes.NameIdentifier, id.ToString())], "Cookies")),
+        new Microsoft.AspNetCore.Authentication.AuthenticationProperties { IsPersistent = true }, "Cookies");
 
     [Microsoft.AspNetCore.Mvc.HttpGet("/_teste/sair")]
     public async Task<Microsoft.AspNetCore.Mvc.IActionResult> Sair()
