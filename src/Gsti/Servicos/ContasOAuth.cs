@@ -4,6 +4,7 @@ using Gsti.Dados;
 using Gsti.Infra;
 using Gsti.Modelos;
 using Gsti.Servicos.Email;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace Gsti.Servicos;
 
@@ -31,16 +32,15 @@ public class ContasOAuth(IHttpClientFactory fabrica, IConfiguration config, Banc
 
     public string UrlDeAutorizacao(string provedor, string retorno, string estado)
     {
-        var comuns = new (string, object?)[]
-        {
-            ("client_id", ClientId(provedor)), ("redirect_uri", retorno), ("scope", string.Join(' ', Conexao.Escopos[provedor])),
-            ("response_type", "code"), ("state", estado),
-        };
-
         // O Google só entrega o token de renovação (acesso sem a pessoa presente) quando pedido assim.
-        return provedor == "google"
-            ? "https://accounts.google.com/o/oauth2/auth?" + Provedores.Consulta([.. comuns, ("access_type", "offline"), ("prompt", "consent")])
-            : $"https://login.microsoftonline.com/{Tenant}/oauth2/v2.0/authorize?" + Provedores.Consulta([.. comuns, ("response_mode", "query")]);
+        var endereco = provedor == "google"
+            ? "https://accounts.google.com/o/oauth2/auth?access_type=offline&prompt=consent"
+            : $"https://login.microsoftonline.com/{Tenant}/oauth2/v2.0/authorize?response_mode=query";
+        return QueryHelpers.AddQueryString(endereco, new Dictionary<string, string?>
+        {
+            ["client_id"] = ClientId(provedor), ["redirect_uri"] = retorno, ["scope"] = string.Join(' ', Conexao.Escopos[provedor]),
+            ["response_type"] = "code", ["state"] = estado,
+        });
     }
 
     /// <summary>Troca o código devolvido pelo provedor pelos tokens e pelos dados da conta.</summary>

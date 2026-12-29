@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -62,7 +63,7 @@ public class Passkeys(IConfiguration config, Banco banco)
         {
             User = new Fido2User { Id = pessoa.PasskeyUserHandle(), Name = pessoa.Email, DisplayName = pessoa.Nome },
             ExcludeCredentials = banco.Passkeys.Where(p => p.UserId == pessoa.Id).ToList()
-                .Select(p => new PublicKeyCredentialDescriptor(Texto.DeBase64Url(p.CredentialId))).ToList(),
+                .Select(p => new PublicKeyCredentialDescriptor(Base64Url.DecodeFromChars(p.CredentialId))).ToList(),
             // Qualquer autenticador; credencial "residente" para entrar sem digitar nada; biometria ou PIN obrigatórios.
             AuthenticatorSelection = new AuthenticatorSelection { ResidentKey = ResidentKeyRequirement.Required, UserVerification = UserVerificationRequirement.Required },
             AttestationPreference = AttestationConveyancePreference.None,
@@ -91,7 +92,7 @@ public class Passkeys(IConfiguration config, Banco banco)
                 OriginalOptions = CredentialCreateOptions.FromJson(guardadas),
                 IsCredentialIdUniqueToUserCallback = (argumentos, _) =>
                 {
-                    var id = Texto.Base64Url(argumentos.CredentialId);
+                    var id = Base64Url.EncodeToString(argumentos.CredentialId);
                     return Task.FromResult(!banco.Passkeys.Any(p => p.CredentialId == id));
                 },
             });
@@ -105,17 +106,17 @@ public class Passkeys(IConfiguration config, Banco banco)
         {
             UserId = pessoa.Id,
             Name = nome,
-            CredentialId = Texto.Base64Url(registrada.Id),
+            CredentialId = Base64Url.EncodeToString(registrada.Id),
             Credential = new JsonObject
             {
-                ["publicKeyCredentialId"] = Texto.Base64Url(registrada.Id),
+                ["publicKeyCredentialId"] = Base64Url.EncodeToString(registrada.Id),
                 ["type"] = "public-key",
                 ["transports"] = new JsonArray((registrada.Transports ?? []).Select(t => (JsonNode?)JsonValue.Create(t.ToString().ToLowerInvariant())).ToArray()),
                 ["attestationType"] = "none",
                 ["trustPath"] = new JsonArray(),
                 ["aaguid"] = registrada.AaGuid.ToString(),
-                ["credentialPublicKey"] = Texto.Base64Url(registrada.PublicKey),
-                ["userHandle"] = Texto.Base64Url(pessoa.PasskeyUserHandle()),
+                ["credentialPublicKey"] = Base64Url.EncodeToString(registrada.PublicKey),
+                ["userHandle"] = Base64Url.EncodeToString(pessoa.PasskeyUserHandle()),
                 ["counter"] = registrada.SignCount,
                 ["backupEligible"] = registrada.IsBackupEligible,
                 ["backupStatus"] = registrada.IsBackedUp,
@@ -150,12 +151,12 @@ public class Passkeys(IConfiguration config, Banco banco)
         }
 
         var resposta = Ler<AuthenticatorAssertionRawResponse>(credencial);
-        var id = Texto.Base64Url(resposta.RawId);
+        var id = Base64Url.EncodeToString(resposta.RawId);
         var passkey = banco.Passkeys.FirstOrDefault(p => p.CredentialId == id)
             ?? throw ErroDeValidacao.Com("credential", "Passkey não reconhecida. Ela pode ter sido removida da sua conta.");
 
         var dados = JsonNode.Parse(passkey.Credential)!.AsObject();
-        var userHandle = Texto.DeBase64Url(dados["userHandle"]!.GetValue<string>());
+        var userHandle = Base64Url.DecodeFromChars(dados["userHandle"]!.GetValue<string>());
         VerifyAssertionResult resultado;
         try
         {
@@ -163,7 +164,7 @@ public class Passkeys(IConfiguration config, Banco banco)
             {
                 AssertionResponse = resposta,
                 OriginalOptions = AssertionOptions.FromJson(guardadas),
-                StoredPublicKey = Texto.DeBase64Url(dados["credentialPublicKey"]!.GetValue<string>()),
+                StoredPublicKey = Base64Url.DecodeFromChars(dados["credentialPublicKey"]!.GetValue<string>()),
                 StoredSignatureCounter = dados["counter"]?.GetValue<uint>() ?? 0,
                 IsUserHandleOwnerOfCredentialIdCallback = (argumentos, _) => Task.FromResult(argumentos.UserHandle.AsSpan().SequenceEqual(userHandle)),
             });

@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -154,7 +155,7 @@ public class EmailsTest : TesteBase
                 var idDaMensagem = Uri.UnescapeDataString(mensagem.Groups[1].Value);
                 _baixados.Add(idDaMensagem);
                 return _brutos.TryGetValue(idDaMensagem, out var bruto)
-                    ? HttpFalso.Responder(new { raw = Texto.Base64Url(bruto) })
+                    ? HttpFalso.Responder(new { raw = Base64Url.EncodeToString(bruto) })
                     : HttpFalso.Responder(new { }, 404);
             }
             if (url.StartsWith(Gmail + "/messages"))

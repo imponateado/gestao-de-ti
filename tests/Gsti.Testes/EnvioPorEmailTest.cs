@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Text.Json.Nodes;
 using Gsti.Infra;
 using Gsti.Modelos;
@@ -34,7 +35,7 @@ public class EnvioPorEmailTest : TesteBase
             .AssertCreated().AssertJsonPath("mensagem", $"Tarefa #{tarefa.Numero()} enviada para joao@cliente.com, ana@cliente.com.");
 
         var raw = JsonNode.Parse(Http.Pedidos.Single(p => p.Url == Gmail + "/messages/send").Corpo)!["raw"]!.GetValue<string>();
-        var email = new LeitorDeEml().Ler(Texto.DeBase64Url(raw));
+        var email = new LeitorDeEml().Ler(Base64Url.DecodeFromChars(raw));
         Assert.Equal($"[#{tarefa.Numero()}] Impressora do 2º andar", email.Assunto);
         Assert.Equal("joao@cliente.com, ana@cliente.com", email.Para);
         Assert.Contains("Checklist: 1 de 2 feitos", email.Corpo);
@@ -80,7 +81,7 @@ public class EnvioPorEmailTest : TesteBase
 
         var corpo = JsonNode.Parse(Http.Pedidos.Single(p => p.Url == Gmail + "/messages/send").Corpo)!;
         Assert.Equal("t1", corpo["threadId"]!.GetValue<string>());
-        var email = new LeitorDeEml().Ler(Texto.DeBase64Url(corpo["raw"]!.GetValue<string>()));
+        var email = new LeitorDeEml().Ler(Base64Url.DecodeFromChars(corpo["raw"]!.GetValue<string>()));
         Assert.Equal("Re: Impressora parou", email.Assunto);
         Assert.Equal(["m1@cliente"], email.Referencias);
         Assert.Contains("Status: Em andamento", email.Corpo);
@@ -131,7 +132,7 @@ public class EnvioPorEmailTest : TesteBase
         }).AssertCreated();
 
         var raw = JsonNode.Parse(Http.Pedidos.Single(p => p.Url == Gmail + "/messages/send").Corpo)!["raw"]!.GetValue<string>();
-        var bruto = Texto.DeBase64Url(raw);
+        var bruto = Base64Url.DecodeFromChars(raw);
         var email = new LeitorDeEml().Ler(bruto);
         Assert.Equal("Sobre Impressora do 2º andar (A fazer)", email.Assunto);
         Assert.Equal(("joao@cliente.com", "ana@cliente.com"), (email.Para, email.Cc));

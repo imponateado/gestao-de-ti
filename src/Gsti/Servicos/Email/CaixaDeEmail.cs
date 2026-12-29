@@ -1,9 +1,11 @@
+using System.Buffers.Text;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Gsti.Infra;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace Gsti.Servicos.Email;
 
@@ -46,11 +48,6 @@ public interface ICaixaDeEmail
 public static class Provedores
 {
     public const string ClienteHttp = "provedores";
-
-    /// <summary>http_build_query do PHP: só os valores não nulos, codificados como num formulário.</summary>
-    public static string Consulta(params (string Chave, object? Valor)[] campos) => string.Join("&", campos
-        .Where(c => c.Valor is not null && c.Valor.ToString() != "")
-        .Select(c => WebUtility.UrlEncode(c.Chave) + "=" + WebUtility.UrlEncode(c.Valor!.ToString())));
 }
 
 /// <summary>Base dos dois clientes: token no cabeçalho, JSON e o throw() do Laravel.</summary>
@@ -114,7 +111,7 @@ public class Gmail(IHttpClientFactory fabrica) : ApiDoProvedor(fabrica), ICaixaD
 
     public async Task<List<MensagemNaCaixa>> Conversa(string token, string threadId)
     {
-        var resposta = await Pedir(token, HttpMethod.Get, $"{Api}/threads/{Uri.EscapeDataString(threadId)}?{Provedores.Consulta(("format", "minimal"))}");
+        var resposta = await Pedir(token, HttpMethod.Get, $"{Api}/threads/{Uri.EscapeDataString(threadId)}?format=minimal");
         if (resposta.StatusCode == HttpStatusCode.NotFound)
         {
             return [];
@@ -128,18 +125,18 @@ public class Gmail(IHttpClientFactory fabrica) : ApiDoProvedor(fabrica), ICaixaD
 
     public async Task<byte[]?> Bruto(string token, string id)
     {
-        var resposta = await Pedir(token, HttpMethod.Get, $"{Api}/messages/{Uri.EscapeDataString(id)}?{Provedores.Consulta(("format", "raw"))}");
+        var resposta = await Pedir(token, HttpMethod.Get, $"{Api}/messages/{Uri.EscapeDataString(id)}?format=raw");
         if (resposta.StatusCode == HttpStatusCode.NotFound)
         {
             return null;
         }
 
-        return Infra.Texto.DeBase64Url(Texto(await Garantir(resposta), "raw") ?? "");
+        return Base64Url.DecodeFromChars(Texto(await Garantir(resposta), "raw") ?? "");
     }
 
     public async Task<string?> Enviar(string token, byte[] mime, string? threadId)
     {
-        var corpo = new JsonObject { ["raw"] = Infra.Texto.Base64Url(mime) };
+        var corpo = new JsonObject { ["raw"] = Base64Url.EncodeToString(mime) };
         if (!string.IsNullOrEmpty(threadId))
         {
             corpo["threadId"] = threadId;
@@ -149,7 +146,7 @@ public class Gmail(IHttpClientFactory fabrica) : ApiDoProvedor(fabrica), ICaixaD
         var id = Texto(enviado, "id") ?? "";
 
         // O Gmail pode trocar o Message-ID. Sem Garantir: a mensagem já saiu, falha aqui não é falha de envio.
-        var resposta = await Pedir(token, HttpMethod.Get, $"{Api}/messages/{Uri.EscapeDataString(id)}?{Provedores.Consulta(("format", "metadata"), ("metadataHeaders", "Message-ID"))}");
+        var resposta = await Pedir(token, HttpMethod.Get, $"{Api}/messages/{Uri.EscapeDataString(id)}?format=metadata&metadataHeaders=Message-ID");
         try
         {
             var dados = JsonNode.Parse(await resposta.Content.ReadAsStringAsync());
@@ -173,7 +170,7 @@ public class Gmail(IHttpClientFactory fabrica) : ApiDoProvedor(fabrica), ICaixaD
         string? pagina = null;
         do
         {
-            var resposta = await Obter(token, $"{Api}/messages?{Provedores.Consulta(("labelIds", pasta), ("maxResults", 500), ("pageToken", pagina))}");
+            var resposta = await Obter(token, QueryHelpers.AddQueryString(Api + "/messages?maxResults=500", new Dictionary<string, string?> { ["labelIds"] = pasta, ["pageToken"] = pagina }));
             mensagens.AddRange(Itens(resposta?["messages"]).Select(m => new MensagemNaCaixa(Texto(m, "id")!, Texto(m, "threadId"), true)));
             pagina = Texto(resposta, "nextPageToken");
         } while (!string.IsNullOrEmpty(pagina));
@@ -203,7 +200,7 @@ public class Gmail(IHttpClientFactory fabrica) : ApiDoProvedor(fabrica), ICaixaD
 
         do
         {
-            var resposta = await Pedir(token, HttpMethod.Get, $"{Api}/history?{Provedores.Consulta(("startHistoryId", cursor), ("maxResults", 500), ("pageToken", pagina))}");
+            var resposta = await Pedir(token, HttpMethod.Get, QueryHelpers.AddQueryString(Api + "/history?maxResults=500", new Dictionary<string, string?> { ["startHistoryId"] = cursor, ["pageToken"] = pagina }));
             if (resposta.StatusCode == HttpStatusCode.NotFound)
             {
                 return null;
@@ -296,10 +293,12 @@ public class Outlook(IHttpClientFactory fabrica) : ApiDoProvedor(fabrica), ICaix
 
     public async Task<List<MensagemNaCaixa>> Conversa(string token, string threadId)
     {
-        var url = $"{Api}/messages?" + Provedores.Consulta(
-            ("$filter", $"conversationId eq '{threadId.Replace("'", "''")}'"),
-            ("$select", "id,conversationId,isDraft"),
-            ("$top", 50));
+        var url = QueryHelpers.AddQueryString(Api + "/messages", new Dictionary<string, string?>
+        {
+            ["$filter"] = $"conversationId eq '{threadId.Replace("'", "''")}'",
+            ["$select"] = "id,conversationId,isDraft",
+            ["$top"] = "50",
+        });
 
         return (await Listar(token, url))
             .Where(i => i["isDraft"]?.GetValue<bool>() != true && !string.IsNullOrEmpty(Texto(i, "id")))
@@ -334,9 +333,11 @@ public class Outlook(IHttpClientFactory fabrica) : ApiDoProvedor(fabrica), ICaix
     private async Task<(List<JsonNode> Itens, string Link)> Delta(string token, string pasta, string? link, DateTime? desde)
     {
         link = string.IsNullOrEmpty(link) ? null : link;
-        var url = link ?? $"{Api}/mailFolders/{Uri.EscapeDataString(pasta)}/messages/delta?" + Provedores.Consulta(
-            ("$select", "id,conversationId,isDraft"),
-            ("$filter", desde is null ? null : "receivedDateTime ge " + desde.Value.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")));
+        var url = link ?? QueryHelpers.AddQueryString($"{Api}/mailFolders/{Uri.EscapeDataString(pasta)}/messages/delta", new Dictionary<string, string?>
+        {
+            ["$select"] = "id,conversationId,isDraft",
+            ["$filter"] = desde is null ? null : "receivedDateTime ge " + desde.Value.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"),
+        });
 
         var itens = new List<JsonNode>();
         while (true)

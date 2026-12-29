@@ -50,15 +50,6 @@ public static class Texto
     public static string Hmac(string dados, string chave) =>
         Convert.ToHexStringLower(HMACSHA256.HashData(Encoding.UTF8.GetBytes(chave), Encoding.UTF8.GetBytes(dados)));
 
-    /// <summary>Base64 "url safe" sem o = do final, como o WebAuthn usa.</summary>
-    public static string Base64Url(byte[] dados) => Convert.ToBase64String(dados).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-
-    public static byte[] DeBase64Url(string texto)
-    {
-        var base64 = texto.Replace('-', '+').Replace('_', '/');
-        return Convert.FromBase64String(base64.PadRight(base64.Length + (4 - base64.Length % 4) % 4, '='));
-    }
-
     /// <summary>"1,5 MB" ou "12 KB", como na tela do chat.</summary>
     public static string Tamanho(long bytes) => bytes >= 1024 * 1024
         ? (bytes / 1024d / 1024d).ToString("N1", CultureInfo.GetCultureInfo("pt-BR")) + " MB"

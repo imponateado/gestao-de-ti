@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using System.Text.Json;
 using Gsti.Infra;
 using Gsti.Modelos;
@@ -278,18 +277,16 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         // Colunas em snake_case, como as do Laravel (ResponsavelId → responsavel_id).
         foreach (var entidade in modelo.Model.GetEntityTypes())
         {
+            // "CreatedAt" → "created_at"
             foreach (var propriedade in entidade.GetProperties())
             {
                 if (propriedade.GetColumnName() is var nome && nome == propriedade.Name)
                 {
-                    propriedade.SetColumnName(SnakeCase(nome));
+                    propriedade.SetColumnName(JsonNamingPolicy.SnakeCaseLower.ConvertName(nome));
                 }
             }
         }
     }
-
-    // "CreatedAt" → "created_at"
-    private static string SnakeCase(string nome) => Regex.Replace(nome, @"(?<!^)\p{Lu}", "_$0").ToLowerInvariant();
 
     /// <summary>created_at e updated_at, como o Eloquent: created_at já preenchido (data do e-mail) é respeitado.</summary>
     public override int SaveChanges(bool aceitar)

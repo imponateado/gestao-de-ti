@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Text;
 using System.Text.Json.Nodes;
 using Gsti.Infra;
@@ -51,7 +52,7 @@ public class RespostaPorEmailTest : TesteBase
 
         var envio = Http.Pedidos.Single(p => p.Url == Gmail + "/messages/send");
         var corpo = JsonNode.Parse(envio.Corpo)!;
-        var email = new LeitorDeEml().Ler(Texto.DeBase64Url(corpo["raw"]!.GetValue<string>()));
+        var email = new LeitorDeEml().Ler(Base64Url.DecodeFromChars(corpo["raw"]!.GetValue<string>()));
         Assert.Equal("t1", corpo["threadId"]!.GetValue<string>());
         Assert.Equal(["m1@cliente"], email.Referencias);
         Assert.Equal("Re: Impressora parou", email.Assunto);
