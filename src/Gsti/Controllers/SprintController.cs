@@ -57,10 +57,7 @@ public class SprintController : ControladorBase
     [HttpPut("/sprints/{id:int}"), Pode("sprints.editar")]
     public async Task<IActionResult> Atualizar(int id)
     {
-        if (Banco.Sprints.FirstOrDefault(s => s.Id == id) is not { } sprint)
-        {
-            return NotFound();
-        }
+        var sprint = Banco.Sprints.AcharOu404(id);
 
         await Validar(sprint);
         Banco.SaveChanges();
@@ -70,10 +67,7 @@ public class SprintController : ControladorBase
     [HttpDelete("/sprints/{id:int}"), Pode("sprints.excluir")]
     public IActionResult Excluir(int id)
     {
-        if (Banco.Sprints.FirstOrDefault(s => s.Id == id) is not { } sprint)
-        {
-            return NotFound();
-        }
+        var sprint = Banco.Sprints.AcharOu404(id);
 
         // As tarefas continuam existindo, só ficam sem sprint; os itens somem junto com a sprint.
         Banco.Excluir(sprint);
@@ -112,7 +106,7 @@ public class SprintController : ControladorBase
     [HttpPut("/sprints/itens/{id:int}"), Pode("sprints.ver")]
     public async Task<IActionResult> AtualizarItem(int id)
     {
-        if (Banco.PlanosDaSprint.FirstOrDefault(p => p.Id == id) is not { } item) return NotFound();
+        var item = Banco.PlanosDaSprint.AcharOu404(id);
         var monta = Eu.TemPermissao("sprints.editar");
         var entrada = await LerEntrada();
         if (!entrada.Tem("descricao") && (entrada.Tem("situacao") || entrada.Tem("situacao_outro")))
@@ -134,7 +128,7 @@ public class SprintController : ControladorBase
     [HttpDelete("/sprints/itens/{id:int}"), Pode("sprints.editar")]
     public async Task<IActionResult> ExcluirItem(int id)
     {
-        if (Banco.PlanosDaSprint.FirstOrDefault(p => p.Id == id) is not { } item) return NotFound();
+        var item = Banco.PlanosDaSprint.AcharOu404(id);
         Banco.Excluir(item);
         Banco.SaveChanges();
         return Voltar(await Pagina(item), "Tirado da sprint.");

@@ -77,6 +77,9 @@ public class MensagemDoAssistente : Registro
     /// <summary>Os campos que a alteração vai enviar.</summary>
     public JsonObject? Campos() => Lidos()?["campos"] as JsonObject;
 
+    /// <summary>Os nomes dos arquivos do chat que a alteração vai anexar.</summary>
+    public List<string> Arquivos() => Lidos()?["arquivos"] is JsonArray nomes ? nomes.Select(n => n?.ToString() ?? "").ToList() : [];
+
     public string CamposFormatados() => Campos()?.ToJsonString(Legivel) ?? "";
 
     private static readonly JsonSerializerOptions Legivel = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };

@@ -276,10 +276,7 @@ public class AparenciaController : ControladorBase
     [HttpPut("/configuracoes/aparencias/{id:int}")]
     public async Task<IActionResult> AtualizarAparencia(int id)
     {
-        if (Banco.Aparencias.FirstOrDefault(a => a.Id == id) is not { } aparencia)
-        {
-            return NotFound();
-        }
+        var aparencia = Banco.Aparencias.AcharOu404(id);
         if (!aparencia.PodeSerAlteradaPor(Eu))
         {
             return Proibido();
@@ -293,10 +290,7 @@ public class AparenciaController : ControladorBase
     [HttpDelete("/configuracoes/aparencias/{id:int}")]
     public IActionResult ExcluirAparencia(int id)
     {
-        if (Banco.Aparencias.FirstOrDefault(a => a.Id == id) is not { } aparencia)
-        {
-            return NotFound();
-        }
+        var aparencia = Banco.Aparencias.AcharOu404(id);
         if (!aparencia.PodeSerAlteradaPor(Eu))
         {
             return Proibido();

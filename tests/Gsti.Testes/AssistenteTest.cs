@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using Gsti.Modelos;
 using Gsti.Servicos;
@@ -179,5 +180,98 @@ public class AssistenteTest : TesteBase
         Get($"/assistente/conversas/{conversa.Id}").AssertNotFound();
         Delete($"/assistente/conversas/{conversa.Id}").AssertNotFound();
         Get("/assistente").AssertOk().AssertDontSee("Oi</a>", false);
+    }
+
+    private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+    [Fact]
+    public void Arquivos_do_chat_vao_para_a_llm_em_toda_a_conversa_e_nunca_para_o_banco_ou_o_disco()
+    {
+        EntrarComo();
+        ConfigurarLlm();
+        LlmResponde(Texto("Li."));
+
+        PostMultipart("/assistente/conversas", new { texto = "Resuma" }, [("anexos[]", "notas.txt", Encoding.UTF8.GetBytes("segredo do arquivo")), ("anexos[]", "print.png", Png)]);
+        var conversa = Banco.ConversasDoAssistente.Include(c => c.Mensagens).Single();
+        Assert.Equal("Resuma\n\nAnexos: notas.txt, print.png", conversa.Mensagens.First(m => m.Papel == "user").Conteudo);
+        Assert.DoesNotContain(conversa.Mensagens, m => m.Conteudo!.Contains("segredo"));
+        Assert.False(Directory.Exists(Servico<Disco>().Caminho("assistente")));
+
+        // Só com texto, a próxima pergunta ainda leva os arquivos.
+        Post($"/assistente/conversas/{conversa.Id}/mensagens", new { texto = "E o print?" }).AssertRedirect();
+        Assert.Equal(2, ChamadasALlm().Count);
+        foreach (var chamada in ChamadasALlm())
+        {
+            var mensagens = JsonDocument.Parse(chamada.Corpo).RootElement.GetProperty("messages");
+            Assert.Contains("Arquivo \"notas.txt\":\nsegredo do arquivo", mensagens[1].GetProperty("content").GetString());
+            Assert.Equal("data:image/png;base64," + Convert.ToBase64String(Png), mensagens[2].GetProperty("content")[1].GetProperty("image_url").GetProperty("url").GetString());
+        }
+
+        Get($"/assistente/conversas/{conversa.Id}").AssertOk().AssertSee("Anexos: notas.txt, print.png").AssertDontSee("segredo do arquivo");
+        PostMultipart($"/assistente/conversas/{conversa.Id}/mensagens", null, [("anexos[]", "so.txt", Encoding.UTF8.GetBytes("x"))]);
+        Assert.Equal(3, ChamadasALlm().Count);
+        Post($"/assistente/conversas/{conversa.Id}/mensagens", new { texto = "" }).AssertSessionHasErrors("texto");
+    }
+
+    [Fact]
+    public void Modelo_que_nao_aceita_imagens_continua_a_conversa_sem_elas()
+    {
+        EntrarComo();
+        ConfigurarLlm();
+        Http.Fingir(Api, pedido => pedido.Corpo.Contains("image_url")
+            ? HttpFalso.Responder(new { error = "unknown variant image_url" }, 400)
+            : HttpFalso.Responder(new { choices = new[] { new { message = Texto("Não vejo imagens.") } } }));
+
+        PostMultipart("/assistente/conversas", null, [("anexos[]", "print.png", Png)]);
+        Assert.Equal(2, ChamadasALlm().Count);
+        Assert.Contains("não as aceitou", ChamadasALlm()[1].Corpo);
+        Assert.Contains(Banco.MensagensDoAssistente, m => m.Conteudo == "Não vejo imagens.");
+    }
+
+    [Fact]
+    public void Ler_abre_os_anexos_das_tarefas()
+    {
+        EntrarComo();
+        ConfigurarLlm();
+        Post("/tarefas", new { titulo = "Com anexo", status = Tarefa.StatusPossiveis[0] });
+        var tarefa = Banco.Tarefas.Single();
+        PostMultipart($"/tarefas/{tarefa.Id}/mensagens", null, [("anexos[]", "relação.txt", Encoding.UTF8.GetBytes("conteúdo do anexo")), ("anexos[]", "print.png", Png)]).AssertCreated();
+        var ids = Banco.Anexos.OrderBy(a => a.Id).Select(a => a.Id).ToList();
+        LlmResponde(Pede("c1", "ler", new { caminho = $"/anexos/{ids[0]}" }), Pede("c2", "ler", new { caminho = $"/anexos/{ids[1]}" }), Texto("Pronto."));
+
+        Post("/assistente/conversas", new { texto = "Leia os anexos" }).AssertRedirect();
+        var mensagens = JsonDocument.Parse(ChamadasALlm()[2].Corpo).RootElement.GetProperty("messages").EnumerateArray().ToList();
+        Assert.Contains("Arquivo \"relação.txt\":\nconteúdo do anexo", mensagens[3].GetProperty("content").GetString());
+        // A imagem vem depois da resposta da ferramenta, numa mensagem "user".
+        Assert.Equal("tool", mensagens[5].GetProperty("role").GetString());
+        Assert.StartsWith("data:image/png;base64,", mensagens[6].GetProperty("content")[1].GetProperty("image_url").GetProperty("url").GetString());
+    }
+
+    [Fact]
+    public void A_llm_anexa_a_tarefa_o_arquivo_do_chat_so_depois_de_autorizada()
+    {
+        EntrarComo();
+        ConfigurarLlm();
+        Post("/tarefas", new { titulo = "Com anexo", status = Tarefa.StatusPossiveis[0] });
+        var tarefa = Banco.Tarefas.Single();
+        object Anexar(string id, string nome) => Pede(id, "alterar", new { metodo = "POST", caminho = $"/tarefas/{tarefa.Id}/mensagens", campos = new { texto = "Segue." }, arquivos = new[] { nome } });
+        LlmResponde(Anexar("c1", "relação.png"), Anexar("c2", "outro.png"), Texto("Feito."));
+
+        PostMultipart("/assistente/conversas", new { texto = "Anexe na tarefa" }, [("anexos[]", "relação.png", Png)]);
+        var conversa = Banco.ConversasDoAssistente.Single();
+        Assert.Empty(Banco.Anexos);
+        Get($"/assistente/conversas/{conversa.Id}").AssertSee("Anexos: relação.png").AssertSee("Autorizar");
+
+        void Autorizar() => Put($"/assistente/mensagens/{Banco.MensagensDoAssistente.Single(m => m.Situacao == MensagemDoAssistente.Pendente).Id}", new { situacao = "autorizada" }).AssertRedirect();
+        Autorizar();
+        var anexo = Banco.Anexos.Include(a => a.Mensagem).Single();
+        Assert.Equal("relação.png", anexo.Nome);
+        Assert.Equal("Segue.", anexo.Mensagem!.Texto);
+        Assert.Equal(Png, Servico<Disco>().Ler(anexo.Caminho));
+
+        // Arquivo que não está na memória: nem a mensagem é criada.
+        Autorizar();
+        Assert.Equal(1, Banco.Mensagens.Count(m => m.Tipo == Mensagem.TipoMensagem));
+        Assert.Contains("não está (mais) na memória", ChamadasALlm()[2].Corpo);
     }
 }

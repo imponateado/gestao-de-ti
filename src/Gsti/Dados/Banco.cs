@@ -375,13 +375,6 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
         registro.ExcluidoPorId = UsuarioAtualId;
     }
 
-    /// <summary>Desfaz a exclusão lógica (o restore() do Laravel) e esquece quem excluiu. Quem chama salva.</summary>
-    public void Restaurar(IExclusaoLogica registro)
-    {
-        registro.DeletedAt = null;
-        registro.ExcluidoPorId = null;
-    }
-
     /// <summary>
     /// O banco não vai para o repositório: num clone novo o arquivo ainda não existe. Aqui ele é criado
     /// com o esquema final das migrations do Laravel e os dados que elas inseriam.

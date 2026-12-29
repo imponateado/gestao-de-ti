@@ -181,8 +181,6 @@ public class Pessoa : Registro, IExclusaoLogica
     /// <summary>Guarda só o hash da senha. Quem chama salva.</summary>
     public void DefinirSenha(string senha) => SenhaHash = HashDeSenha.Gerar(senha);
 
-    public bool SenhaConfere(string senha) => HashDeSenha.Confere(senha, SenhaHash);
-
     /// <summary>O link é de uso único: depois de usado, some. Quem chama salva.</summary>
     public void EncerrarConvite()
     {

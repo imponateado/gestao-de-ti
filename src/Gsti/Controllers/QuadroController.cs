@@ -37,7 +37,7 @@ public class QuadroController : ControladorBase
     [HttpPut("/quadros/{id:int}"), Pode("projetos.editar")]
     public async Task<IActionResult> Atualizar(int id)
     {
-        if (Banco.Quadros.Include(q => q.Colunas).FirstOrDefault(q => q.Id == id) is not { } quadro) return NotFound();
+        var quadro = Banco.Quadros.Include(q => q.Colunas).AcharOu404(id);
         var entrada = await LerEntrada();
         entrada.Mesclar("nome", entrada.Texto("nome")?.Trim());
         new Validador(entrada)
@@ -53,7 +53,7 @@ public class QuadroController : ControladorBase
     [HttpDelete("/quadros/{id:int}"), Pode("projetos.editar")]
     public IActionResult Excluir(int id)
     {
-        if (Banco.Quadros.FirstOrDefault(q => q.Id == id) is not { } quadro) return NotFound();
+        var quadro = Banco.Quadros.AcharOu404(id);
         if (Banco.Quadros.Count(q => q.ProjetoId == quadro.ProjetoId) == 1)
         {
             throw ErroDeValidacao.Com("quadro", "O projeto precisa de ao menos um quadro.");
@@ -74,7 +74,7 @@ public class QuadroController : ControladorBase
     [HttpPost("/quadros/{id:int}/endereco"), Pode("projetos.editar")]
     public IActionResult SalvarEndereco(int id)
     {
-        if (Banco.Quadros.FirstOrDefault(q => q.Id == id) is not { } quadro) return NotFound();
+        var quadro = Banco.Quadros.AcharOu404(id);
         quadro.TokenDeEmail = Texto.Aleatorio(12).ToLowerInvariant();
         Banco.SaveChanges();
         return Voltar(Kanban(quadro), "Endereço de e-mail do quadro gerado.");
@@ -83,7 +83,7 @@ public class QuadroController : ControladorBase
     [HttpDelete("/quadros/{id:int}/endereco"), Pode("projetos.editar")]
     public IActionResult ExcluirEndereco(int id)
     {
-        if (Banco.Quadros.FirstOrDefault(q => q.Id == id) is not { } quadro) return NotFound();
+        var quadro = Banco.Quadros.AcharOu404(id);
         quadro.TokenDeEmail = null;
         Banco.SaveChanges();
         return Voltar(Kanban(quadro), "Endereço de e-mail do quadro desativado.");
@@ -92,7 +92,7 @@ public class QuadroController : ControladorBase
     [HttpPost("/quadros/{id:int}/colunas"), Pode("projetos.editar")]
     public async Task<IActionResult> SalvarColuna(int id)
     {
-        if (Banco.Quadros.Include(q => q.Colunas).FirstOrDefault(q => q.Id == id) is not { } quadro) return NotFound();
+        var quadro = Banco.Quadros.Include(q => q.Colunas).AcharOu404(id);
         var entrada = await LerEntrada();
         entrada.Mesclar("titulo", entrada.Texto("titulo")?.Trim());
         new Validador(entrada)
@@ -108,7 +108,7 @@ public class QuadroController : ControladorBase
     [HttpPut("/colunas/{id:int}"), Pode("projetos.editar")]
     public async Task<IActionResult> AtualizarColuna(int id)
     {
-        if (Banco.Colunas.Include(c => c.Quadro).ThenInclude(q => q!.Colunas).FirstOrDefault(c => c.Id == id) is not { } coluna) return NotFound();
+        var coluna = Banco.Colunas.Include(c => c.Quadro).ThenInclude(q => q!.Colunas).AcharOu404(id);
         var entrada = await LerEntrada();
         entrada.Mesclar("titulo", entrada.Texto("titulo")?.Trim());
         new Validador(entrada)
@@ -131,7 +131,7 @@ public class QuadroController : ControladorBase
     [HttpDelete("/colunas/{id:int}"), Pode("projetos.editar")]
     public IActionResult ExcluirColuna(int id)
     {
-        if (Banco.Colunas.Include(c => c.Quadro).ThenInclude(q => q!.Colunas).FirstOrDefault(c => c.Id == id) is not { } coluna) return NotFound();
+        var coluna = Banco.Colunas.Include(c => c.Quadro).ThenInclude(q => q!.Colunas).AcharOu404(id);
         var quadro = coluna.Quadro!;
         if (quadro.Colunas.Count == 1) throw ErroDeValidacao.Com("coluna", "O quadro precisa de ao menos uma coluna.");
 

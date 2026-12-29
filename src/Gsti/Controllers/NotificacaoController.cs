@@ -16,10 +16,7 @@ public class NotificacaoController : ControladorBase
     [HttpPut("/notificacoes/{id:int}")]
     public IActionResult Atualizar(int id)
     {
-        if (Banco.NotificacoesDe(Eu.Id).FirstOrDefault(n => n.Id == id) is not { } notificacao)
-        {
-            return NotFound();
-        }
+        var notificacao = Banco.NotificacoesDe(Eu.Id).AcharOu404(id);
 
         notificacao.LidaEm ??= Relogio.Agora;
         Banco.SaveChanges();

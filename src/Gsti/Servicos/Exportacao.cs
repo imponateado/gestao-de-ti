@@ -37,8 +37,6 @@ public static class Exportacao
         return $"#{Canal(1):x2}{Canal(3):x2}{Canal(5):x2}";
     }
 
-    private static string Data(DateOnly? d) => d?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
-
     private static int? DiasDeAtraso(Tarefa t) => t.Atrasada() ? Relogio.Hoje.DayNumber - t.Prazo!.Value.DayNumber : null;
 
     private static double? Progresso(Tarefa t) => t.Checklist.Count == 0 ? null : (double)t.ChecklistFeitos() / t.Checklist.Count;
@@ -411,7 +409,7 @@ public static class Exportacao
                             tabela.Cell().Element(Celula).Text(t.Sprint?.Nome ?? "—");
                             tabela.Cell().Element(Celula).Column(c =>
                             {
-                                c.Item().Text(Data(t.Prazo)).FontColor(t.Atrasada() ? "#c62828" : TintaPdf).SemiBold();
+                                c.Item().Text(Texto.Data(t.Prazo) ?? "—").FontColor(t.Atrasada() ? "#c62828" : TintaPdf).SemiBold();
                                 if (DiasDeAtraso(t) is { } dias) c.Item().Text($"atrasada há {dias} {(dias == 1 ? "dia" : "dias")}").FontSize(7.5f).FontColor("#c62828");
                             });
                             tabela.Cell().Element(Celula).Text(t.Checklist.Count == 0 ? "—" : $"{t.ChecklistFeitos()}/{t.Checklist.Count}");

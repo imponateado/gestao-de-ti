@@ -22,13 +22,8 @@ public class ExclusaoLogicaTest : TesteBase
         Assert.Equal(_admin.Id, guardado.ExcluidoPorId);
 
         Get("/kanban?visao=tabela").AssertDontSee("Trocar toner");
-
-        // Restaurar (ainda sem tela) traz de volta e esquece quem excluiu.
-        var excluida = Banco.Tarefas.IgnoreQueryFilters().Single(t => t.Id == tarefa.Id);
-        Banco.Restaurar(excluida);
-        Banco.SaveChanges();
-        Assert.Null(Banco.Tarefas.Single(t => t.Id == tarefa.Id).ExcluidoPorId);
-        Get("/kanban?visao=tabela").AssertSee("Trocar toner");
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "De volta" }).AssertNotFound();
+        Delete($"/tarefas/{tarefa.Id}").AssertNotFound();
     }
 
     [Fact]

@@ -25,11 +25,13 @@ public class AssistenteController(Assistente assistente) : ControladorBase
     [HttpPost("/assistente/conversas")]
     public async Task<IActionResult> Criar()
     {
-        var texto = await Texto();
+        var (mensagem, arquivos) = await LerMensagem();
+        var texto = mensagem.Conteudo!;
         var conversa = new ConversaDoAssistente { PessoaId = Eu.Id, Titulo = texto.Length > 60 ? texto[..60] + "…" : texto };
-        conversa.Mensagens.Add(new() { Papel = "user", Conteudo = texto });
+        conversa.Mensagens.Add(mensagem);
         Banco.ConversasDoAssistente.Add(conversa);
         Banco.SaveChanges();
+        assistente.Lembrar(mensagem, arquivos);
         return await Continuar(conversa, () => assistente.Responder(conversa, Eu, HttpContext));
     }
 
@@ -37,14 +39,15 @@ public class AssistenteController(Assistente assistente) : ControladorBase
     public async Task<IActionResult> Escrever(int id)
     {
         if (Dono(id) is not { } conversa) return NotFound();
-        var texto = await Texto();
         if (conversa.TemPendente())
         {
             throw ErroDeValidacao.Com("texto", "Autorize ou recuse a alteração pendente antes de continuar.");
         }
 
-        conversa.Mensagens.Add(new() { Papel = "user", Conteudo = texto });
+        var (mensagem, arquivos) = await LerMensagem();
+        conversa.Mensagens.Add(mensagem);
         Banco.SaveChanges();
+        assistente.Lembrar(mensagem, arquivos);
         return await Continuar(conversa, () => assistente.Responder(conversa, Eu, HttpContext));
     }
 
@@ -81,11 +84,29 @@ public class AssistenteController(Assistente assistente) : ControladorBase
     private ConversaDoAssistente? Dono(int id) =>
         Banco.ConversasDoAssistente.Include(c => c.Mensagens).FirstOrDefault(c => c.Id == id && c.PessoaId == Eu.Id);
 
-    private async Task<string> Texto()
+    /// <summary>
+    /// A mensagem da pessoa: texto, arquivos ou os dois. No banco ficam só o texto e os nomes; o conteúdo dos
+    /// arquivos vai para a memória (Assistente.Lembrar) depois de gravada a mensagem.
+    /// </summary>
+    private async Task<(MensagemDoAssistente Mensagem, List<ArquivoLido> Arquivos)> LerMensagem()
     {
         var entrada = await LerEntrada();
-        new Validador(entrada).Campo("texto", Validador.Obrigatorio, Validador.ComoTexto, Validador.Max(20000)).Validar();
-        return entrada.Texto("texto")!.Trim();
+        var arquivos = MensagemController.Arquivos(entrada);
+        var validador = new Validador(entrada).Campo("texto", Validador.ObrigatorioSemArquivos("anexos"), Validador.ComoTexto, Validador.Max(20000));
+        MensagemController.ValidarAnexos(validador, arquivos);
+        validador.Validar();
+
+        var lidos = new List<ArquivoLido>();
+        foreach (var arquivo in arquivos)
+        {
+            using var conteudo = new MemoryStream();
+            await arquivo.CopyToAsync(conteudo);
+            lidos.Add(LeitorDeArquivos.Ler(arquivo.FileName, conteudo.ToArray(), LeitorDeArquivos.MaximoDeCaracteres / arquivos.Count));
+        }
+
+        var texto = entrada.Texto("texto")?.Trim() ?? "";
+        if (arquivos.Count > 0) texto = $"{texto}\n\nAnexos: {string.Join(", ", arquivos.Select(a => a.FileName))}".Trim();
+        return (new() { Papel = "user", Conteudo = texto }, lidos);
     }
 
     private static string Endereco(ConversaDoAssistente conversa) => $"/assistente/conversas/{conversa.Id}#fim";

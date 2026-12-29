@@ -5,7 +5,6 @@
 @{
     var tarefas = Model.Todos.Select(c => c.Tarefa).ToList();
     var ptBR = CultureInfo.GetCultureInfo("pt-BR");
-    string Data(DateOnly? d) => d?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
 }
 
 @functions {
@@ -93,7 +92,7 @@ else
                 <span class="lista-campo" data-rotulo="Responsável">
                   @if (t.Responsavel is { } r) { @Avatar(r) <span>@r.Nome</span> } else { <span class="visao-meta">—</span> }
                 </span>
-                <span class="lista-campo visao-meta @(t.Atrasada() ? "vencendo" : "")" data-rotulo="Prazo">@Data(t.Prazo)</span>
+                <span class="lista-campo visao-meta @(t.Atrasada() ? "vencendo" : "")" data-rotulo="Prazo">@(Texto.Data(t.Prazo) ?? "—")</span>
                 <span class="lista-campo" data-rotulo="Triagem">
                   @if (t.NivelDaTriagem() is { } tr) { @CorDaTriagem(tr) <span class="visao-meta">@tr.Nome</span> } else { <span class="visao-meta">—</span> }
                 </span>
@@ -159,8 +158,8 @@ else
               <td @(Se(quadroDaTarefa is null, "class=\"fraco\""))>@(quadroDaTarefa ?? "—")</td>
               <td @(Se(tarefa.Sprint is null, "class=\"fraco\"")) @(Se(tarefa.Sprint is not null, $"title=\"{tarefa.Sprint?.Periodo()}\""))>@(tarefa.Sprint?.Nome ?? "—")</td>
               <td @(Se(tarefa.Responsavel is null, "class=\"fraco\"")) data-valores="@(tarefa.Responsavel?.Nome ?? "—")">@Avatar(tarefa.Responsavel) @(tarefa.Responsavel?.Nome ?? "—")</td>
-              <td class="fraco">@Data(tarefa.Abertura)</td>
-              <td @(Se(!tarefa.Atrasada(), "class=\"fraco\""))>@(tarefa.Prazo is null ? "—" : Data(tarefa.Prazo))</td>
+              <td class="fraco">@(Texto.Data(tarefa.Abertura) ?? "—")</td>
+              <td @(Se(!tarefa.Atrasada(), "class=\"fraco\""))>@(Texto.Data(tarefa.Prazo) ?? "—")</td>
               <td>
                 <button title="Interagir" aria-label="Interagir" class="botao so-icone" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(tarefa, Model.Visiveis))">@Icone("lapis")</button>
                 @if (Pode("tarefas.excluir"))
@@ -275,7 +274,7 @@ else
             <div class="gantt-cabeca" style="grid-row: 1">Tarefa</div>
             @for (var dia = de; dia <= ate; dia = dia.AddDays(1))
             {
-              <div class="gantt-dia @(dia == hoje ? "hoje" : "")" style="grid-column: @Coluna(dia); grid-row: 1" title="@Data(dia)@(dia == hoje ? " (hoje)" : "")">
+              <div class="gantt-dia @(dia == hoje ? "hoje" : "")" style="grid-column: @Coluna(dia); grid-row: 1" title="@Texto.Data(dia)@(dia == hoje ? " (hoje)" : "")">
                 @if (dia == de || dia.Day == 1) { <small>@dia.ToString("MMM", ptBR).TrimEnd('.')</small> }
                 <span>@dia.Day</span>
               </div>
@@ -293,10 +292,10 @@ else
                       title="#@t.Numero() @t.Titulo">#@t.Numero() @t.Titulo</button>
               <div class="gantt-barra @(t.Atrasada() ? "vencendo" : "") @(t.Status == "Concluída" ? "concluida" : "") @(t.Prazo is null ? "sem-prazo" : "")"
                    data-tarefa-id="@t.Id" style="grid-row: @linha; grid-column: @Coluna(inicio) / span @(fim.DayNumber - inicio.DayNumber + 1)"
-                   title="@t.Titulo: @Data(t.Abertura) a @(t.Prazo is null ? "sem prazo" : Data(t.Prazo)) · @t.Status">@if (cortaInicio) {@Icone("antes")}@CorDaTriagem(t.NivelDaTriagem())<span>@t.Status@(t.Prazo is null ? " · sem prazo" : "")</span>@if (cortaFim) {<span class="gantt-continua">@Icone("depois")</span>}</div>
+                   title="@t.Titulo: @(Texto.Data(t.Abertura) ?? "—") a @(Texto.Data(t.Prazo) ?? "sem prazo") · @t.Status">@if (cortaInicio) {@Icone("antes")}@CorDaTriagem(t.NivelDaTriagem())<span>@t.Status@(t.Prazo is null ? " · sem prazo" : "")</span>@if (cortaFim) {<span class="gantt-continua">@Icone("depois")</span>}</div>
             }
           </div>
-        <p class="visao-nota">De @Data(de) a @Data(ate). As setas na barra indicam que a tarefa começa antes ou termina depois do período mostrado; tracejada é tarefa sem prazo (vai até hoje).</p>
+        <p class="visao-nota">De @Texto.Data(de) a @Texto.Data(ate). As setas na barra indicam que a tarefa começa antes ou termina depois do período mostrado; tracejada é tarefa sem prazo (vai até hoje).</p>
       }
     }
     break;

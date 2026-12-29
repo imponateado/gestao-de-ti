@@ -42,14 +42,28 @@ public class SomenteVisitanteAttribute : Attribute, IAuthorizationFilter
     }
 }
 
+/// <summary>O registro pedido não existe (ou foi excluído): vira 404, como o findOrFail() do Laravel.</summary>
+public class NaoEncontrado : Exception;
+
+public static class Busca
+{
+    public static T AcharOu404<T>(this IQueryable<T> registros, int id) where T : Registro =>
+        registros.FirstOrDefault(r => r.Id == id) ?? throw new NaoEncontrado();
+}
+
 /// <summary>
-/// Validação que falhou: em JSON, 422 com os erros; senão, volta para a página anterior com os erros e o
-/// formulário no flash (o old() e o $errors das telas).
+/// AcharOu404 que não achou: 404. Validação que falhou: em JSON, 422 com os erros; senão, volta para a página
+/// anterior com os erros e o formulário no flash (o old() e o $errors das telas).
 /// </summary>
 public class TratarErroDeValidacao : IExceptionFilter
 {
     public void OnException(ExceptionContext contexto)
     {
+        if (contexto.Exception is NaoEncontrado)
+        {
+            contexto.Result = new NotFoundResult();
+            return;
+        }
         if (contexto.Exception is not ErroDeValidacao erro)
         {
             return;

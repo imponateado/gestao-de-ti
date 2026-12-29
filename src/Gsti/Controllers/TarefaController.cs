@@ -42,8 +42,8 @@ public class TarefaController : ControladorBase
         ["coluna_id"] = tarefa.ColunaId,
         ["triagem"] = tarefa.Triagem,
         ["sprint_id"] = tarefa.SprintId,
-        ["abertura"] = Data(tarefa.Abertura),
-        ["prazo"] = Data(tarefa.Prazo),
+        ["abertura"] = Texto.Data(tarefa.Abertura),
+        ["prazo"] = Texto.Data(tarefa.Prazo),
         ["atrasada"] = tarefa.Atrasada(),
         ["relacionadas"] = tarefa.Relacionadas().Select(r => r.Id).Where(visiveis.Contains).ToList(),
         ["tags"] = string.Join(", ", tarefa.Tags),
@@ -77,10 +77,7 @@ public class TarefaController : ControladorBase
     [HttpPut("/tarefas/{id:int}"), Pode("tarefas.editar")]
     public async Task<IActionResult> Atualizar(int id)
     {
-        if (Banco.Tarefas.FirstOrDefault(t => t.Id == id) is not { } tarefa)
-        {
-            return NotFound();
-        }
+        var tarefa = Banco.Tarefas.AcharOu404(id);
         if (!Banco.TarefaVisivelPara(tarefa, Eu))
         {
             return Proibido();
@@ -145,7 +142,7 @@ public class TarefaController : ControladorBase
         }
         if (tarefa.Prazo != prazoAntes)
         {
-            Banco.RegistrarEvento(tarefa.Id, $"Prazo: {Data(prazoAntes) ?? "sem prazo"} → {Data(tarefa.Prazo) ?? "sem prazo"}");
+            Banco.RegistrarEvento(tarefa.Id, $"Prazo: {Texto.Data(prazoAntes) ?? "sem prazo"} → {Texto.Data(tarefa.Prazo) ?? "sem prazo"}");
         }
         if (string.Join(", ", tarefa.Tags) is var tags && tags != tagsAntes)
         {
@@ -168,10 +165,7 @@ public class TarefaController : ControladorBase
     [HttpDelete("/tarefas/{id:int}"), Pode("tarefas.excluir")]
     public async Task<IActionResult> Excluir(int id)
     {
-        if (Banco.Tarefas.FirstOrDefault(t => t.Id == id) is not { } tarefa)
-        {
-            return NotFound();
-        }
+        var tarefa = Banco.Tarefas.AcharOu404(id);
         if (!Banco.TarefaVisivelPara(tarefa, Eu))
         {
             return Proibido();
@@ -183,8 +177,6 @@ public class TarefaController : ControladorBase
         Banco.SaveChanges();
         return Voltar(Destino(await LerEntrada()), "Tarefa excluída.");
     }
-
-    private static string? Data(DateOnly? data) => data?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
     /// <summary>A coluna (do arrastar ou do "+ Criar tarefa") tem de ser de um quadro do projeto da tarefa; senão o Banco a
     /// descartaria em silêncio e o card voltaria ao recarregar.</summary>

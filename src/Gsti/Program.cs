@@ -135,6 +135,7 @@ builder.Services.AddScoped<RespostaPorEmail>();
 builder.Services.AddScoped<Gmail>();
 builder.Services.AddScoped<Outlook>();
 builder.Services.AddScoped<Passkeys>();
+builder.Services.AddMemoryCache();
 builder.Services.AddScoped<Assistente>();
 builder.Services.AddScoped<Backup>();
 builder.Services.AddSingleton<SiteInterno>();

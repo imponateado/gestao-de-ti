@@ -3,7 +3,6 @@
     var acoes = PodeAlgum("sprints.editar", "sprints.excluir");
     var classeSituacao = new Dictionary<string, string> { ["Planejada"] = "", ["Em andamento"] = "andamento", ["Encerrada"] = "concluida" };
     var ordemSituacao = classeSituacao.Keys.ToList();
-    string Data(DateOnly data) => data.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
 }
 
 <div class="barra">
@@ -47,8 +46,8 @@
           <td class="fraco">@Texto.Numero(sprint.Id)</td>
           <td class="titulo"><a href="/sprints/@sprint.Id">@sprint.Nome</a></td>
           <td class="@(sprint.Objetivo is null ? "objetivo fraco" : "objetivo")">@(sprint.Objetivo ?? "—")</td>
-          <td>@Data(sprint.Inicio)</td>
-          <td>@Data(sprint.Fim)</td>
+          <td>@Texto.Data(sprint.Inicio)</td>
+          <td>@Texto.Data(sprint.Fim)</td>
           <td data-ordem="@ordemSituacao.IndexOf(situacao)">
             <span class="status @classeSituacao[situacao]">@situacao</span>
           </td>
@@ -61,7 +60,7 @@
             <td>
               @if (Pode("sprints.editar"))
               {
-                <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = sprint.Id, nome = sprint.Nome, objetivo = sprint.Objetivo, inicio = Data(sprint.Inicio), fim = Data(sprint.Fim) })">@Icone("lapis")</button>
+                <button title="Editar" aria-label="Editar" class="botao so-icone" type="button" data-editar="@ParaJson(new { id = sprint.Id, nome = sprint.Nome, objetivo = sprint.Objetivo, inicio = Texto.Data(sprint.Inicio), fim = Texto.Data(sprint.Fim) })">@Icone("lapis")</button>
               }
               @if (Pode("sprints.excluir"))
               {
@@ -95,7 +94,7 @@
           data-url="/sprints"
           data-titulo-novo="Adicionar sprint"
           data-titulo-editar="Editar sprint"
-          data-padrao="@ParaJson(new { nome = "", objetivo = "", inicio = Data(Relogio.Hoje), fim = Data(Relogio.Hoje.AddDays(13)) })"
+          data-padrao="@ParaJson(new { nome = "", objetivo = "", inicio = Texto.Data(Relogio.Hoje), fim = Texto.Data(Relogio.Hoje.AddDays(13)) })"
           @Reabrir()>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
     <form method="post">

@@ -1,6 +1,5 @@
 @model TarefaController.Tela
 @{
-    string Data(DateOnly? data) => data?.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "";
 }
 
 @*
@@ -15,7 +14,7 @@
         data-titulo-editar="Tarefa"
         data-usuario="@Eu!.Id"
         data-chat="@Eu.ModoDeChat()"
-        data-padrao="@ParaJson(new { status = "A fazer", responsavel_id = "", projeto_id = "", quadro_id = "", coluna_id = "", triagem = "", sprint_id = "", abertura = Data(Relogio.Hoje), prazo = "", descricao = "", criador = Eu.Nome })"
+        data-padrao="@ParaJson(new { status = "A fazer", responsavel_id = "", projeto_id = "", quadro_id = "", coluna_id = "", triagem = "", sprint_id = "", abertura = Texto.Data(Relogio.Hoje), prazo = "", descricao = "", criador = Eu.Nome })"
         @Reabrir()>
   <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
   <h2></h2>

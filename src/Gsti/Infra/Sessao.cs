@@ -42,18 +42,6 @@ public static class Flash
 
     /// <summary>Tudo o que esta requisição gravou (os testes leem por aqui).</summary>
     public static JsonObject? GravadoNesta(HttpContext contexto) => contexto.Items[Novo] as JsonObject;
-
-    /// <summary>Repete o flash atual na próxima requisição (o reflash do Laravel), para quem só redireciona.</summary>
-    public static void Manter(HttpContext contexto)
-    {
-        if (contexto.Items[Atual] is JsonObject atual)
-        {
-            foreach (var (chave, valor) in atual)
-            {
-                Gravar(contexto, chave, valor?.DeepClone());
-            }
-        }
-    }
 }
 
 /// <summary>Quem está logado nesta requisição (o auth()->user() do Laravel).</summary>

@@ -216,8 +216,6 @@ public class Anexo : Registro
     public static string PastaDaTarefa(int tarefaId) => $"anexos/{tarefaId}";
 
     public static int LimiteEmKb() => MaximoEmMb * 1024;
-
-    public string TamanhoLegivel() => Infra.Texto.Tamanho(Tamanho);
 }
 
 /// <summary>

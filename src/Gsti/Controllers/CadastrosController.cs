@@ -24,10 +24,7 @@ public class TimeController : ControladorBase
     [HttpPut("/times/{id:int}"), Pode("times.editar")]
     public async Task<IActionResult> Atualizar(int id)
     {
-        if (Banco.Times.FirstOrDefault(t => t.Id == id) is not { } time)
-        {
-            return NotFound();
-        }
+        var time = Banco.Times.AcharOu404(id);
 
         time.Nome = await Validar(id);
         Banco.SaveChanges();
@@ -37,10 +34,7 @@ public class TimeController : ControladorBase
     [HttpDelete("/times/{id:int}"), Pode("times.excluir")]
     public IActionResult Excluir(int id)
     {
-        if (Banco.Times.FirstOrDefault(t => t.Id == id) is not { } time)
-        {
-            return NotFound();
-        }
+        var time = Banco.Times.AcharOu404(id);
 
         // As pessoas continuam existindo, só deixam de estar neste time.
         Banco.Excluir(time);
@@ -79,10 +73,7 @@ public class ProjetoController : ControladorBase
     [HttpPut("/projetos/{id:int}"), Pode("projetos.editar")]
     public async Task<IActionResult> Atualizar(int id)
     {
-        if (Banco.Projetos.FirstOrDefault(p => p.Id == id) is not { } projeto)
-        {
-            return NotFound();
-        }
+        var projeto = Banco.Projetos.AcharOu404(id);
 
         projeto.Nome = await Validar(id);
         Banco.SaveChanges();
@@ -92,10 +83,7 @@ public class ProjetoController : ControladorBase
     [HttpDelete("/projetos/{id:int}"), Pode("projetos.excluir")]
     public IActionResult Excluir(int id)
     {
-        if (Banco.Projetos.FirstOrDefault(p => p.Id == id) is not { } projeto)
-        {
-            return NotFound();
-        }
+        var projeto = Banco.Projetos.AcharOu404(id);
 
         // As pessoas continuam existindo, só deixam de estar neste projeto.
         Banco.Excluir(projeto);
@@ -157,10 +145,7 @@ public class DiretrizController : ControladorBase
     [HttpDelete("/diretrizes/{id:int}"), Pode("diretrizes.excluir")]
     public IActionResult Excluir(int id)
     {
-        if (Banco.Diretrizes.FirstOrDefault(d => d.Id == id) is not { } diretriz)
-        {
-            return NotFound();
-        }
+        var diretriz = Banco.Diretrizes.AcharOu404(id);
 
         Banco.Excluir(diretriz);
         Banco.SaveChanges();
@@ -187,10 +172,7 @@ public class WikiController : ControladorBase
     [HttpPut("/wiki/{id:int}"), Pode("wiki.editar")]
     public async Task<IActionResult> Atualizar(int id)
     {
-        if (Banco.PaginasWiki.FirstOrDefault(p => p.Id == id) is not { } pagina)
-        {
-            return NotFound();
-        }
+        var pagina = Banco.PaginasWiki.AcharOu404(id);
 
         await Validar(pagina);
         Banco.SaveChanges();
@@ -200,10 +182,7 @@ public class WikiController : ControladorBase
     [HttpDelete("/wiki/{id:int}"), Pode("wiki.excluir")]
     public IActionResult Excluir(int id)
     {
-        if (Banco.PaginasWiki.FirstOrDefault(p => p.Id == id) is not { } pagina)
-        {
-            return NotFound();
-        }
+        var pagina = Banco.PaginasWiki.AcharOu404(id);
 
         Banco.Excluir(pagina);
         Banco.SaveChanges();
@@ -254,10 +233,7 @@ public class PapelController : ControladorBase
     [HttpPut("/papeis/{id:int}"), Pode("papeis.editar")]
     public async Task<IActionResult> Atualizar(int id)
     {
-        if (Banco.Papeis.FirstOrDefault(p => p.Id == id) is not { } papel)
-        {
-            return NotFound();
-        }
+        var papel = Banco.Papeis.AcharOu404(id);
 
         // Quem não é administrador não mexe no próprio papel nem em um mais forte que o seu.
         if (!Eu.Admin && (Eu.Papel == papel.Nome || !Eu.PodeAtribuir(papel)))
@@ -279,10 +255,7 @@ public class PapelController : ControladorBase
     [HttpDelete("/papeis/{id:int}"), Pode("administrar")]
     public IActionResult Excluir(int id)
     {
-        if (Banco.Papeis.FirstOrDefault(p => p.Id == id) is not { } papel)
-        {
-            return NotFound();
-        }
+        var papel = Banco.Papeis.AcharOu404(id);
 
         var emUso = Banco.Pessoas.Count(p => p.Papel == papel.Nome);
         if (emUso > 0)

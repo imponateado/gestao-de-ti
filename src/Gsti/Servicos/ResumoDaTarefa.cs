@@ -16,7 +16,6 @@ public static class ResumoDaTarefa
 {
     public static (string Texto, string Html) Montar(Banco banco, Tarefa tarefa, string remetente)
     {
-        string Data(DateOnly? d) => d?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
         var dados = new (string Nome, string Valor)[]
         {
             ("Descrição", tarefa.Descricao ?? "—"),
@@ -24,8 +23,8 @@ public static class ResumoDaTarefa
             ("Responsável", tarefa.Responsavel?.Nome ?? "—"),
             ("Projeto", tarefa.Projeto?.Nome ?? "—"),
             ("Triagem", tarefa.Triagem ?? "—"),
-            ("Abertura", Data(tarefa.Abertura)),
-            ("Prazo", Data(tarefa.Prazo)),
+            ("Abertura", Texto.Data(tarefa.Abertura) ?? "—"),
+            ("Prazo", Texto.Data(tarefa.Prazo) ?? "—"),
             ("Tags", tarefa.Tags.Count == 0 ? "—" : string.Join(", ", tarefa.Tags)),
             ("Checklist", tarefa.ResumoDaChecklist() ?? "—"),
         };

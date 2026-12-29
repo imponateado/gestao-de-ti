@@ -5,7 +5,6 @@
     var ptBr = CultureInfo.GetCultureInfo("pt-BR");
     string[] nomes = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
     string Iso(DateOnly d) => BlocoDoPlanner.Dia(d);
-    string Br(DateOnly d) => d.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
     string Horas(int minutos) => (minutos / 60d).ToString("0.#", ptBr) + " h";
     string Duracao(int minutos) => minutos < 60 ? $"{minutos} min" : minutos % 60 == 0 ? $"{minutos / 60} h" : $"{minutos / 60} h {minutos % 60:00}";
     string Semana(DateOnly segunda) => "/planner?semana=" + Iso(segunda) + (Model.SoLeitura ? $"&pessoa_id={Model.Dono.Id}" : "");
@@ -38,7 +37,7 @@
     <a class="botao so-icone" href="@Semana(Model.Segunda.AddDays(-7))" title="Semana anterior" aria-label="Semana anterior">‹</a>
     <a class="botao" href="@Semana(Relogio.Segunda(Relogio.Hoje))">Esta semana</a>
     <a class="botao so-icone" href="@Semana(Model.Segunda.AddDays(7))" title="Próxima semana" aria-label="Próxima semana">›</a>
-    <strong class="planner-periodo">@Model.Segunda.ToString("dd/MM", CultureInfo.InvariantCulture) a @Br(domingo)</strong>
+    <strong class="planner-periodo">@Model.Segunda.ToString("dd/MM", CultureInfo.InvariantCulture) a @Texto.Data(domingo)</strong>
   </div>
   <p class="planner-resumo">
     <span>@Horas(ocorrencias.Sum(o => o.Bloco.DuracaoMinutos)) planejadas</span>
@@ -119,7 +118,7 @@
             @if (editavel)
             {
               <button class="card-titulo" type="button"
-                      data-editar="@ParaJson(new { id = bloco.Id, titulo = bloco.Titulo, observacao = bloco.Observacao, data = Br(bloco.Data), hora = bloco.Hora?.ToString("HH:mm", CultureInfo.InvariantCulture), duracao_minutos = bloco.DuracaoMinutos, repetir_semanalmente = bloco.RepetirSemanalmente, tarefa_id = bloco.TarefaId, avisar_minutos_antes = bloco.AvisarMinutosAntes })">@bloco.Titulo</button>
+                      data-editar="@ParaJson(new { id = bloco.Id, titulo = bloco.Titulo, observacao = bloco.Observacao, data = Texto.Data(bloco.Data), hora = bloco.Hora?.ToString("HH:mm", CultureInfo.InvariantCulture), duracao_minutos = bloco.DuracaoMinutos, repetir_semanalmente = bloco.RepetirSemanalmente, tarefa_id = bloco.TarefaId, avisar_minutos_antes = bloco.AvisarMinutosAntes })">@bloco.Titulo</button>
             }
             else
             {
@@ -172,7 +171,7 @@
       </ol>
       @if (editavel)
       {
-        <button class="quadro-criar" type="button" data-novo data-extra="@ParaJson(new { data = Br(dia.Data) })">+ Bloco</button>
+        <button class="quadro-criar" type="button" data-novo data-extra="@ParaJson(new { data = Texto.Data(dia.Data) })">+ Bloco</button>
       }
     </section>
   }
@@ -186,7 +185,7 @@
           data-url="/planner/blocos"
           data-titulo-novo="Novo bloco"
           data-titulo-editar="Editar bloco"
-          data-padrao="@ParaJson(new { titulo = "", data = Br(escolhido), hora = "", duracao_minutos = 30, repetir_semanalmente = false, tarefa_id = "", observacao = "", avisar_minutos_antes = "" })"
+          data-padrao="@ParaJson(new { titulo = "", data = Texto.Data(escolhido), hora = "", duracao_minutos = 30, repetir_semanalmente = false, tarefa_id = "", observacao = "", avisar_minutos_antes = "" })"
           @Reabrir()>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
     <form method="post">

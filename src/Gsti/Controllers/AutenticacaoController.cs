@@ -186,7 +186,7 @@ public class SenhaController : ControladorBase
     {
         var entrada = await LerEntrada();
         var tinha = Eu.TemSenha;
-        if (tinha && !Eu.SenhaConfere(entrada.Texto("senha_atual") ?? ""))
+        if (tinha && !HashDeSenha.Confere(entrada.Texto("senha_atual") ?? "", Eu.SenhaHash))
         {
             throw ErroDeValidacao.Com("senha_atual", "A senha atual não confere.");
         }

@@ -199,7 +199,7 @@ public class MensagemController(Disco disco, RespostaPorEmail respostaPorEmail) 
         ["quando"] = mensagem.CreatedAt?.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
         ["anexos"] = mensagem.Anexos.Select(a => new Dictionary<string, object?>
         {
-            ["id"] = a.Id, ["nome"] = a.Nome, ["tamanho"] = a.TamanhoLegivel(), ["imagem"] = a.EhImagem(),
+            ["id"] = a.Id, ["nome"] = a.Nome, ["tamanho"] = Texto.Tamanho(a.Tamanho), ["imagem"] = a.EhImagem(),
             ["url"] = $"{HttpContext.EnderecoBase()}/anexos/{a.Id}",
         }).ToList(),
     };
@@ -211,10 +211,7 @@ public class AnexoController(Disco disco) : ControladorBase
     [HttpGet("/anexos/{id:int}"), Pode("tarefas.ver")]
     public IActionResult Mostrar(int id)
     {
-        if (Banco.Anexos.Include(a => a.Mensagem).FirstOrDefault(a => a.Id == id) is not { } anexo)
-        {
-            return NotFound();
-        }
+        var anexo = Banco.Anexos.Include(a => a.Mensagem).AcharOu404(id);
 
         // Só quem enxerga a tarefa baixa os anexos dela (com as excluídas: a tarefa excluída guarda os anexos).
         var tarefa = Banco.Tarefas.IgnoreQueryFilters().FirstOrDefault(t => t.Id == anexo.Mensagem!.TarefaId);

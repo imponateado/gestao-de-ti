@@ -67,6 +67,10 @@
             {
               <pre>@campos</pre>
             }
+            @if (m.Arquivos() is { Count: > 0 } arquivos)
+            {
+              <span class="meta">Anexos: @string.Join(", ", arquivos)</span>
+            }
             @if (m.Situacao == MensagemDoAssistente.Pendente)
             {
               <form class="barra-acoes" method="post" action="/assistente/mensagens/@m.Id" data-ocupado="Aguarde…">
@@ -96,10 +100,11 @@
     }
     else
     {
-      <form class="chat-envio" method="post" action="@(atual is null ? "/assistente/conversas" : $"/assistente/conversas/{atual.Id}/mensagens")" data-ocupado="Pensando…">
+      <form class="chat-envio" method="post" action="@(atual is null ? "/assistente/conversas" : $"/assistente/conversas/{atual.Id}/mensagens")" enctype="multipart/form-data" data-ocupado="Pensando…">
         @Csrf()
         @ListaDeErros()
-        <label>Mensagem <textarea name="texto" required maxlength="20000" rows="3">@Old("texto")</textarea></label>
+        <label>Mensagem <textarea name="texto" maxlength="20000" rows="3">@Old("texto")</textarea></label>
+        <label>Arquivos (até @Anexo.MaximoPorMensagem, de @Anexo.MaximoEmMb MB cada) <input type="file" name="anexos[]" multiple></label>
         <div class="chat-acoes">
           <button class="botao cheio" type="submit">@Icone("enviar")Enviar</button>
         </div>

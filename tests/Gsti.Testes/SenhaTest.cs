@@ -80,7 +80,7 @@ public class SenhaTest : TesteBase
 
         Post($"{link}/senha", new { senha = SenhaBoa, senha_confirmation = SenhaBoa }).AssertRedirect("/");
         Assert.Equal(pessoa.Id, Logado());
-        Assert.True(Banco.Pessoas.AsNoTracking().Single(p => p.Id == pessoa.Id).SenhaConfere(SenhaBoa));
+        Assert.True(HashDeSenha.Confere(SenhaBoa, Banco.Pessoas.AsNoTracking().Single(p => p.Id == pessoa.Id).SenhaHash));
 
         // O link é de uso único.
         Post("/sair");
@@ -110,7 +110,7 @@ public class SenhaTest : TesteBase
         // Para trocar, a atual tem que conferir.
         Put("/configuracoes/senha", new { senha_atual = "errada-123", senha = "nova-senha-99", senha_confirmation = "nova-senha-99" }).AssertSessionHasErrors("senha_atual");
         Put("/configuracoes/senha", new { senha_atual = SenhaBoa, senha = "nova-senha-99", senha_confirmation = "nova-senha-99" }).AssertSessionHasNoErrors();
-        Assert.True(Banco.Pessoas.AsNoTracking().Single(p => p.Id == eu.Id).SenhaConfere("nova-senha-99"));
+        Assert.True(HashDeSenha.Confere("nova-senha-99", Banco.Pessoas.AsNoTracking().Single(p => p.Id == eu.Id).SenhaHash));
 
         Delete("/configuracoes/senha").AssertSessionHasNoErrors();
         Assert.False(Banco.Pessoas.AsNoTracking().Single(p => p.Id == eu.Id).TemSenha);

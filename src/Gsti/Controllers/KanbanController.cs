@@ -74,7 +74,6 @@ public class KanbanController : ControladorBase
         /// <summary>Os valores de cada tarefa para o filtro cliente (as mesmas colunas filtráveis da Tabela).</summary>
         public object DadosDoFiltro()
         {
-            string Data(DateOnly? data) => data?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
             var nomesDosQuadros = (Quadros ?? []).ToDictionary(q => q.Id, q => q.Nome);
             var colunas = new object[]
             {
@@ -100,8 +99,8 @@ public class KanbanController : ControladorBase
                         ["Quadro"] = t.QuadroId is { } id && nomesDosQuadros.TryGetValue(id, out var quadro) ? quadro : "—",
                         ["Sprint"] = t.Sprint?.Nome ?? "—",
                         ["Responsável"] = t.Responsavel?.Nome ?? "—",
-                        ["Abertura"] = Data(t.Abertura),
-                        ["Prazo"] = Data(t.Prazo),
+                        ["Abertura"] = Texto.Data(t.Abertura) ?? "—",
+                        ["Prazo"] = Texto.Data(t.Prazo) ?? "—",
                     },
                 });
             return new { colunas, tarefas };

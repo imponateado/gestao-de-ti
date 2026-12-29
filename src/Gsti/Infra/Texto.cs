@@ -34,6 +34,9 @@ public static class Texto
     /// <summary>O número como aparece na tela: 0012.</summary>
     public static string Numero(int id) => id.ToString(CultureInfo.InvariantCulture).PadLeft(4, '0');
 
+    /// <summary>A data como aparece na tela: 31/12/2026 (sem data = null).</summary>
+    public static string? Data(DateOnly? data) => data?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
     public static string Aleatorio(int tamanho)
     {
         const string letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
