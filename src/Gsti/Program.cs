@@ -39,7 +39,8 @@ var caminhoDoBanco = Path.Combine(builder.Environment.ContentRootPath, config["D
 Directory.CreateDirectory(Path.GetDirectoryName(caminhoDoBanco)!);
 builder.Services.AddDbContext<Banco>(o => o.UseSqlite($"Data Source={caminhoDoBanco}"));
 builder.Services.AddSingleton(new Disco(Path.Combine(builder.Environment.ContentRootPath, config["STORAGE_PATH"] ?? "storage/app/private")));
-builder.Services.AddSingleton(new LugaresDoBackup(caminhoDoEnv, Path.GetDirectoryName(caminhoDoBanco)!));
+builder.Services.AddSingleton(new LugaresDoBackup(caminhoDoEnv, Path.GetDirectoryName(caminhoDoBanco)!,
+    Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "BkpGTI"))));
 
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(o =>
@@ -141,6 +142,7 @@ if (!builder.Environment.IsEnvironment("Testing"))
 {
     builder.Services.AddHostedService<BuscaAgendada>();
     builder.Services.AddHostedService<EstiloDosAvatares>();
+    builder.Services.AddHostedService<BackupAgendado>();
 }
 
 var app = builder.Build();

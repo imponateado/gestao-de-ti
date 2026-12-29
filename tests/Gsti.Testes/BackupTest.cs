@@ -132,6 +132,28 @@ public class BackupTest : TesteBase
     }
 
     [Fact]
+    public async Task Backup_do_dia_e_feito_uma_vez_so_e_da_para_importar()
+    {
+        EntrarComo();
+        CriarTarefa("De ontem para hoje");
+        var pasta = Directory.CreateDirectory(Path.Combine(Fabrica.PastaDoBackup, "BkpGTI")).FullName;
+        var destino = Path.Combine(pasta, $"gsti-{Relogio.Hoje:yyyy-MM-dd}.tar.zst");
+        File.WriteAllText(destino + ".parcial", "sobra de uma queda no meio");
+        var servico = Servico<Gsti.Servicos.Backup>();
+
+        await servico.ExportarODoDia();
+        Assert.Equal([destino], Directory.GetFiles(pasta));
+        var backup = File.ReadAllBytes(destino);
+
+        CriarTarefa("Depois do backup");
+        await servico.ExportarODoDia();
+        Assert.Equal(backup, File.ReadAllBytes(destino));
+
+        Assert.Equal(204, (int)Importar(backup).StatusCode);
+        Assert.Equal("De ontem para hoje", Banco.Tarefas.Single().Titulo);
+    }
+
+    [Fact]
     public void So_administradores_veem_exportam_e_importam()
     {
         EntrarComo(admin: false);

@@ -10,8 +10,8 @@ using ZstdSharp;
 
 namespace Gsti.Servicos;
 
-/// <summary>O .env e a pasta que recebe a cópia de segurança feita antes de importar.</summary>
-public record LugaresDoBackup(string Env, string Copias);
+/// <summary>O .env, a pasta que recebe a cópia de segurança feita antes de importar e a dos backups automáticos.</summary>
+public record LugaresDoBackup(string Env, string Copias, string Diarios);
 
 /// <summary>
 /// O sistema inteiro num .tar.zst: o banco, os anexos e o .env, nos caminhos padrão de src/Gsti (extrair o
@@ -65,6 +65,25 @@ public partial class Backup(Banco banco, Disco disco, IConfiguration config, Lug
         {
             File.Delete(copia);
         }
+    }
+
+    /// <summary>O backup automático de hoje, se ainda não foi feito.</summary>
+    public async Task ExportarODoDia()
+    {
+        var destino = Path.Combine(lugares.Diarios, $"gsti-{Relogio.Hoje:yyyy-MM-dd}.tar.zst");
+        if (File.Exists(destino))
+        {
+            return;
+        }
+
+        // shortcut: nenhum backup antigo é apagado; se o disco apertar, guardar só os últimos N dias.
+        Directory.CreateDirectory(lugares.Diarios);
+        var parcial = destino + ".parcial"; // só ganha o nome final inteiro: se cair no meio, não passa por backup pronto
+        await using (var saida = File.Create(parcial))
+        {
+            await Exportar(saida);
+        }
+        File.Move(parcial, destino);
     }
 
     /// <summary>
@@ -188,5 +207,38 @@ public partial class Backup(Banco banco, Disco disco, IConfiguration config, Lug
         var conexao = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = caminho, Pooling = false }.ToString());
         conexao.Open();
         return conexao;
+    }
+}
+
+/// <summary>
+/// O backup automático: à meia-noite, dentro do próprio site. Com o sistema desligado nessa hora, sai quando ele subir.
+/// </summary>
+public class BackupAgendado(IServiceProvider servicos, ILogger<BackupAgendado> log) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken parar)
+    {
+        // Olha a cada minuto em vez de dormir até a meia-noite: assim vale também se a máquina suspender ou o relógio mudar.
+        using var relogio = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        try
+        {
+            do
+            {
+                try
+                {
+                    using var escopo = servicos.CreateScope();
+                    await escopo.ServiceProvider.GetRequiredService<Backup>().ExportarODoDia();
+                }
+                catch (Exception erro) when (erro is not OperationCanceledException)
+                {
+                    log.LogError(erro, "O backup automático falhou; nova tentativa em uma hora");
+                    await Task.Delay(TimeSpan.FromHours(1), parar);
+                }
+            }
+            while (await relogio.WaitForNextTickAsync(parar));
+        }
+        catch (OperationCanceledException)
+        {
+            // O site está desligando: não é erro.
+        }
     }
 }

@@ -5,4 +5,5 @@ obj/
 src/Gsti/.env
 src/Gsti/database/
 src/Gsti/storage/
+src/BkpGTI/
 .env

@@ -61,7 +61,7 @@ public class Fabrica : WebApplicationFactory<Program>
             servicos.RemoveAll<DbContextOptions<Banco>>();
             servicos.AddDbContext<Banco>(o => o.UseSqlite(_conexao));
             servicos.RemoveAll<LugaresDoBackup>();
-            servicos.AddSingleton(new LugaresDoBackup(Path.Combine(Directory.CreateDirectory(PastaDoBackup).FullName, ".env"), PastaDoBackup));
+            servicos.AddSingleton(new LugaresDoBackup(Path.Combine(Directory.CreateDirectory(PastaDoBackup).FullName, ".env"), PastaDoBackup, Path.Combine(PastaDoBackup, "BkpGTI")));
             servicos.AddHttpClient(Provedores.ClienteHttp).ConfigurePrimaryHttpMessageHandler(() => Http);
             servicos.AddTransient<Microsoft.AspNetCore.Hosting.IStartupFilter, RotasDeTeste>();
             servicos.AddControllersWithViews().AddApplicationPart(typeof(ControladorDeTeste).Assembly);

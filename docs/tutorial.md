@@ -334,6 +334,7 @@ Em **Configurações → Backup** (só administradores):
 
 - **Exportar backup** baixa um arquivo `.tar.zst` com o banco de dados, os anexos e as configurações (`.env`). Guarde-o em lugar seguro: ele dá acesso a tudo.
 - **Importar backup** troca **todos** os dados atuais pelos do arquivo. O que havia antes fica guardado em outro backup, na pasta do banco. Quem não existe no backup importado sai do sistema.
+- Todo dia, à meia-noite, o sistema também faz um **backup automático** na pasta `BkpGTI` do servidor, ao lado da pasta do sistema.
 
 ### Nada é apagado de verdade
 

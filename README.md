@@ -90,6 +90,8 @@ O banco, os anexos e o `.env` não vão para o repositório.
 
 Em **Configurações → Backup** (só administradores), **Exportar backup** baixa um `.tar.zst` com o banco, os anexos e o `.env`, que é tudo o que não está no repositório. **Importar backup** troca os dados atuais pelos do arquivo e, antes, guarda o que havia em `antes-de-importar-<data>.tar.zst`, na pasta do banco (apague os antigos quando não precisar mais deles).
 
+Além disso, o sistema faz um **backup automático por dia, à meia-noite** (no fuso de `APP_TIMEZONE`), em `BkpGTI/gsti-<data>.tar.zst`, na pasta acima da do sistema. Se ele estiver desligado nessa hora, o backup do dia sai quando ele subir. Os antigos não são apagados sozinhos: acompanhe o espaço em disco e copie-os para outra máquina de vez em quando.
+
 - O arquivo contém a `APP_KEY` e os segredos do `.env` sem criptografia: guarde-o em lugar seguro.
 - `DB_DATABASE` e `STORAGE_PATH` são de cada máquina: ao importar, valem os que já estão nela.
 - Depois de importar, reinicie o sistema para `APP_URL`, `APP_TIMEZONE` e `GSTI_ESTILO` valerem.
