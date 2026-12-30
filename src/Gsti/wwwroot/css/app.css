@@ -1765,6 +1765,15 @@ td.selecao {
   border: 1px solid var(--borda);
 }
 
+/* A que veio no endereço (Kanban) é um link fora da barra: centraliza como os botões e se afasta dela. */
+a.filtro-ativo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+  text-decoration: none;
+}
+
 .filtro-ativo span {
   margin-left: 2px;
   color: var(--texto-fraco);
@@ -2115,6 +2124,7 @@ th[aria-sort="descending"]::after {
   /* Filtro: a coluna em cima, na largura toda; os valores numa linha que rola. */
   .barra.filtros {
     flex-direction: column;
+    flex-wrap: nowrap;
     gap: 8px;
   }
 

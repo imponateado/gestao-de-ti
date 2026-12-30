@@ -29,7 +29,7 @@
       // Calendário: cada quadro tem o seu mês na URL (mes_<id do quadro>; 0 = sem projeto), para navegar só nele.
       var chaveDoMes = $"mes_{secao.Quadro?.Id ?? 0}";
       var mesDaSecao = DateOnly.TryParseExact(Context.Request.Query[chaveDoMes].ToString(), "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var lido) ? lido : Model.Mes;
-      <section class="lista-projeto" id="secao-@(secao.Quadro?.Id ?? 0)" aria-label="@nomeDaSecao">
+      <section class="lista-projeto" id="secao-@(secao.Quadro?.Id ?? 0)" aria-label="@nomeDaSecao" data-tarefas="@string.Join(",", secao.Colunas.SelectMany(c => c.Cards).Select(c => c.Tarefa.Id))">
         <header>
           <h3>@nomeDaSecao</h3>
           <span class="lista-total">@secao.Total @(secao.Total == 1 ? "tarefa" : "tarefas")</span>

@@ -67,14 +67,14 @@ public class KanbanController : ControladorBase
     /// <param name="Quadros">Os quadros do projeto filtrado, para as abas.</param>
     /// <param name="Caixas">Os e-mails das contas conectadas da pessoa, para mostrar o endereço do quadro.</param>
     public record Tela(List<Grupo> Colunas, Filtro Filtro, TarefaController.Tela Tarefas, ISet<int> Visiveis,
-        string Visao, DateOnly Mes, List<Mensagem> Eventos, Quadro? Quadro = null, List<Quadro>? Quadros = null, List<string>? Caixas = null, List<Secao>? Secoes = null)
+        string Visao, DateOnly Mes, List<Mensagem> Eventos, Quadro? Quadro = null, List<Quadro>? Quadros = null, List<string>? Caixas = null, List<Secao>? Secoes = null, string? DescricaoDoFiltro = null)
     {
         public IEnumerable<Card> Todos => Colunas.SelectMany(c => c.Cards);
 
         /// <summary>Os valores de cada tarefa para o filtro cliente (as mesmas colunas filtráveis da Tabela).</summary>
         public object DadosDoFiltro()
         {
-            var nomesDosQuadros = (Quadros ?? []).ToDictionary(q => q.Id, q => q.Nome);
+            var quadros = (Quadros ?? []).ToDictionary(q => q.Id);
             var colunas = new object[]
             {
                 new { nome = "Triagem" },
@@ -90,21 +90,25 @@ public class KanbanController : ControladorBase
                 t => t.Id.ToString(CultureInfo.InvariantCulture),
                 t => new
                 {
-                    titulo = t.Titulo,
-                    valores = new Dictionary<string, string>
-                    {
-                        ["Triagem"] = t.Triagem ?? "—",
-                        ["Status"] = t.Status + (t.Atrasada() ? "|Atrasada" : ""),
-                        ["Projeto"] = t.Projeto?.Nome ?? "—",
-                        ["Quadro"] = t.QuadroId is { } id && nomesDosQuadros.TryGetValue(id, out var quadro) ? quadro : "—",
-                        ["Sprint"] = t.Sprint?.Nome ?? "—",
-                        ["Responsável"] = t.Responsavel?.Nome ?? "—",
-                        ["Abertura"] = Texto.Data(t.Abertura) ?? "—",
-                        ["Prazo"] = Texto.Data(t.Prazo) ?? "—",
-                    },
+                    busca = $"#{t.Numero()} {t.Titulo} {string.Join(' ', t.Tags)} {t.Descricao}",
+                    valores = ValoresDoFiltro(t, t.QuadroId is { } id ? quadros.GetValueOrDefault(id) : null),
                 });
             return new { colunas, tarefas };
         }
+
+        /// <summary>O valor da tarefa em cada coluna do filtro. Também vai na resposta do arrastar, que muda alguns deles.</summary>
+        public static Dictionary<string, string> ValoresDoFiltro(Tarefa t, Quadro? quadro) => new()
+        {
+            ["Triagem"] = t.Triagem ?? "—",
+            ["Status"] = t.Status + (t.Atrasada() ? "|Atrasada" : ""),
+            ["Projeto"] = t.Projeto?.Nome ?? "—",
+            // Com o projeto: todo projeto tem um quadro "Principal", e só o nome juntaria todos.
+            ["Quadro"] = quadro is null ? "—" : $"{t.Projeto?.Nome} · {quadro.Nome}",
+            ["Sprint"] = t.Sprint?.Nome ?? "—",
+            ["Responsável"] = t.Responsavel?.Nome ?? "—",
+            ["Abertura"] = Texto.Data(t.Abertura) ?? "—",
+            ["Prazo"] = Texto.Data(t.Prazo) ?? "—",
+        };
     }
 
     [HttpGet("/kanban"), Pode("tarefas.ver")]
@@ -141,7 +145,7 @@ public class KanbanController : ControladorBase
 
         return View(new Tela(colunas, filtro, TarefaController.MontarTela(Banco, Eu, cards.Select(c => c.Tarefa).ToList()),
             Banco.TarefasVisiveisPara(Eu).Select(t => t.Id).ToHashSet(), visao, mes, eventos,
-            quadro, quadros, Banco.Conexoes.Where(c => c.PessoaId == Eu.Id && c.Email != null).Select(c => c.Email!).ToList(), secoes));
+            quadro, quadros, Banco.Conexoes.Where(c => c.PessoaId == Eu.Id && c.Email != null).Select(c => c.Email!).ToList(), secoes, DescreverFiltro(filtro)));
     }
 
     private static List<Grupo> PorStatus(List<Card> cards) =>

@@ -100,7 +100,7 @@
       if (resposta.redirected || !resposta.headers.get('content-type')?.includes('json')) {
         throw new Error(resposta.redirected ? 'Sua sessão expirou: nada mudou. Recarregue a página e entre de novo.' : 'Não foi possível mover.');
       }
-      const json = await resposta.json().catch(() => ({}));
+      const { filtro, ...json } = await resposta.json().catch(() => ({}));
       if (!resposta.ok) throw new Error(json.message || 'Não foi possível mover.');
 
       for (const botao of item.querySelectorAll('[data-editar]')) {
@@ -111,6 +111,7 @@
         for (const chave of Object.keys(campos)) if (chave in json) campos[chave] = json[chave];
         item.dataset.campos = JSON.stringify(campos);
       }
+      if (filtro) document.dispatchEvent(new CustomEvent('tarefa:movida', { detail: { id: json.id, valores: filtro } })); // listas.js
       return true;
     } catch (erro) {
       lugarDeOrigem.insertBefore(item, depoisDe);

@@ -114,6 +114,27 @@ public class KanbanTest : TesteBase
     }
 
     [Fact]
+    public void Filtro_separa_quadros_de_mesmo_nome_e_mostra_o_que_veio_no_endereco()
+    {
+        EntrarComo();
+        var (portal, infra) = (new Projeto { Nome = "Portal", Quadros = [Quadro.Novo(0, "Principal")] }, new Projeto { Nome = "Infra", Quadros = [Quadro.Novo(0, "Principal")] });
+        Banco.Projetos.AddRange(portal, infra);
+        Banco.SaveChanges();
+        var tarefa = CriarTarefa("Do portal", extra: t => (t.ProjetoId, t.Tags) = (portal.Id, ["rede"]));
+        CriarTarefa("Da infra", extra: t => t.ProjetoId = infra.Id);
+
+        Get("/kanban").AssertOk().AssertDontSee("Tirar este filtro")
+            .AssertSee("\"Quadro\":\"Portal · Principal\"")
+            .AssertSee("\"Quadro\":\"Infra · Principal\"")
+            .AssertSee($"#{tarefa.Numero()} Do portal rede");
+        Get($"/kanban?projeto_id={portal.Id}").AssertOk().AssertSee("Tirar este filtro").AssertSee("Projeto: Portal");
+
+        // O arrastar devolve os valores novos, para o filtro da tela não ficar com os antigos.
+        PutJson($"/tarefas/{tarefa.Id}", new { status = "Pausada" }).AssertOk()
+            .AssertJsonPath("filtro.Status", "Pausada").AssertJsonPath("filtro.Quadro", "Portal · Principal");
+    }
+
+    [Fact]
     public void Cards_arrastaveis_apontam_para_a_tarefa()
     {
         EntrarComo();

@@ -156,7 +156,12 @@ public class TarefaController : ControladorBase
 
         if (Request.QuerJson())
         {
-            return Json(new { id = tarefa.Id, status = tarefa.Status, triagem = tarefa.Triagem }, 200);
+            foreach (var ligacao in new[] { "Projeto", "Sprint", "Responsavel" })
+            {
+                Banco.Entry(tarefa).Reference(ligacao).Load();
+            }
+            var filtro = KanbanController.Tela.ValoresDoFiltro(tarefa, Banco.Quadros.FirstOrDefault(q => q.Id == tarefa.QuadroId));
+            return Json(new { id = tarefa.Id, status = tarefa.Status, triagem = tarefa.Triagem, filtro }, 200);
         }
 
         // Salvar não fecha o modal: o app.js reabre a tarefa pelo #editar- (e, em toda criação, abre o registro novo).

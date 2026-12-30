@@ -25,6 +25,14 @@
   @await Html.PartialAsync("~/Views/Kanban/_Abas.cshtml", (Model.Visao, filtro))
 </div>
 
+@* O filtro que veio no endereço (o título de um quadro, um link): aparece aqui para dar para tirar. *@
+@if (Model.DescricaoDoFiltro is { } descricao)
+{
+  <div class="filtros-ativos nao-imprimir">
+    <a class="filtro-ativo" href="@(new KanbanController.Filtro(null, null, null, false).Url(Model.Visao))" title="Tirar este filtro e mostrar tudo">@descricao <span aria-hidden="true">×</span></a>
+  </div>
+}
+
 @* Filtro cliente das tarefas, único para todas as visões do Kanban. *@
 @Filtros("Status")
 

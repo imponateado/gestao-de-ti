@@ -122,6 +122,9 @@
 /* Filtro cliente: item de tarefa escondido some do layout mesmo com display próprio. */
 [data-tarefa-id][hidden],
 .visao-sem-prazo[hidden],
+.lista-projeto[hidden],
+.quadro-secao[hidden],
+.quadro-vazio[hidden],
 .lista-grupo[hidden] {
   display: none !important;
 }
@@ -1151,7 +1154,7 @@ main.planejamento table {
   }
 
   /* O botão "+" substitui os do cabeçalho; o fim da página fica livre embaixo dele */
-  body:has(> .flutuante) main > .barra > :not(h2) {
+  body:has(> .flutuante) main > .barra:not(.filtros) > :not(h2) {
     display: none;
   }
 

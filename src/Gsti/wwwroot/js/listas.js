@@ -146,15 +146,22 @@
     const colunaAtual = () => colunas.find((c) => c.nome === filtro.coluna);
     const valorDe = (nome) => filtro.valores[nome] ?? null;
     const valoresDeTarefa = (tarefa, nome) => String(tarefa?.valores?.[nome] ?? '').split('|').filter(Boolean);
-    const textos = new Map(Object.entries(tarefas).map(([id, tarefa]) =>
-      [id, simples([tarefa.titulo ?? '', ...Object.values(tarefa.valores ?? {})].join(' '))]));
+    // As datas só entram na busca quando se digita uma ("05/01"): senão "7" acharia tudo de 2027.
+    const ehData = (valor) => /^\d{2}\/\d{2}\/\d{4}$/.test(valor);
+    const textoDaTarefa = (tarefa, comDatas) => simples([tarefa.busca ?? '',
+      ...Object.values(tarefa.valores ?? {}).filter((valor) => comDatas || !ehData(valor))].join(' '));
     const busca = barra.querySelector('[data-filtro-busca]');
     const passaNaBusca = (id) => simples(filtro.busca).split(/\s+/).filter(Boolean)
-      .every((palavra) => textos.get(id)?.includes(palavra));
+      .every((palavra) => (/^#\d+$/.test(palavra) ? Number(palavra.slice(1)) === Number(id)
+        : textoDaTarefa(tarefas[id], palavra.includes('/')).includes(palavra)));
+    const passa = (id) => !!tarefas[id] && filtradas().every(({ nome }) => valoresDeTarefa(tarefas[id], nome).includes(valorDe(nome)))
+      && passaNaBusca(id);
 
     const valoresDaColuna = (coluna) => {
       const fixos = coluna.abas;
       const achados = new Set(Object.values(tarefas).flatMap((tarefa) => valoresDeTarefa(tarefa, coluna.nome)));
+      // O valor escolhido continua valendo mesmo sem tarefa com ele nesta visão: trocar de visão não perde o filtro.
+      if (valorDe(coluna.nome) !== null) achados.add(valorDe(coluna.nome));
       const resto = [...achados].filter((v) => !fixos.includes(v)).sort((a, b) => {
         const vazioA = VAZIOS.includes(a.toLowerCase());
         const vazioB = VAZIOS.includes(b.toLowerCase());
@@ -182,11 +189,26 @@
         const total = grupo.querySelector(':scope > summary .lista-total');
         if (total) total.textContent = `${visiveis} ${visiveis === 1 ? 'tarefa' : 'tarefas'}`;
       }
-      for (const secao of document.querySelectorAll('.lista-projeto, .quadro-secao')) {
-        const ids = new Set([...secao.querySelectorAll('[data-tarefa-id]')].filter((item) => !item.hidden).map((item) => item.dataset.tarefaId));
+      // Com filtro ou busca, o quadro sem nenhum resultado some. data-tarefas: todas as do quadro, porque o
+      // Calendário só desenha as do mês.
+      const filtrando = emUso.length > 0 || filtro.busca.trim() !== '';
+      const secoes = [...document.querySelectorAll('.lista-projeto, .quadro-secao')];
+      for (const secao of secoes) {
+        const ids = new Set(secao.dataset.tarefas !== undefined ? secao.dataset.tarefas.split(',').filter(passa)
+          : [...secao.querySelectorAll('[data-tarefa-id]')].filter((item) => !item.hidden).map((item) => item.dataset.tarefaId));
         const total = secao.querySelector(':scope > header .lista-total');
         if (total) total.textContent = `${ids.size} ${ids.size === 1 ? 'tarefa' : 'tarefas'}`;
+        secao.hidden = filtrando && ids.size === 0;
       }
+      let semNada = document.querySelector('[data-sem-secoes]');
+      if (!semNada) {
+        semNada = document.createElement('p');
+        semNada.className = 'quadro-vazio';
+        semNada.dataset.semSecoes = '';
+        semNada.textContent = 'Nenhuma tarefa com estes filtros.';
+        barra.after(semNada);
+      }
+      semNada.hidden = !secoes.length || secoes.some((secao) => !secao.hidden);
       // Tabela: aviso de vazio e rodapé por tabela.
       for (const tabela of document.querySelectorAll('main table')) {
         const corpo = tabela.tBodies[0];
@@ -233,10 +255,7 @@
     const aplicar = () => {
       const emUso = filtradas();
       for (const item of document.querySelectorAll('[data-tarefa-id]')) {
-        const tarefa = tarefas[item.dataset.tarefaId];
-        item.hidden = !tarefa
-          || !emUso.every(({ nome }) => valoresDeTarefa(tarefa, nome).includes(valorDe(nome)))
-          || !passaNaBusca(item.dataset.tarefaId);
+        item.hidden = !passa(item.dataset.tarefaId);
       }
       for (const aba of abas.children) {
         aba.setAttribute('aria-pressed', String((aba.dataset.valor ?? null) === valorDe(filtro.coluna)));
@@ -281,10 +300,6 @@
       ativos.hidden = emUso.length === 0;
     };
 
-    for (const coluna of colunas) {
-      const valor = valorDe(coluna.nome);
-      if (valor !== null && !valoresDaColuna(coluna).includes(valor)) escolher(coluna.nome, null);
-    }
     for (const nome of Object.keys(filtro.valores)) {
       if (!colunas.some((c) => c.nome === nome)) delete filtro.valores[nome];
     }
@@ -310,6 +325,12 @@
     busca.addEventListener('input', () => { filtro.busca = busca.value; aplicar(); });
     barra.hidden = false;
     montarAbas();
+    // Arrastar um card muda o status, a triagem ou o quadro: o filtro passa a valer pelos valores novos.
+    document.addEventListener('tarefa:movida', ({ detail }) => {
+      if (!tarefas[detail.id]) return;
+      tarefas[detail.id].valores = detail.valores;
+      montarAbas();
+    });
   }
 
   const barras = [...document.querySelectorAll('[data-filtros]')];
