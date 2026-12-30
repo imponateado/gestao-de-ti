@@ -2,13 +2,14 @@
   <a href="/configuracoes/aparencia" @(Se(RotaAtual("/configuracoes/aparencia"), "aria-current=\"page\""))>Aparência</a>
   <a href="/configuracoes/passkeys" @(Se(RotaAtual("/configuracoes/passkeys"), "aria-current=\"page\""))>Passkeys</a>
   <a href="/configuracoes/senha" @(Se(RotaAtual("/configuracoes/senha"), "aria-current=\"page\""))>Senha</a>
+  <a href="/configuracoes/ia" @(Se(RotaAtual("/configuracoes/ia"), "aria-current=\"page\""))>IA</a>
   @if (Pode("emails.usar"))
   {
     <a href="/configuracoes/conexoes" @(Se(RotaAtual("/configuracoes/conexoes"), "aria-current=\"page\""))>Conexões</a>
   }
   @if (Pode("administrar"))
   {
-    <a href="/configuracoes/llm" @(Se(RotaAtual("/configuracoes/llm"), "aria-current=\"page\""))>LLM</a>
+    <a href="/configuracoes/logo" @(Se(RotaAtual("/configuracoes/logo"), "aria-current=\"page\""))>Logo</a>
     <a href="/configuracoes/backup" @(Se(RotaAtual("/configuracoes/backup"), "aria-current=\"page\""))>Backup</a>
   }
   @if (Pode("papeis.ver"))

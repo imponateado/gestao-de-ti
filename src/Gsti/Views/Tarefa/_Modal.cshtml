@@ -16,6 +16,8 @@
         data-chat="@Eu.ModoDeChat()"
         data-padrao="@ParaJson(new { status = "A fazer", responsavel_id = "", projeto_id = "", quadro_id = "", coluna_id = "", triagem = "", sprint_id = "", abertura = Texto.Data(Relogio.Hoje), prazo = "", descricao = "", criador = Eu.Nome })"
         @Reabrir()>
+  <button class="modal-x" type="button" data-vizinho="-1" aria-label="Tarefa anterior" title="Tarefa anterior">‹</button>
+  <button class="modal-x" type="button" data-vizinho="1" aria-label="Próxima tarefa" title="Próxima tarefa">›</button>
   <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
   <h2></h2>
 

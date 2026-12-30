@@ -21,7 +21,7 @@ public static class RaizesDaMozilla
 
     public static int Quantas => Raizes.Value.Count;
 
-    /// <summary>O RemoteCertificateValidationCallback das chamadas que o servidor faz (LLM, Gmail, Outlook, OAuth).</summary>
+    /// <summary>O RemoteCertificateValidationCallback das chamadas que o servidor faz (Gmail, Outlook, OAuth).</summary>
     public static bool Validar(object remetente, X509Certificate? certificado, X509Chain? cadeia, SslPolicyErrors erros) =>
         erros == SslPolicyErrors.None
         || erros == SslPolicyErrors.RemoteCertificateChainErrors && certificado is not null && Confiavel(certificado, cadeia, Raizes.Value);

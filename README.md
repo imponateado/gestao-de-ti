@@ -21,7 +21,7 @@ Passo a passo de uso, tela por tela: [docs/tutorial.md](docs/tutorial.md).
 - **Lembretes**: pessoais, com alarme no navegador, uma vez ou repetindo todo dia, em dias úteis ou toda semana; dá para adiar ou dispensar. Cada um vê só os próprios.
 - **Post-its**: um mural de anotações livres, sem data, em quatro cores. Cada pessoa vê e mexe só nos próprios.
 - **Cadastros**: pessoas e times (na mesma aba, em subabas), projetos, diretrizes (regras de trabalho que aparecem no topo das tarefas do projeto) e uma wiki em Markdown.
-- **Configurações**: aparência, passkeys, senha, conexões de e-mail, **perfis** e **triagens** (com cor).
+- **Configurações**: aparência, passkeys, senha, **chaves de acesso para IAs de terceiros**, conexões de e-mail, **perfis** e **triagens** (com cor).
 - **Perfis e permissões**: cada perfil marca o que pode em cada recurso (ver, criar, editar, excluir…). Administradores podem tudo, e só eles criam e excluem perfis. Ninguém consegue dar a outra pessoa mais poder do que tem. (No banco e nas rotas o perfil continua se chamando `papel`, por compatibilidade com a versão em Laravel.)
 - **Excluir não apaga**: tudo tem exclusão lógica, ou seja, o registro some das telas mas continua no banco com a data e quem excluiu.
 - **Listas**: toda tabela pode ser ordenada por coluna e filtrada por coluna, por valores e por busca. No celular as tabelas viram cartões.

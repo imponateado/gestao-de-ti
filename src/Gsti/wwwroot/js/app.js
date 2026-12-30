@@ -13,6 +13,17 @@ if (modal) {
     return {};
   };
 
+  // Setas do modal (só o da tarefa tem): o registro antes ou depois do aberto, entre os que a tela mostra agora.
+  // A lista é a própria página, já com o filtro e a ordem escolhidos (listas.js).
+  const setas = modal.querySelectorAll('[data-vizinho]');
+  const vizinho = (seta) => {
+    const registros = [...document.querySelectorAll('main [data-editar]')]
+      .filter((botao) => !botao.closest('[hidden]'))
+      .map((botao) => JSON.parse(botao.dataset.editar));
+    const atual = registros.findIndex((registro) => String(registro.id) === form.elements._id.value);
+    return atual < 0 ? undefined : registros[atual + Number(seta.dataset.vizinho)];
+  };
+
   // registro: valores dos campos; id: null/'' ao adicionar; manterErros: reabertura após validação do servidor
   function abrirModal(registro, id, manterErros = false, titulo = null) {
     form.reset();
@@ -51,7 +62,8 @@ if (modal) {
       bloco.hidden = !!form.elements[bloco.dataset.soSem]?.value;
     }
 
-    modal.showModal();
+    for (const seta of setas) seta.disabled = !vizinho(seta);
+    if (!modal.open) modal.showModal(); // pelas setas, ele já está aberto
     form.querySelector('.campos input:not(:disabled), .campos select').focus();
 
     // Telas com algo a mais no modal (as abas e a conversa da tarefa) reagem a este evento.
@@ -66,12 +78,25 @@ if (modal) {
     .join('|');
   let aoAbrir = null;
 
+  const confirmarDescarte = (depois) => pedirConfirmacao('Descartar o que você alterou e ainda não salvou?', 'Descartar', depois);
+
   // Esc ou "Cancelar"/✕ com algo não salvo: pergunta antes de descartar.
   modal.addEventListener('cancel', (evento) => {
     if (retrato() === aoAbrir) return;
     evento.preventDefault();
-    pedirConfirmacao('Descartar o que você alterou e ainda não salvou?', 'Descartar', () => modal.close());
+    confirmarDescarte(() => modal.close());
   });
+
+  for (const seta of setas) {
+    seta.addEventListener('click', () => {
+      const ir = () => {
+        const registro = vizinho(seta);
+        abrirModal(registro, registro.id);
+        seta.focus(); // para seguir passando pelo teclado
+      };
+      if (retrato() === aoAbrir) ir(); else confirmarDescarte(ir);
+    });
+  }
 
   document.addEventListener('click', (evento) => {
     // Botões de criar: podem trazer um título próprio e valores a mais para o formulário.
@@ -492,17 +517,5 @@ document.querySelectorAll('[data-ferramentas]').forEach((ferramentas) => {
       const posicao = inicio + novo.lastIndexOf(exemplo);
       campo.setSelectionRange(posicao, posicao + exemplo.length);
     }
-  });
-});
-
-// Formulários demorados (o Assistente esperando a LLM): o botão avisa e não deixa enviar de novo. Desliga
-// depois do evento, senão o navegador tira do envio o name/value do botão clicado (Autorizar/Recusar).
-document.addEventListener('submit', (evento) => {
-  const { ocupado } = evento.target.dataset;
-  const botao = evento.submitter;
-  if (ocupado === undefined || !botao || evento.defaultPrevented) return;
-  setTimeout(() => {
-    botao.disabled = true;
-    botao.textContent = ocupado;
   });
 });

@@ -40,11 +40,12 @@ public class BackupTest : TesteBase
     [Fact]
     public void Importar_devolve_banco_anexos_e_env_como_estavam_no_backup()
     {
-        EntrarComo();
+        var eu = EntrarComo();
         File.WriteAllText(Env, $"APP_KEY={Fabrica.ChaveDeTeste}\nGOOGLE_CLIENT_ID=do-backup\nDB_DATABASE=/de/outra/maquina.sqlite\n");
         GravarAnexo("original");
         CriarTarefa("Do backup");
-        Put("/configuracoes/llm", new { provedor = "deepseek", modelo = "x", chave = "sk-segredo" }).AssertSessionHasNoErrors();
+        Banco.Conexoes.Add(new Conexao { PessoaId = eu.Id, Provedor = "google", IdExterno = "g-1", Token = "segredo" });
+        Banco.SaveChanges();
         var backup = Exportar();
 
         // Depois do backup, tudo muda, inclusive a APP_KEY.
@@ -64,7 +65,7 @@ public class BackupTest : TesteBase
         Assert.Equal("/daqui", env["STORAGE_PATH"]);
         Assert.False(env.ContainsKey("DB_DATABASE"));
         // A chave do backup já vale, sem reiniciar.
-        Assert.Equal("sk-segredo", Banco.ConfiguracoesDaLlm.Single().Chave);
+        Assert.Equal("segredo", Banco.Conexoes.Single().Token);
         Assert.Empty(Directory.GetDirectories(Path.GetDirectoryName(Disco)!, Path.GetFileName(Disco) + "-importando-*"));
 
         // O que havia antes ficou guardado, e também é um backup que se importa.

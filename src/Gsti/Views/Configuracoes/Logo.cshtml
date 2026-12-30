@@ -1,0 +1,29 @@
+@model string
+@section subabas { @await Html.PartialAsync("~/Views/Configuracoes/_Subabas.cshtml") }
+
+<div class="barra">
+  <h2>Logo</h2>
+</div>
+
+<p class="fraco">A logo da empresa aparece no lugar do título do sistema, para todos e também na tela de entrada. Ela fica sempre sobre um fundo branco: use a versão para fundo claro.</p>
+
+@ListaDeErros()
+<form class="campos" method="post" action="/configuracoes/logo" enctype="multipart/form-data">
+  @Csrf()
+  @Metodo("PUT")
+  <label>Imagem (PNG, JPG, GIF ou WebP, até @LogoController.MaximoEmMb MB) <input name="logo" type="file" accept="@string.Join(",", Anexo.Imagens)" required></label>
+  <div class="barra-acoes">
+    <button class="botao cheio" type="submit">@Icone("salvar")Salvar</button>
+  </div>
+</form>
+
+@if (Model is not null)
+{
+  <form class="campos" method="post" action="/configuracoes/logo" data-confirmar-acao="Excluir" data-confirmar="Excluir a logo? O título do sistema volta a aparecer.">
+    @Csrf()
+    @Metodo("DELETE")
+    <div class="barra-acoes">
+      <button class="botao" type="submit">@Icone("lixeira")Excluir logo</button>
+    </div>
+  </form>
+}

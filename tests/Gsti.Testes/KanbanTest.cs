@@ -69,6 +69,15 @@ public class KanbanTest : TesteBase
     }
 
     [Fact]
+    public void Modal_tem_setas_para_a_tarefa_anterior_e_a_proxima()
+    {
+        EntrarComo();
+        Get("/kanban").AssertOk()
+            .AssertSee("data-vizinho=\"-1\" aria-label=\"Tarefa anterior\"", false)
+            .AssertSee("data-vizinho=\"1\" aria-label=\"Próxima tarefa\"", false);
+    }
+
+    [Fact]
     public void Modal_leva_relacionada_que_nao_esta_no_quadro()
     {
         EntrarComo();

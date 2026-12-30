@@ -1,0 +1,86 @@
+@model List<ChaveDeAcesso>
+@section subabas { @await Html.PartialAsync("~/Views/Configuracoes/_Subabas.cshtml") }
+@{
+    var url = Context.EnderecoBase();
+    // Só existe logo depois de criar: o banco guarda apenas o hash.
+    var chave = Gsti.Infra.Flash.Ler(Context, "chave")?.GetValue<string>();
+}
+
+<div class="barra">
+  <h2>IA</h2>
+  <form class="barra-acoes" method="post" action="/configuracoes/ia/chaves">
+    @Csrf()
+    <input class="campo-solto" name="nome" required maxlength="120" autocomplete="off" value="@Old("nome")"
+           placeholder="Nome (ex.: Claude Code)" aria-label="Nome da chave">
+    <button class="botao" type="submit">+ Criar chave</button>
+  </form>
+</div>
+
+@ListaDeErros()
+
+<p>O Assistente foi removido em favor da utilização de IAs de terceiros. Crie uma chave de acesso e use este prompt inicial na IA de sua preferência:</p>
+
+<div class="convite" @(Se(chave is not null, "role=\"status\""))>
+  @if (chave is not null)
+  {
+    <p><strong>Copie agora:</strong> o prompt já está com a chave nova, que não será mostrada de novo.</p>
+  }
+  else
+  {
+    <p>Troque SUA_CHAVE pela chave. Ao criar uma, o prompt aparece aqui já com ela.</p>
+  }
+  <div class="convite-linha">
+    <textarea class="campo-solto" rows="4" readonly aria-label="Prompt inicial" data-copiar-origem>Consulte @url/rotas para ver como usar o sistema e os endpoints disponíveis. Envie o cabeçalho "Authorization: Bearer @(chave ?? "SUA_CHAVE")" em toda requisição, inclusive nessa. Tarefa: </textarea>
+    <button class="botao" type="button" data-copiar>Copiar</button>
+  </div>
+</div>
+
+<h3>A ferramenta de IA precisa ser capaz de</h3>
+<ul>
+  <li><strong>Acessar @url</strong> de onde ela roda. Um chat na web não enxerga <code>localhost</code> nem a rede interna; uma ferramenta instalada na sua máquina, sim.</li>
+  <li><strong>Fazer requisições HTTP com cabeçalho</strong>, e não só abrir páginas: GET para ler e POST, PUT e DELETE para alterar.</li>
+</ul>
+
+<h3>Antes de usar</h3>
+<ul>
+  <li>A IA age <strong>em seu nome e com as suas permissões</strong>. As alterações valem na hora, inclusive excluir e enviar e-mail: aqui não há mais a etapa de autorizar. Se quiser aprovar cada uma, configure isso na ferramenta.</li>
+  <li>O que ela ler (tarefas, conversas, e-mails, anexos) vai para o provedor da IA.</li>
+  <li>Quem tiver a chave entra como você. Se ela vazar ou não for mais usada, revogue.</li>
+</ul>
+
+<div class="barra secao">
+  <h2>Suas chaves</h2>
+</div>
+
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        <th>Nome</th>
+        <th>Criada em</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var item in Model)
+      {
+        <tr>
+          <td class="titulo">@item.Nome</td>
+          <td class="fraco">@item.CreatedAt?.ToString("dd/MM/yyyy HH:mm")</td>
+          <td>
+            <form class="em-linha" method="post" action="/configuracoes/ia/chaves/@item.Id"
+                  data-confirmar="Revogar a chave @(item.Nome)? A IA que a usa perde o acesso na hora." data-confirmar-acao="Revogar">
+              @Csrf()
+              @Metodo("DELETE")
+              <button title="Revogar" aria-label="Revogar" class="botao so-icone" type="submit">@Icone("lixeira")</button>
+            </form>
+          </td>
+        </tr>
+      }
+      @if (Model.Count == 0)
+      {
+        <tr><td class="vazio" colspan="3">Nenhuma chave criada</td></tr>
+      }
+    </tbody>
+  </table>
+</div>

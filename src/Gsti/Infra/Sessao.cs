@@ -49,10 +49,46 @@ public static class Autenticacao
 {
     private const string Chave = "_eu";
     private const string Criada = "criada";
+    private const string PelaChave = "_pela_chave";
 
     public static Pessoa? Eu(this HttpContext contexto) => contexto.Items[Chave] as Pessoa;
 
     public static Pessoa EuLogado(this HttpContext contexto) => contexto.Eu() ?? throw new InvalidOperationException("Ninguém logado.");
+
+    /// <summary>Se a requisição veio com uma chave de acesso válida (Configurações → IA), e não pelo login do navegador.</summary>
+    public static bool EntrouPelaChave(this HttpContext contexto) => contexto.Items.ContainsKey(PelaChave);
+
+    /// <summary>
+    /// "Authorization: Bearer" com uma chave de acesso: a requisição passa a ser da pessoa da chave, no lugar do cookie.
+    /// Devolve o status da recusa (401: chave que não existe; 403: rota que não aceita chave) ou null para seguir.
+    /// </summary>
+    public static int? LerChave(HttpContext contexto)
+    {
+        const string prefixo = "Bearer ";
+        var cabecalho = contexto.Request.Headers.Authorization.ToString();
+        if (!cabecalho.StartsWith(prefixo, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var hash = Texto.Sha256(cabecalho[prefixo.Length..].Trim());
+        var banco = contexto.RequestServices.GetRequiredService<Banco>();
+        var pessoa = banco.Pessoas.FirstOrDefault(p => banco.ChavesDeAcesso.Any(c => c.Hash == hash && c.PessoaId == p.Id));
+        if (pessoa is null)
+        {
+            return StatusCodes.Status401Unauthorized;
+        }
+        // Pela rota escolhida, e não pelo caminho digitado: não há outro jeito de escrever o endereço que escape da lista.
+        if (contexto.GetEndpoint() is RouteEndpoint rota
+            && !ChaveDeAcesso.Alcanca(contexto.Request.Method, "/" + rota.RoutePattern.RawText?.TrimStart('/')))
+        {
+            return StatusCodes.Status403Forbidden;
+        }
+
+        contexto.User = new ClaimsPrincipal(Identidade(pessoa));
+        contexto.Items[PelaChave] = true;
+        return null;
+    }
 
     /// <summary>
     /// Depois do cookie de login: carrega a pessoa (com papel e aparência). Pessoa excluída ou que não
@@ -124,8 +160,9 @@ public static class Autenticacao
     /// <summary>Endereço por onde a requisição chegou ("https://exemplo.com"), para montar links absolutos.</summary>
     public static string EnderecoBase(this HttpContext contexto) => $"{contexto.Request.Scheme}://{contexto.Request.Host}";
 
-    /// <summary>Se a requisição espera JSON de volta (o expectsJson do Laravel).</summary>
+    /// <summary>Se a requisição espera JSON de volta (o expectsJson do Laravel); com chave de acesso, sempre: sem sessão, o flash dos erros se perderia.</summary>
     public static bool QuerJson(this HttpRequest requisicao) =>
         requisicao.Headers.Accept.ToString().Contains("json", StringComparison.OrdinalIgnoreCase)
-        || requisicao.Headers.XRequestedWith == "XMLHttpRequest";
+        || requisicao.Headers.XRequestedWith == "XMLHttpRequest"
+        || requisicao.HttpContext.EntrouPelaChave();
 }

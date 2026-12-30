@@ -654,14 +654,6 @@
   .apelidos li[aria-selected="true"] { background: var(--accent-soft); color: var(--fg); }
   .apelidos li[aria-selected="true"] strong { background: none; color: var(--accent-fg); }
 
-  /* Assistente */
-  .assistente-historico, .assistente-chat { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
-  .assistente-historico a { border-bottom-color: var(--line); border-radius: 0; color: var(--fg); font-size: 14px; }
-  .assistente-historico a:hover { background: var(--hover); }
-  .assistente-historico a[aria-current="page"] { background: var(--accent-soft); color: var(--accent-fg); font-weight: 500; }
-  .assistente-titulo { background: transparent; border-bottom-color: var(--line); }
-  .assistente-titulo h3 { border-bottom: 0; }
-
   .anexo-imagem { border: 1px solid var(--line-2); border-radius: var(--r-sm); }
   .anexo-arquivo { border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--surface); color: var(--fg); padding: 6px 10px; }
   .anexo-pendente { border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--surface); }

@@ -40,9 +40,7 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
     public DbSet<Conexao> Conexoes => Set<Conexao>();
     public DbSet<EmailRecebido> EmailsRecebidos => Set<EmailRecebido>();
     public DbSet<Passkey> Passkeys => Set<Passkey>();
-    public DbSet<ConfiguracaoDaLlm> ConfiguracoesDaLlm => Set<ConfiguracaoDaLlm>();
-    public DbSet<ConversaDoAssistente> ConversasDoAssistente => Set<ConversaDoAssistente>();
-    public DbSet<MensagemDoAssistente> MensagensDoAssistente => Set<MensagemDoAssistente>();
+    public DbSet<ChaveDeAcesso> ChavesDeAcesso => Set<ChaveDeAcesso>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configuracao)
     {
@@ -257,22 +255,12 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.HasIndex(p => p.UserId);
         });
 
-        modelo.Entity<ConfiguracaoDaLlm>(e =>
+        modelo.Entity<ChaveDeAcesso>(e =>
         {
-            e.ToTable("configuracao_da_llm");
-            e.Property(c => c.Chave).HasConversion(new ValueConverter<string?, string?>(v => v == null ? null : CifraLaravel.Cifrar(v), v => v == null ? null : CifraLaravel.Decifrar(v)));
-        });
-
-        modelo.Entity<ConversaDoAssistente>(e =>
-        {
-            e.ToTable("conversas_do_assistente");
-            e.HasQueryFilter(c => c.DeletedAt == null);
+            e.ToTable("chaves_de_acesso");
             e.HasOne<Pessoa>().WithMany().HasForeignKey(c => c.PessoaId).OnDelete(DeleteBehavior.Cascade);
-            e.HasMany(c => c.Mensagens).WithOne().HasForeignKey(m => m.ConversaId).OnDelete(DeleteBehavior.Cascade);
-            e.HasIndex(c => c.PessoaId);
+            e.HasIndex(c => c.Hash).IsUnique();
         });
-
-        modelo.Entity<MensagemDoAssistente>(e => e.ToTable("mensagens_do_assistente"));
 
         // Colunas em snake_case, como as do Laravel (ResponsavelId → responsavel_id).
         foreach (var entidade in modelo.Model.GetEntityTypes())
@@ -612,8 +600,15 @@ public partial class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             Database.ExecuteSqlRaw("alter table post_its add column titulo text null");
         }
 
-        // O Assistente (LLM), as notificações de marcação e os times das diretrizes: as tabelas saem do próprio modelo, como o EnsureCreated faria.
-        foreach (var tabela in new[] { "configuracao_da_llm", "conversas_do_assistente", "mensagens_do_assistente", "notificacoes", "diretriz_time" }.Where(t => !TemTabela(t)))
+        // O Assistente saiu do sistema: as conversas e a configuração da LLM (com a chave de API) são apagadas de vez.
+        Database.ExecuteSqlRaw("""
+            drop table if exists mensagens_do_assistente;
+            drop table if exists conversas_do_assistente;
+            drop table if exists configuracao_da_llm;
+            """);
+
+        // As chaves de acesso, as notificações de marcação e os times das diretrizes: as tabelas saem do próprio modelo, como o EnsureCreated faria.
+        foreach (var tabela in new[] { "chaves_de_acesso", "notificacoes", "diretriz_time" }.Where(t => !TemTabela(t)))
         {
             CriarTabelaDoModelo(tabela);
         }

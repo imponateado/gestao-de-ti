@@ -111,7 +111,7 @@ builder.Services.AddControllersWithViews(o =>
     if (!builder.Environment.IsEnvironment("Testing"))
     {
         // Como no Laravel, os testes não enviam o token CSRF.
-        o.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
+        o.Filters.Add<ConferirCsrf>();
     }
 }).AddJsonOptions(o => o.JsonSerializerOptions.PropertyNamingPolicy = null);
 
@@ -135,10 +135,7 @@ builder.Services.AddScoped<RespostaPorEmail>();
 builder.Services.AddScoped<Gmail>();
 builder.Services.AddScoped<Outlook>();
 builder.Services.AddScoped<Passkeys>();
-builder.Services.AddMemoryCache();
-builder.Services.AddScoped<Assistente>();
 builder.Services.AddScoped<Backup>();
-builder.Services.AddSingleton<SiteInterno>();
 if (!builder.Environment.IsEnvironment("Testing"))
 {
     builder.Services.AddHostedService<BuscaAgendada>();
@@ -159,8 +156,6 @@ if (comando is not null)
     return;
 }
 
-// O Assistente chama as rotas do site por dentro, pelo mesmo pipeline daqui para baixo.
-app.Use(proximo => app.Services.GetRequiredService<SiteInterno>().Guardar(proximo));
 app.UseForwardedHeaders();
 app.UseStatusCodePages("text/plain; charset=utf-8", "Erro {0}");
 app.UseStaticFiles();
@@ -175,6 +170,11 @@ app.UseRouting();
 app.UseAuthentication();
 app.Use(async (contexto, proximo) =>
 {
+    if (Autenticacao.LerChave(contexto) is { } recusa)
+    {
+        contexto.Response.StatusCode = recusa;
+        return;
+    }
     await Autenticacao.CarregarUsuario(contexto);
     await proximo();
 });

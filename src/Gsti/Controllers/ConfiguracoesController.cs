@@ -2,6 +2,7 @@ using Gsti.Infra;
 using Gsti.Modelos;
 using Gsti.Servicos;
 using Gsti.Servicos.Email;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Gsti.Controllers;
@@ -322,5 +323,57 @@ public class AparenciaController : ControladorBase
         aparencia.Nome = entrada.Texto("nome")!;
         aparencia.CorFundo = entrada.Texto("cor_fundo")!;
         aparencia.CorTexto = entrada.Texto("cor_texto")!;
+    }
+}
+
+/// <summary>Configurações → Logo (só administradores): a logo da empresa, uma para o sistema todo, no lugar do título.</summary>
+public class LogoController(Disco disco) : ControladorBase
+{
+    public const int MaximoEmMb = 1;
+    private const string Arquivo = "logo";
+
+    /// <summary>Onde a logo é servida, com ?v= para a troca aparecer na hora; null sem logo.</summary>
+    public static string? Endereco(Disco disco) =>
+        disco.Existe(Arquivo) ? $"/configuracoes/logo/imagem?v={System.IO.File.GetLastWriteTimeUtc(disco.Caminho(Arquivo)).Ticks}" : null;
+
+    [HttpGet("/configuracoes/logo"), Pode("administrar")]
+    public IActionResult Editar() => View("~/Views/Configuracoes/Logo.cshtml", Endereco(disco));
+
+    /// <summary>Sem login: a logo também aparece na tela de entrada.</summary>
+    [HttpGet("/configuracoes/logo/imagem"), AllowAnonymous]
+    public IActionResult Mostrar()
+    {
+        if (!disco.Existe(Arquivo))
+        {
+            return NotFound();
+        }
+
+        var imagem = disco.Ler(Arquivo);
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return File(imagem, TipoDeArquivo.Detectar(imagem));
+    }
+
+    [HttpPut("/configuracoes/logo"), Pode("administrar")]
+    public async Task<IActionResult> Atualizar()
+    {
+        using var imagem = new MemoryStream();
+        if ((await LerEntrada()).Arquivos.GetFile("logo") is { Length: <= MaximoEmMb * 1024 * 1024 } enviado)
+        {
+            await enviado.CopyToAsync(imagem);
+        }
+        if (!Anexo.Imagens.Contains(TipoDeArquivo.Detectar(imagem.ToArray())))
+        {
+            throw ErroDeValidacao.Com("logo", $"Envie uma imagem PNG, JPG, GIF ou WebP de até {MaximoEmMb} MB.");
+        }
+
+        disco.Gravar(Arquivo, imagem.ToArray());
+        return Voltar("/configuracoes/logo", "Logo salva.");
+    }
+
+    [HttpDelete("/configuracoes/logo"), Pode("administrar")]
+    public IActionResult Excluir()
+    {
+        System.IO.File.Delete(disco.Caminho(Arquivo));
+        return Voltar("/configuracoes/logo", "Logo excluída.");
     }
 }

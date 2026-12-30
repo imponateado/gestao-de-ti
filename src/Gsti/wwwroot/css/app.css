@@ -59,6 +59,17 @@ h1 {
   letter-spacing: 0.04em;
 }
 
+/* Logo da empresa no lugar do título. Fundo branco: a mesma imagem serve no tema escuro e na tela de entrada. */
+.logo {
+  box-sizing: border-box;
+  max-width: min(100%, 320px);
+  max-height: 48px;
+  padding: 4px;
+  border-radius: 4px;
+  background: #ffffff;
+  vertical-align: middle;
+}
+
 /* Linha 2: abas */
 /* Mais abas do que cabem: a faixa rola para o lado (safe: sem cortar a primeira aba) */
 nav {
@@ -2597,23 +2608,4 @@ dialog .chat-envio {
 }
 @media print {
   .so-impressao { display: inline-block; }
-}
-
-/* Assistente: o histórico de conversas à esquerda e a conversa à direita (no celular, um em cima do outro). */
-.assistente { display: grid; grid-template-columns: minmax(180px, 260px) 1fr; gap: 16px; height: calc(100vh - 200px); min-height: 360px; }
-.assistente-historico { overflow-y: auto; border: 1px solid var(--borda); }
-.assistente-historico ul { list-style: none; margin: 0; padding: 0; }
-.assistente-historico a { display: block; padding: 8px 12px; color: inherit; text-decoration: none; overflow-wrap: anywhere; border-bottom: 1px solid var(--borda-fraca); }
-.assistente-historico a[aria-current="page"] { background: var(--texto); color: var(--fundo); }
-.assistente-historico .fraco { margin: 0; padding: 8px 12px; }
-.assistente-chat { border: 1px solid var(--borda); }
-.assistente-titulo { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 8px; background: var(--fundo-alt); border-bottom: 1px solid var(--borda); }
-.assistente-titulo h3 { border-bottom: 0; }
-.mensagem.assistente-acao { white-space: normal; }
-.assistente-acao pre { margin: 6px 0; white-space: pre-wrap; font-size: 12px; }
-.assistente-acao .barra-acoes { margin-top: 6px; }
-@media (max-width: 720px) {
-  .assistente { grid-template-columns: 1fr; height: auto; }
-  .assistente-historico { max-height: 30vh; }
-  .assistente-chat .mensagens { max-height: 60vh; }
 }

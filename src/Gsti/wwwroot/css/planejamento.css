@@ -1813,6 +1813,12 @@ header > #tema { position: absolute; top: 10px; right: 16px; }
 /* Modal da tarefa: campos em grupos de duas colunas, que viram uma quando falta largura. */
 dialog.modal-tarefa:not(.com-chat) { width: min(640px, calc(100vw - 32px)); }
 dialog.modal-tarefa.com-chat .modal-dados { flex-basis: min(500px, 45%); }
+/* Setas da tarefa anterior e da próxima, à esquerda do X; "Nova tarefa" não tem vizinhas. */
+.modal-x[data-vizinho="1"] { translate: -100%; }
+.modal-x[data-vizinho="-1"] { translate: -200%; }
+.modal-x[data-vizinho]:disabled { opacity: .4; pointer-events: none; }
+dialog:not(.com-chat) > [data-vizinho] { display: none; }
+dialog.modal-tarefa.com-chat h2 { padding-right: 144px; }
 .campos fieldset.grupo {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(170px, 40%)), 1fr));

@@ -42,6 +42,32 @@ public class SomenteVisitanteAttribute : Attribute, IAuthorizationFilter
     }
 }
 
+/// <summary>
+/// O token CSRF em toda escrita, como o AutoValidateAntiforgeryToken, menos com chave de acesso: ela vai num cabeçalho
+/// que nenhum outro site consegue fazer o navegador mandar, e a IA não tem de onde tirar o token.
+/// </summary>
+public class ConferirCsrf(IAntiforgery csrf) : IAsyncAuthorizationFilter
+{
+    public async Task OnAuthorizationAsync(AuthorizationFilterContext contexto)
+    {
+        var http = contexto.HttpContext;
+        var metodo = http.Request.Method;
+        if (http.EntrouPelaChave() || HttpMethods.IsGet(metodo) || HttpMethods.IsHead(metodo) || HttpMethods.IsOptions(metodo) || HttpMethods.IsTrace(metodo))
+        {
+            return;
+        }
+
+        try
+        {
+            await csrf.ValidateRequestAsync(http);
+        }
+        catch (AntiforgeryValidationException)
+        {
+            contexto.Result = new AntiforgeryValidationFailedResult();
+        }
+    }
+}
+
 /// <summary>O registro pedido não existe (ou foi excluído): vira 404, como o findOrFail() do Laravel.</summary>
 public class NaoEncontrado : Exception;
 

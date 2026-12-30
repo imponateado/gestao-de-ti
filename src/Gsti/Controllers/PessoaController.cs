@@ -168,6 +168,7 @@ public class PessoaController : ControladorBase
         using var transacao = Banco.Database.BeginTransaction();
         Banco.Passkeys.Where(p => p.UserId == pessoa.Id).ExecuteDelete();
         Banco.Conexoes.Where(c => c.PessoaId == pessoa.Id).ExecuteDelete();
+        Banco.ChavesDeAcesso.Where(c => c.PessoaId == pessoa.Id).ExecuteDelete();
         pessoa.EncerrarConvite();
         pessoa.RememberToken = null;
         Banco.Excluir(pessoa);

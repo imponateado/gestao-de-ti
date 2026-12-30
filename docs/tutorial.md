@@ -293,6 +293,10 @@ Cadastre uma passkey **em cada aparelho** que você usa: dê um nome (ex.: "Celu
 
 Crie, troque ou remova a sua senha de entrada. Para trocar, é preciso digitar a atual.
 
+### IA
+
+Para usar uma IA de terceiros no sistema, dê um nome e clique em **+ Criar chave**. O prompt inicial aparece já com a chave, **uma vez só**: copie, cole na IA e escreva a tarefa no fim. A ferramenta precisa alcançar o endereço do sistema e fazer requisições HTTP com cabeçalho. Ela age em seu nome, com as suas permissões, e as alterações valem na hora. **Revogar** corta o acesso.
+
 ### Conexões
 
 As contas de e-mail conectadas (seção 4). **Desconectar** remove o acesso; **Entrar de novo** renova a autorização.
