@@ -73,12 +73,21 @@ public class PlannerTest : TesteBase
     }
 
     [Fact]
+    public void Bloco_criado_para_outra_semana_volta_para_a_semana_dele()
+    {
+        EntrarComo();
+
+        Post("/planner/blocos", new { titulo = "Visita", data = "25/11/2026", duracao_minutos = 30, _semana = "2026-11-16" })
+            .AssertRedirect("/planner?semana=2026-11-25#editar-1");
+    }
+
+    [Fact]
     public void Cria_e_valida_pelo_formulario()
     {
         var eu = EntrarComo();
 
         Post("/planner/blocos", new { titulo = "Daily", data = "16/11/2026", hora = "09:00", duracao_minutos = 15, repetir_semanalmente = 1, _semana = "2026-11-16" })
-            .AssertSessionHasNoErrors().AssertRedirect("/planner?semana=2026-11-16");
+            .AssertSessionHasNoErrors().AssertRedirect("/planner?semana=2026-11-16#editar-1");
         var bloco = Banco.BlocosDoPlanner.Single();
         Assert.Equal((eu.Id, new DateOnly(2026, 11, 16), new TimeOnly(9, 0), 15, true), (bloco.PessoaId, bloco.Data, bloco.Hora, bloco.DuracaoMinutos, bloco.RepetirSemanalmente));
 

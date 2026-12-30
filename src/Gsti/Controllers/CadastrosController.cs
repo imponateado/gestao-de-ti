@@ -16,9 +16,10 @@ public class TimeController : ControladorBase
     [HttpPost("/times"), Pode("times.criar")]
     public async Task<IActionResult> Salvar()
     {
-        Banco.Times.Add(new Time { Nome = await Validar(0) });
+        var time = new Time { Nome = await Validar(0) };
+        Banco.Times.Add(time);
         Banco.SaveChanges();
-        return Voltar("/times", "Time adicionado.");
+        return Voltar($"/times#editar-{time.Id}", "Time adicionado.");
     }
 
     [HttpPut("/times/{id:int}"), Pode("times.editar")]
@@ -65,9 +66,10 @@ public class ProjetoController : ControladorBase
     public async Task<IActionResult> Salvar()
     {
         // Todo projeto nasce com um quadro; projeto antigo sem quadro mostra os seis status até criar o primeiro.
-        Banco.Projetos.Add(new Projeto { Nome = await Validar(0), Quadros = [Quadro.Novo(0, "Principal")] });
+        var projeto = new Projeto { Nome = await Validar(0), Quadros = [Quadro.Novo(0, "Principal")] };
+        Banco.Projetos.Add(projeto);
         Banco.SaveChanges();
-        return Voltar("/projetos", "Projeto adicionado.");
+        return Voltar($"/projetos#editar-{projeto.Id}", "Projeto adicionado.");
     }
 
     [HttpPut("/projetos/{id:int}"), Pode("projetos.editar")]
@@ -166,7 +168,7 @@ public class WikiController : ControladorBase
         await Validar(pagina);
         Banco.PaginasWiki.Add(pagina);
         Banco.SaveChanges();
-        return Voltar("/wiki", "Página adicionada.");
+        return Voltar($"/wiki#editar-{pagina.Id}", "Página adicionada.");
     }
 
     [HttpPut("/wiki/{id:int}"), Pode("wiki.editar")]
@@ -227,7 +229,7 @@ public class PapelController : ControladorBase
         papel.Permissoes ??= [.. Papel.Padrao.Where(Eu.Permissoes().Contains)];
         Banco.Papeis.Add(papel);
         Banco.SaveChanges();
-        return Voltar("/papeis", "Perfil adicionado.");
+        return Voltar($"/papeis#editar-{papel.Id}", "Perfil adicionado.");
     }
 
     [HttpPut("/papeis/{id:int}"), Pode("papeis.editar")]

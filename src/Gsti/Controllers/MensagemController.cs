@@ -26,7 +26,7 @@ public class MensagemController(Disco disco, RespostaPorEmail respostaPorEmail) 
         return Json(Conversa(tarefa.Id).Select(Formatar).ToList());
     }
 
-    /// <summary>A conversa inteira em JSON, um item por mensagem, para guardar ou levar a outro lugar. Anexos só pelo nome.</summary>
+    /// <summary>A tarefa com todos os campos do modal e a conversa inteira em JSON, um item por mensagem, para guardar ou levar a outro lugar. Anexos só pelo nome.</summary>
     [HttpGet("/tarefas/{id:int}/mensagens/exportar"), Pode("tarefas.ver")]
     public IActionResult Exportar(int id)
     {
@@ -34,6 +34,13 @@ public class MensagemController(Disco disco, RespostaPorEmail respostaPorEmail) 
         {
             return falha!;
         }
+
+        foreach (var ligacao in new[] { "Responsavel", "Criador", "Projeto", "Sprint" })
+        {
+            Banco.Entry(tarefa).Reference(ligacao).Load();
+        }
+        // Só as relacionadas que a pessoa enxerga, como no modal.
+        var relacionadas = Banco.IdsRelacionadas(tarefa.Id);
 
         var mensagens = Conversa(tarefa.Id).Select(m =>
         {
@@ -48,8 +55,31 @@ public class MensagemController(Disco disco, RespostaPorEmail respostaPorEmail) 
         Response.Headers[HeaderNames.ContentDisposition] = $"attachment; filename=\"tarefa-{tarefa.Numero()}.json\"";
         var json = JsonSerializer.Serialize(new Dictionary<string, object?>
         {
-            ["tarefa"] = new Dictionary<string, object?> { ["numero"] = tarefa.Numero(), ["titulo"] = tarefa.Titulo, ["status"] = tarefa.Status },
-            ["exportada_em"] = Relogio.Agora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
+            // Campo novo na tarefa entra aqui também.
+            ["tarefa"] = new Dictionary<string, object?>
+            {
+                ["numero"] = tarefa.Numero(),
+                ["titulo"] = tarefa.Titulo,
+                ["descricao"] = tarefa.Descricao,
+                ["status"] = tarefa.Status,
+                ["triagem"] = tarefa.Triagem,
+                ["responsavel"] = tarefa.Responsavel?.Nome,
+                ["criador"] = tarefa.Criador?.Nome,
+                ["projeto"] = tarefa.Projeto?.Nome,
+                ["quadro"] = Banco.Quadros.Where(q => q.Id == tarefa.QuadroId).Select(q => q.Nome).FirstOrDefault(),
+                ["coluna"] = Banco.Colunas.Where(c => c.Id == tarefa.ColunaId).Select(c => c.Titulo).FirstOrDefault(),
+                ["sprint"] = tarefa.Sprint?.Nome,
+                ["abertura"] = Texto.Data(tarefa.Abertura),
+                ["prazo"] = Texto.Data(tarefa.Prazo),
+                ["atrasada"] = tarefa.Atrasada(),
+                ["tags"] = tarefa.Tags,
+                ["checklist"] = tarefa.Checklist,
+                ["relacionadas"] = Banco.TarefasVisiveisPara(Eu).Where(t => relacionadas.Contains(t.Id)).OrderBy(t => t.Id).ToList()
+                    .Select(t => new Dictionary<string, object?> { ["numero"] = t.Numero(), ["titulo"] = t.Titulo, ["status"] = t.Status }).ToList(),
+                ["criada_em"] = Momento(tarefa.CreatedAt),
+                ["atualizada_em"] = Momento(tarefa.UpdatedAt),
+            },
+            ["exportada_em"] = Momento(Relogio.Agora),
             ["mensagens"] = mensagens,
         }, new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
         return Content(json, "application/json; charset=utf-8");
@@ -185,6 +215,8 @@ public class MensagemController(Disco disco, RespostaPorEmail respostaPorEmail) 
         .AsSplitQuery()
         .ToList();
 
+    private static string? Momento(DateTime? quando) => quando?.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+
     private Dictionary<string, object?> Formatar(Mensagem mensagem) => new()
     {
         ["id"] = mensagem.Id,
@@ -196,7 +228,7 @@ public class MensagemController(Disco disco, RespostaPorEmail respostaPorEmail) 
         // Quem escreveu: a pessoa cadastrada ou, em e-mail importado, o nome do remetente.
         ["autor"] = mensagem.Autor?.Nome ?? mensagem.AutorNome,
         ["autor_avatar"] = mensagem.Autor?.AvatarUrl(),
-        ["quando"] = mensagem.CreatedAt?.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
+        ["quando"] = Momento(mensagem.CreatedAt),
         ["anexos"] = mensagem.Anexos.Select(a => new Dictionary<string, object?>
         {
             ["id"] = a.Id, ["nome"] = a.Nome, ["tamanho"] = Texto.Tamanho(a.Tamanho), ["imagem"] = a.EhImagem(),

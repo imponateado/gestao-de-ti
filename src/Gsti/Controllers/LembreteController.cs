@@ -34,7 +34,7 @@ public class LembreteController : ControladorBase
         await Validar(lembrete);
         Banco.Lembretes.Add(lembrete);
         Banco.SaveChanges();
-        return Responder("Lembrete adicionado.", lembrete);
+        return Responder("Lembrete adicionado.", lembrete, $"#editar-{lembrete.Id}");
     }
 
     /// <summary>
@@ -124,8 +124,8 @@ public class LembreteController : ControladorBase
         return recusa is not null;
     }
 
-    private IActionResult Responder(string aviso, Lembrete lembrete) =>
-        Request.QuerJson() ? Json(new { id = lembrete.Id }, 200) : Voltar("/lembretes", aviso);
+    private IActionResult Responder(string aviso, Lembrete lembrete, string ancora = "") =>
+        Request.QuerJson() ? Json(new { id = lembrete.Id }, 200) : Voltar("/lembretes" + ancora, aviso);
 
     private async Task Validar(Lembrete lembrete)
     {

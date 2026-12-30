@@ -215,7 +215,7 @@ public class AutenticacaoTest : TesteBase
         Assert.False(amiga.Admin);
 
         // O dia a dia continua liberado: tarefas e conversa.
-        Post("/tarefas", new { titulo = "Do comum", status = "A fazer", responsavel_id = comum.Id }).AssertRedirect("/kanban");
+        Post("/tarefas", new { titulo = "Do comum", status = "A fazer", responsavel_id = comum.Id }).AssertRedirect("/kanban#editar-1");
         PostJson($"/tarefas/{Banco.Tarefas.Single().Id}/mensagens", new { texto = "Oi" }).AssertCreated().AssertJsonPath("autor", "Comum");
     }
 

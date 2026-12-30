@@ -49,7 +49,7 @@ public class ChaveDeAcessoTest : TesteBase
         UsarChave(chave);
 
         Post("/tarefas", new { titulo = "" }).AssertUnprocessable().AssertJsonValidationErrors("titulo");
-        Post("/tarefas", new { titulo = "Da IA", status = "A fazer" }).AssertRedirect("/kanban");
+        Post("/tarefas", new { titulo = "Da IA", status = "A fazer" }).AssertRedirect("/kanban#editar-1");
         var tarefa = Banco.Tarefas.Single();
         Assert.Equal(eu.Id, tarefa.CriadorId);
         Get("/kanban?visao=tabela").AssertOk().AssertSee("Da IA");

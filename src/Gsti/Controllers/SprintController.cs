@@ -51,7 +51,7 @@ public class SprintController : ControladorBase
         await Validar(sprint);
         Banco.Sprints.Add(sprint);
         Banco.SaveChanges();
-        return Voltar("/sprints", "Sprint adicionada.");
+        return Voltar($"/sprints#editar-{sprint.Id}", "Sprint adicionada.");
     }
 
     [HttpPut("/sprints/{id:int}"), Pode("sprints.editar")]
@@ -96,7 +96,7 @@ public class SprintController : ControladorBase
         await PreencherItem(item);
         Banco.PlanosDaSprint.Add(item);
         Banco.SaveChanges();
-        return Voltar(await Pagina(item), "Incluído na sprint.");
+        return Voltar($"{await Pagina(item)}#editar-{item.Id}", "Incluído na sprint.");
     }
 
     /// <summary>

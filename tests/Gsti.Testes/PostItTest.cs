@@ -14,7 +14,7 @@ public class PostItTest : TesteBase
         var alheio = Banco.PostIts.Single();
 
         EntrarComo();
-        Post("/anotacoes", new { texto = "Ligar para o fornecedor", cor = "rosa" }).AssertRedirect("/anotacoes");
+        Post("/anotacoes", new { texto = "Ligar para o fornecedor", cor = "rosa" }).AssertRedirect("/anotacoes#editar-2");
         var meu = Banco.PostIts.Single(p => p.Texto == "Ligar para o fornecedor");
         Assert.Equal("rosa", meu.Cor);
 

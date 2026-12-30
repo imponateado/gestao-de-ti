@@ -22,7 +22,7 @@ public class RelacionadasTest : TesteBase
         {
             titulo = "Nota de maio", status = "A fazer", _relacionadas = "1",
             relacionadas = new[] { b.Id, c.Id, a.Id, b.Id }, // a própria tarefa e repetidas são ignoradas
-        }).AssertRedirect("/kanban").AssertSessionHasNoErrors();
+        }).AssertRedirect($"/kanban#editar-{a.Id}").AssertSessionHasNoErrors();
 
         Assert.Equal([b.Id, c.Id], Relacionadas(a));
         Assert.Equal([a.Id], Relacionadas(b));
@@ -67,7 +67,7 @@ public class RelacionadasTest : TesteBase
         var a = Tarefa("Nota de maio");
 
         Post("/tarefas", new { titulo = "Nota de junho", status = "A fazer", _relacionadas = "1", relacionadas = new[] { a.Id } })
-            .AssertRedirect("/kanban").AssertSessionHasNoErrors();
+            .AssertRedirect("/kanban#editar-2").AssertSessionHasNoErrors();
 
         var nova = Banco.Tarefas.Single(t => t.Titulo == "Nota de junho");
         Assert.Equal([a.Id], Relacionadas(nova));

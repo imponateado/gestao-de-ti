@@ -348,8 +348,18 @@ public class KanbanTest : TesteBase
     {
         EntrarComo();
 
-        Post("/tarefas", new { titulo = "Nova", status = "Backlog", _voltar = "/kanban?importantes=1" }).AssertRedirect("/kanban?importantes=1");
-        Post("/tarefas", new { titulo = "Outra", status = "Backlog", _voltar = "https://exemplo.com/" }).AssertRedirect("/kanban");
+        Post("/tarefas", new { titulo = "Nova", status = "Backlog", _voltar = "/kanban?importantes=1" }).AssertRedirect("/kanban?importantes=1#editar-1");
+        Post("/tarefas", new { titulo = "Outra", status = "Backlog", _voltar = "https://exemplo.com/" }).AssertRedirect("/kanban#editar-2");
+    }
+
+    [Fact]
+    public void Salvar_a_tarefa_volta_para_a_mesma_tela_com_ela_aberta()
+    {
+        EntrarComo();
+        var tarefa = CriarTarefa("Aberta");
+
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Aberta", status = "A fazer", _voltar = "/kanban?visao=calendario" })
+            .AssertRedirect($"/kanban?visao=calendario#editar-{tarefa.Id}");
     }
 
     [Fact]

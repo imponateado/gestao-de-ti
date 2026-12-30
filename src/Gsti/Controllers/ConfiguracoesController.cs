@@ -270,7 +270,7 @@ public class AparenciaController : ControladorBase
         Eu.Paleta = null;
         Eu.AparenciaId = aparencia.Id;
         Banco.SaveChanges();
-        return Voltar("/configuracoes/aparencia", "Aparência adicionada e aplicada para você.");
+        return Voltar($"/configuracoes/aparencia#editar-{aparencia.Id}", "Aparência adicionada e aplicada para você.");
     }
 
     /// <summary>Editar e excluir, só o autor ou quem tem aparencias.moderar.</summary>

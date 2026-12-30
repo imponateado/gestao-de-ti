@@ -18,7 +18,7 @@ public class PostItController : ControladorBase
         await Preencher(postIt);
         Banco.PostIts.Add(postIt);
         Banco.SaveChanges();
-        return Voltar("/anotacoes", "Anotação adicionada.");
+        return Voltar($"/anotacoes#editar-{postIt.Id}", "Anotação adicionada.");
     }
 
     [HttpPut("/anotacoes/{id:int}"), Pode("postits.usar")]

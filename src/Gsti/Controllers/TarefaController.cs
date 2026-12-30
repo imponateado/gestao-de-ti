@@ -71,7 +71,7 @@ public class TarefaController : ControladorBase
         SincronizarRelacionadas(tarefa, relacionadas ?? []);
         transacao.Commit();
 
-        return Voltar(Destino(entrada), "Tarefa criada.");
+        return Voltar($"{Destino(entrada)}#editar-{tarefa.Id}", "Tarefa criada.");
     }
 
     [HttpPut("/tarefas/{id:int}"), Pode("tarefas.editar")]
@@ -159,7 +159,8 @@ public class TarefaController : ControladorBase
             return Json(new { id = tarefa.Id, status = tarefa.Status, triagem = tarefa.Triagem }, 200);
         }
 
-        return Voltar(Destino(entrada), "Tarefa atualizada.");
+        // Salvar não fecha o modal: o app.js reabre a tarefa pelo #editar- (e, em toda criação, abre o registro novo).
+        return Voltar($"{Destino(entrada)}#editar-{tarefa.Id}", "Tarefa atualizada.");
     }
 
     [HttpDelete("/tarefas/{id:int}"), Pode("tarefas.excluir")]

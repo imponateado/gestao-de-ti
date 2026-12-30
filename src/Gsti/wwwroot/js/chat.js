@@ -265,8 +265,15 @@
     coluna.value = '';
   });
 
+  // Salvar recarrega a página e reabre a tarefa: a mensagem ainda não enviada atravessa por aqui.
+  form.addEventListener('submit', () => {
+    if (tarefaId) sessionStorage.setItem('gsti-tarefa-salva', JSON.stringify({ id: tarefaId, texto: texto.value }));
+  });
+
   modal.addEventListener('modal:aberto', (evento) => {
     const { id, registro, comErros } = evento.detail;
+    const salva = JSON.parse(sessionStorage.getItem('gsti-tarefa-salva'));
+    sessionStorage.removeItem('gsti-tarefa-salva');
     tarefaId = id ? Number(id) : null;
     somenteLeitura(!!tarefaId && !podeEditar);
     modal.classList.toggle('com-chat', !!tarefaId);
@@ -327,8 +334,11 @@
     desenhar('Carregando…');
     carregar(tarefaId);
 
-    // Abre na conversa; se o servidor recusou os dados, abre onde estão os erros.
-    trocarAba(comErros ? 'dados' : 'conversa');
+    // Abre na conversa; depois de salvar os dados (ou de o servidor recusá-los), continua neles.
+    const continua = salva?.id === tarefaId;
+    trocarAba(comErros || continua ? 'dados' : 'conversa');
+    // Depois do retrato do app.js, para fechar ainda perguntar pela mensagem não enviada.
+    if (continua) queueMicrotask(() => { texto.value = salva.texto; });
   });
 
   // Autocompletar do @apelido (o começo do e-mail, que é o que marca): a lista abre enquanto se digita

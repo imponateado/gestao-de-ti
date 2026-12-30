@@ -260,6 +260,7 @@ nav a[aria-current="page"] {
 }
 
 .so-icone .icone,
+.modal-x > .icone,
 :where(main, dialog) :where(.botao[data-cancelar], .botao[type="submit"], .relatorio-acoes .botao) > .icone {
   display: block;
   width: 16px;

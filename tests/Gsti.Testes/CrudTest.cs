@@ -40,13 +40,13 @@ public class CrudTest : TesteBase
         var pessoa = Pessoa();
 
         // A abertura e o criador enviados pelo formulário são ignorados: valem sempre o dia da criação e quem está logado.
-        Post("/tarefas", new { titulo = "Nova", status = "A fazer", responsavel_id = pessoa.Id, abertura = "2020-01-01", criador_id = pessoa.Id }).AssertRedirect("/kanban");
+        Post("/tarefas", new { titulo = "Nova", status = "A fazer", responsavel_id = pessoa.Id, abertura = "2020-01-01", criador_id = pessoa.Id }).AssertRedirect("/kanban#editar-1");
         var tarefa = Banco.Tarefas.Single();
         Assert.Equal("Nova", tarefa.Titulo);
         Assert.Equal(Relogio.Hoje, tarefa.Abertura);
         Assert.Equal(_admin.Id, tarefa.CriadorId);
 
-        Put($"/tarefas/{tarefa.Id}", new { titulo = "Editada", status = "Concluída", responsavel_id = "", abertura = "2020-01-01", criador_id = pessoa.Id, criador = "Falso" }).AssertRedirect("/kanban");
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Editada", status = "Concluída", responsavel_id = "", abertura = "2020-01-01", criador_id = pessoa.Id, criador = "Falso" }).AssertRedirect($"/kanban#editar-{tarefa.Id}");
         tarefa = Banco.Tarefas.Single();
         Assert.Equal("Editada", tarefa.Titulo);
         Assert.Equal("Concluída", tarefa.Status);
@@ -102,7 +102,7 @@ public class CrudTest : TesteBase
         var pessoa = Pessoa();
         var tarefa = CriarTarefa("Igual", extra: t => t.ResponsavelId = pessoa.Id);
 
-        Put($"/tarefas/{tarefa.Id}", new { titulo = "Igual", status = "A fazer", responsavel_id = pessoa.Id.ToString() }).AssertRedirect("/kanban");
+        Put($"/tarefas/{tarefa.Id}", new { titulo = "Igual", status = "A fazer", responsavel_id = pessoa.Id.ToString() }).AssertRedirect($"/kanban#editar-{tarefa.Id}");
 
         Assert.Equal(0, Banco.Mensagens.Count(m => m.TarefaId == tarefa.Id));
     }
@@ -242,7 +242,7 @@ public class CrudTest : TesteBase
         Get("/configuracoes").AssertRedirect("/configuracoes/aparencia");
         Get("/papeis").AssertOk().AssertSeeInOrder("Analista", "Gestor");
 
-        Post("/papeis", new { nome = " Estagiário " }).AssertRedirect("/papeis");
+        Post("/papeis", new { nome = " Estagiário " }).AssertRedirect("/papeis#editar-3");
         var papel = Banco.Papeis.Single(p => p.Nome == "Estagiário");
         Post("/papeis", new { nome = "Estagiário" }).AssertSessionHasErrors("nome");
 
@@ -276,8 +276,8 @@ public class CrudTest : TesteBase
     {
         Get("/times").AssertOk().AssertSee("Nenhum time cadastrado");
 
-        Post("/times", new { nome = " Suporte " }).AssertRedirect("/times");
-        Post("/times", new { nome = "Infra" }).AssertRedirect("/times");
+        Post("/times", new { nome = " Suporte " }).AssertRedirect("/times#editar-1");
+        Post("/times", new { nome = "Infra" }).AssertRedirect("/times#editar-2");
         Post("/times", new { nome = "Suporte" }).AssertSessionHasErrors("nome");
         var suporte = Banco.Times.Single(t => t.Nome == "Suporte");
         var infra = Banco.Times.Single(t => t.Nome == "Infra");
@@ -318,8 +318,8 @@ public class CrudTest : TesteBase
     {
         Get("/projetos").AssertOk().AssertSee("Nenhum projeto cadastrado");
 
-        Post("/projetos", new { nome = " Portal " }).AssertRedirect("/projetos");
-        Post("/projetos", new { nome = "Migração" }).AssertRedirect("/projetos");
+        Post("/projetos", new { nome = " Portal " }).AssertRedirect("/projetos#editar-1");
+        Post("/projetos", new { nome = "Migração" }).AssertRedirect("/projetos#editar-2");
         Post("/projetos", new { nome = "Portal" }).AssertSessionHasErrors("nome");
         var portal = Banco.Projetos.Single(p => p.Nome == "Portal");
         var migracao = Banco.Projetos.Single(p => p.Nome == "Migração");
@@ -448,7 +448,7 @@ public class CrudTest : TesteBase
 
         // A descrição é campo da tarefa: não cria mensagem, relação nem notificação.
         var texto = $"**Trava** ao salvar, @ana, como na #{outra.Id}";
-        Post("/tarefas", new { titulo = "Descrita", status = "A fazer", _relacionadas = "1", descricao = texto }).AssertRedirect("/kanban");
+        Post("/tarefas", new { titulo = "Descrita", status = "A fazer", _relacionadas = "1", descricao = texto }).AssertRedirect("/kanban#editar-2");
         var tarefa = Banco.Tarefas.Single(t => t.Titulo == "Descrita");
         Assert.Equal(texto, tarefa.Descricao);
         Assert.Equal("Tarefa aberta.", Assert.Single(Banco.Mensagens.Where(m => m.TarefaId == tarefa.Id)).Texto);
@@ -504,6 +504,40 @@ public class CrudTest : TesteBase
             .AssertJsonPath("mensagens.2.autor", "Cliente <c@x.com>")
             .AssertJsonPath("mensagens.2.texto", "Obrigado!");
         Assert.Equal(3, exportada.Json("mensagens")!.AsArray().Count);
+    }
+
+    [Fact]
+    public void Tarefa_exportada_em_json_leva_todos_os_campos()
+    {
+        var bruno = Pessoa();
+        var projeto = new Projeto { Nome = "Portal", Quadros = [Quadro.Novo(0, "Principal")] };
+        var sprint = new Sprint { Nome = "Sprint 1", Inicio = Relogio.Hoje, Fim = Relogio.Hoje };
+        Banco.AddRange(projeto, sprint);
+        Banco.SaveChanges();
+        var outra = CriarTarefa("Cabo novo");
+        Post("/tarefas", new
+        {
+            titulo = "Impressora", descricao = "Não imprime", status = "A fazer", triagem = "Urgente + Importante", responsavel_id = bruno.Id,
+            projeto_id = projeto.Id, sprint_id = sprint.Id, prazo = "05/12/2020", tags = "rede, infra",
+            _checklist = "1", checklist = new[] { "[x] Ligar", "[ ] Testar" }, _relacionadas = "1", relacionadas = new[] { outra.Id },
+        }).AssertSessionHasNoErrors();
+        var tarefa = Banco.Tarefas.Single(t => t.Titulo == "Impressora");
+
+        var exportada = Get($"/tarefas/{tarefa.Id}/mensagens/exportar").AssertOk()
+            .AssertJsonPath("tarefa.descricao", "Não imprime").AssertJsonPath("tarefa.triagem", "Urgente + Importante")
+            .AssertJsonPath("tarefa.responsavel", bruno.Nome).AssertJsonPath("tarefa.criador", _admin.Nome)
+            .AssertJsonPath("tarefa.projeto", "Portal").AssertJsonPath("tarefa.quadro", "Principal").AssertJsonPath("tarefa.coluna", "A fazer")
+            .AssertJsonPath("tarefa.sprint", "Sprint 1").AssertJsonPath("tarefa.abertura", Texto.Data(Relogio.Hoje))
+            .AssertJsonPath("tarefa.prazo", "05/12/2020").AssertJsonPath("tarefa.atrasada", true)
+            .AssertJsonPath("tarefa.relacionadas.0.numero", outra.Numero()).AssertJsonPath("tarefa.relacionadas.0.titulo", "Cabo novo");
+        Assert.Equal("[\"rede\",\"infra\"]", exportada.Json("tarefa.tags")!.ToJsonString());
+        Assert.Equal("[\"[x] Ligar\",\"[ ] Testar\"]", exportada.Json("tarefa.checklist")!.ToJsonString());
+        Assert.NotNull(exportada.Json("tarefa.criada_em"));
+        Assert.NotNull(exportada.Json("tarefa.atualizada_em"));
+
+        // Sem nada preenchido, as chaves continuam lá, vazias.
+        var vazia = Get($"/tarefas/{outra.Id}/mensagens/exportar").AssertJsonPath("tarefa.projeto", null).AssertJsonPath("tarefa.prazo", null);
+        Assert.True(vazia.Json("tarefa")!.AsObject().ContainsKey("prazo"));
     }
 
     [Fact]
@@ -575,7 +609,7 @@ public class CrudTest : TesteBase
         Post("/configuracoes/aparencias", new { nome = "", cor_fundo = "#000000", cor_texto = "#ffffff" }).AssertSessionHasErrors("nome");
         Post("/configuracoes/aparencias", new { nome = "Torta", cor_fundo = "azul", cor_texto = "#ffffff" }).AssertSessionHasErrors("cor_fundo");
         Post("/configuracoes/aparencias", new { nome = "Sumida", cor_fundo = "#102030", cor_texto = "#112233" }).AssertSessionHasErrors("cor_texto");
-        Post("/configuracoes/aparencias", new { nome = " Terra ", cor_fundo = "#846A59", cor_texto = "#FDA85F" }).AssertRedirect("/configuracoes/aparencia");
+        Post("/configuracoes/aparencias", new { nome = " Terra ", cor_fundo = "#846A59", cor_texto = "#FDA85F" }).AssertRedirect("/configuracoes/aparencia#editar-1");
         var terra = Banco.Aparencias.Single();
         Assert.Equal(("Terra", "#846a59", "#fda85f", (int?)admin.Id), (terra.Nome, terra.CorFundo, terra.CorTexto, terra.PessoaId));
 
@@ -654,7 +688,7 @@ public class CrudTest : TesteBase
         // Datas em dia/mês/ano; o fim não pode vir antes do início.
         Post("/sprints", new { nome = "Sprint 1", inicio = amanha, fim = ontem }).AssertSessionHasErrors("fim");
         Post("/sprints", new { nome = "Sprint 1", inicio = "31/02/2026", fim = amanha }).AssertSessionHasErrors("inicio");
-        Post("/sprints", new { nome = " Sprint 1 ", objetivo = "Entregar o portal", inicio = ontem, fim = amanha }).AssertRedirect("/sprints");
+        Post("/sprints", new { nome = " Sprint 1 ", objetivo = "Entregar o portal", inicio = ontem, fim = amanha }).AssertRedirect("/sprints#editar-1");
         Post("/sprints", new { nome = "Sprint 1", inicio = ontem, fim = amanha }).AssertSessionHasErrors("nome");
         var sprint = Banco.Sprints.Single();
         Assert.Equal(("Sprint 1", "Entregar o portal", "Em andamento"), (sprint.Nome, sprint.Objetivo, sprint.Situacao()));
@@ -832,9 +866,9 @@ public class CrudTest : TesteBase
             .AssertSee("<label for=\"wiki-conteudo\">", false).AssertSee("data-ferramentas=\"markdown\"", false);
 
         Post("/wiki", new { titulo = " " }).AssertSessionHasErrors("titulo");
-        Post("/wiki", new { titulo = " Deploy ", conteudo = "**Passo 1**<script>alert(1)</script>" }).AssertRedirect("/wiki");
+        Post("/wiki", new { titulo = " Deploy ", conteudo = "**Passo 1**<script>alert(1)</script>" }).AssertRedirect("/wiki#editar-1");
         Post("/wiki", new { titulo = "Deploy" }).AssertSessionHasErrors("titulo");
-        Post("/wiki", new { titulo = "Acessos" }).AssertRedirect("/wiki");
+        Post("/wiki", new { titulo = "Acessos" }).AssertRedirect("/wiki#editar-2");
 
         var deploy = Banco.PaginasWiki.Single(p => p.Titulo == "Deploy");
         Get("/wiki").AssertSeeInOrder("Acessos", "Deploy")
@@ -847,12 +881,12 @@ public class CrudTest : TesteBase
         Delete($"/wiki/{deploy.Id}").AssertRedirect("/wiki");
         AssertExcluidoLogicamente(Banco.PaginasWiki, deploy.Id);
         // Título de página excluída fica livre.
-        Post("/wiki", new { titulo = "Deploy do Portal" }).AssertRedirect("/wiki");
+        Post("/wiki", new { titulo = "Deploy do Portal" }).AssertRedirect("/wiki#editar-3");
 
         // O Analista lê, cria e edita, mas não exclui.
         EntrarComo("Comum", "comum@teste.com", "Analista", admin: false);
         Get("/wiki").AssertOk().AssertSee("href=\"/wiki\"", false).AssertDontSee("aria-label=\"Excluir\"", false);
-        Post("/wiki", new { titulo = "Dicas" }).AssertRedirect("/wiki");
+        Post("/wiki", new { titulo = "Dicas" }).AssertRedirect("/wiki#editar-4");
         Delete($"/wiki/{Banco.PaginasWiki.Single(p => p.Titulo == "Dicas").Id}").AssertForbidden();
     }
 

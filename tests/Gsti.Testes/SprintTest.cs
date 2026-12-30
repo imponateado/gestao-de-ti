@@ -32,9 +32,9 @@ public class SprintTest : TesteBase
         Get($"/sprints/{atual.Id}").AssertOk().AssertSee("Nada nesta sprint ainda.").AssertSee("+ Adicionar à sprint");
         CriarTarefa("Login com passkey", "Em andamento", t => (t.SprintId, t.ResponsavelId) = (atual.Id, ana.Id));
         CriarTarefa("Sem dono", extra: t => t.SprintId = atual.Id);
-        Incluir(atual, ana, "Apresentar para a diretoria").AssertRedirect($"/sprints/{atual.Id}");
+        Incluir(atual, ana, "Apresentar para a diretoria").AssertRedirect($"/sprints/{atual.Id}#editar-1");
         // Adicionado à próxima pela página desta: volta para esta (_pagina).
-        Post("/sprints/itens", new { sprint_id = proxima.Id, pessoa_id = bruno.Id, descricao = "Tela de perfil", _pagina = atual.Id }).AssertRedirect($"/sprints/{atual.Id}");
+        Post("/sprints/itens", new { sprint_id = proxima.Id, pessoa_id = bruno.Id, descricao = "Tela de perfil", _pagina = atual.Id }).AssertRedirect($"/sprints/{atual.Id}#editar-2");
 
         // Um item não vira tarefa do Kanban. As linhas são só as pessoas que aparecem, e as tarefas sem dono no fim.
         Assert.Equal(2, Banco.Tarefas.Count());

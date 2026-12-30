@@ -140,7 +140,7 @@ public class LembreteTest : TesteBase
     {
         var eu = EntrarComo();
 
-        Post("/lembretes", new { titulo = "Ligar para o fornecedor", quando = "2026-11-25T09:30", repetir = "semanal" }).AssertRedirect("/lembretes");
+        Post("/lembretes", new { titulo = "Ligar para o fornecedor", quando = "2026-11-25T09:30", repetir = "semanal" }).AssertRedirect("/lembretes#editar-1");
         var lembrete = Banco.Lembretes.Single();
         Assert.Equal(eu.Id, lembrete.PessoaId);
         Assert.Equal(new DateTime(2026, 11, 25, 9, 30, 0), lembrete.Quando);

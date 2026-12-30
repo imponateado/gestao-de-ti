@@ -24,6 +24,37 @@ if (modal) {
     return atual < 0 ? undefined : registros[atual + Number(seta.dataset.vizinho)];
   };
 
+  // "Copiar link": o endereço que abre este registro (?editar=12; na tarefa, ?tarefa=12). É parâmetro, e não "#",
+  // porque só ele chega ao servidor e sobrevive ao login. Só aparece ao editar.
+  const parametro = modal.dataset.parametro || 'editar';
+  const copiarLink = document.createElement('button');
+  copiarLink.type = 'button';
+  copiarLink.className = 'modal-x';
+  copiarLink.dataset.copiarLink = '';
+  copiarLink.title = 'Copiar link';
+  copiarLink.setAttribute('aria-label', 'Copiar link');
+  copiarLink.innerHTML = '<svg class="icone" aria-hidden="true"><use href="#i-link"/></svg>';
+  modal.prepend(copiarLink);
+  copiarLink.addEventListener('click', async () => {
+    const link = new URL(modal.dataset.link || location.href, location.href);
+    link.hash = '';
+    link.searchParams.set(parametro, form.elements._id.value);
+    // Planner: o bloco só está na tela na semana dele.
+    if (form.elements._semana) link.searchParams.set('semana', form.elements._semana.value);
+    try {
+      await navigator.clipboard.writeText(link.href);
+    } catch {
+      prompt('Copie o link:', link.href); // http:// fora do localhost: o navegador não deixa copiar sozinho
+      return;
+    }
+    modal.querySelector('.aviso')?.remove();
+    const aviso = document.createElement('p');
+    aviso.className = 'aviso';
+    aviso.setAttribute('role', 'status');
+    aviso.textContent = 'Link copiado.';
+    modal.append(aviso);
+  });
+
   // registro: valores dos campos; id: null/'' ao adicionar; manterErros: reabertura após validação do servidor
   function abrirModal(registro, id, manterErros = false, titulo = null) {
     form.reset();
@@ -62,6 +93,7 @@ if (modal) {
       bloco.hidden = !!form.elements[bloco.dataset.soSem]?.value;
     }
 
+    copiarLink.hidden = !id;
     for (const seta of setas) seta.disabled = !vizinho(seta);
     if (!modal.open) modal.showModal(); // pelas setas, ele já está aberto
     form.querySelector('.campos input:not(:disabled), .campos select').focus();
@@ -121,9 +153,21 @@ if (modal) {
     abrirModal({ ...base, ...antigo }, antigo._id, true, titulo);
   }
 
-  // Link para um registro (#editar-12, da aba Notificações): abre o modal dele, se ele está na tela.
-  const alvo = location.hash.match(/^#editar-(\d+)$/);
-  if (alvo && !modal.open && registroDaLinha(alvo[1]).id) abrirModal(registroDaLinha(alvo[1]), alvo[1]);
+  // Link para um registro ("Copiar link", ou #editar-12 das Notificações, de criar um registro e de salvar a tarefa): abre o modal dele, se ele está na tela.
+  const endereco = new URL(location.href);
+  const alvo = endereco.hash.match(/^#editar-(\d+)$/)?.[1] ?? endereco.searchParams.get(parametro);
+  if (alvo && !modal.open && registroDaLinha(alvo).id) {
+    abrirModal(registroDaLinha(alvo), alvo);
+    const aviso = document.querySelector('main > .aviso');
+    if (aviso) modal.append(aviso); // fora do modal ele ficaria atrás do fundo escuro
+  }
+  // O link já cumpriu o papel: sem isto, recarregar ou salvar outra coisa abriria o mesmo registro de novo.
+  if (alvo) {
+    endereco.hash = '';
+    endereco.searchParams.delete(parametro);
+    history.replaceState(history.state, '', endereco);
+    for (const campo of modal.querySelectorAll('[name="_voltar"]')) campo.value = endereco.pathname + endereco.search;
+  }
 }
 
 // Qualquer botão com data-cancelar (o X e os "Cancelar"/"Fechar") fecha o dialog em que está, passando pelo

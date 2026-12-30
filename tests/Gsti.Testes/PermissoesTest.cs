@@ -52,7 +52,7 @@ public class PermissoesTest : TesteBase
 
         Assert.Equal(Papel.TodasAsPermissoes(), admin.Permissoes());
         Get("/kanban?visao=tabela").AssertOk();
-        Post("/times", new { nome = "Suporte" }).AssertRedirect("/times");
+        Post("/times", new { nome = "Suporte" }).AssertRedirect("/times#editar-1");
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class PermissoesTest : TesteBase
         Banco.SaveChanges();
 
         Get("/times").AssertOk().AssertSee("+ Adicionar time").AssertDontSee("aria-label=\"Editar\"", false).AssertDontSee("aria-label=\"Excluir\"", false);
-        Post("/times", new { nome = "Infra" }).AssertRedirect("/times");
+        Post("/times", new { nome = "Infra" }).AssertRedirect("/times#editar-2");
         Put($"/times/{suporte.Id}", new { nome = "Outro" }).AssertForbidden();
         Delete($"/times/{suporte.Id}").AssertForbidden();
         Assert.Equal(["Infra", "Suporte"], Banco.Times.OrderBy(t => t.Nome).Select(t => t.Nome));
@@ -131,7 +131,7 @@ public class PermissoesTest : TesteBase
         Banco.SaveChanges();
 
         // Abrir uma tarefa para outra pessoa continua mostrando a tarefa para quem abriu.
-        Post("/tarefas", new { titulo = "Abri para o Bruno", status = "A fazer", responsavel_id = bruno.Id }).AssertRedirect("/kanban");
+        Post("/tarefas", new { titulo = "Abri para o Bruno", status = "A fazer", responsavel_id = bruno.Id }).AssertRedirect("/kanban#editar-3");
 
         Get("/kanban?visao=tabela").AssertOk().AssertSee("Sou responsável").AssertSee("Abri para o Bruno").AssertDontSee("Do Bruno");
 
@@ -152,6 +152,8 @@ public class PermissoesTest : TesteBase
         // Relação feita por quem vê tudo não some quando a Ana salva a tarefa dela.
         Banco.TarefasRelacionadas.Add(new TarefaRelacionada { TarefaAId = minha.Id, TarefaBId = alheia.Id });
         Banco.SaveChanges();
+        // E não aparece na exportação dela.
+        Assert.Empty(Get($"/tarefas/{minha.Id}/mensagens/exportar").Json("tarefa.relacionadas")!.AsArray());
         Put($"/tarefas/{minha.Id}", new { titulo = "Sou responsável", status = "A fazer", _relacionadas = "1" });
         Assert.Single(Banco.IdsRelacionadas(minha.Id));
 
@@ -195,7 +197,7 @@ public class PermissoesTest : TesteBase
         EntrarComo();
 
         Post("/papeis", new { nome = "Suporte", _permissoes = "1", permissoes = new[] { "times.criar", "tarefas.ver", "tarefas.ver" } })
-            .AssertRedirect("/papeis").AssertSessionHasNoErrors();
+            .AssertRedirect("/papeis#editar-3").AssertSessionHasNoErrors();
         var suporte = Banco.Papeis.Single(p => p.Nome == "Suporte");
         Assert.Equal(["tarefas.ver", "times.criar"], suporte.Permissoes!);
 

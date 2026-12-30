@@ -63,7 +63,9 @@ public class PlannerController : ControladorBase
         Banco.BlocosDoPlanner.Add(bloco);
         Banco.AjustarLembreteDoBloco(bloco);
         Banco.SaveChanges();
-        return await Responder("Bloco adicionado.", new { id = bloco.Id });
+        // Volta para a semana do bloco, que pode não ser a que estava na tela: só lá ele abre.
+        (await LerEntrada()).Mesclar("_semana", BlocoDoPlanner.Dia(bloco.Data));
+        return await Responder("Bloco adicionado.", new { id = bloco.Id }, $"#editar-{bloco.Id}");
     }
 
     /// <summary>
@@ -169,7 +171,7 @@ public class PlannerController : ControladorBase
     }
 
     /// <summary>JSON para o arrastar; senão volta para a semana de onde veio o formulário (_semana).</summary>
-    private async Task<IActionResult> Responder(string aviso, object json)
+    private async Task<IActionResult> Responder(string aviso, object json, string ancora = "")
     {
         if (Request.QuerJson())
         {
@@ -178,7 +180,7 @@ public class PlannerController : ControladorBase
 
         var semana = DateOnly.TryParseExact((await LerEntrada()).Texto("_semana"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dia)
             ? $"?semana={BlocoDoPlanner.Dia(dia)}" : "";
-        return Voltar("/planner" + semana, aviso);
+        return Voltar("/planner" + semana + ancora, aviso);
     }
 
     private async Task Validar(BlocoDoPlanner bloco)

@@ -8,6 +8,8 @@
 *@
 <dialog id="modal" class="modal-tarefa"
         data-url="/tarefas"
+        data-link="/kanban?visao=tabela"
+        data-parametro="tarefa"
         data-pode-editar="@(Pode("tarefas.editar") ? "1" : "0")"
         data-pode-comentar="@(Pode("tarefas.comentar") ? "1" : "0")"
         data-titulo-novo="Nova tarefa"
@@ -152,7 +154,7 @@
         @* Um só jeito de fechar sem salvar em todas as telas: o texto "Cancelar" (o × do canto também fecha). *@
         <button class="botao" type="button" data-cancelar>@Icone("fechar")Cancelar</button>
         @* Os endereços são preenchidos pelo chat.js com a tarefa aberta *@
-        <a aria-label="Exportar conversa" title="Exportar conversa" class="botao so-icone" data-exportar hidden>@Icone("baixar")</a>
+        <a aria-label="Exportar tarefa em JSON" title="Exportar tarefa em JSON" class="botao so-icone" data-exportar hidden>@Icone("baixar")</a>
         @if (Pode("tarefas.excluir"))
         {
           <button aria-label="Excluir tarefa" title="Excluir tarefa" class="botao so-icone" type="submit" form="excluir-tarefa" data-excluir hidden>@Icone("lixeira")</button>
