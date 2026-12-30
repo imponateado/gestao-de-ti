@@ -111,4 +111,4 @@ O sistema começou em Laravel e foi reescrito em C#, mantendo as mesmas tabelas,
 
 ## Licença
 
-[MIT](LICENSE)
+[AGPLv3](LICENSE)
