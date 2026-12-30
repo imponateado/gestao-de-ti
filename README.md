@@ -103,12 +103,6 @@ Além disso, o sistema faz um **backup automático por dia, à meia-noite** (no 
 dotnet test
 ```
 
-São testes de integração com xUnit: cada um sobe o sistema com um banco SQLite em memória e respostas falsas no lugar das APIs do Google e da Microsoft.
-
-## Vindo da versão em Laravel
-
-O sistema começou em Laravel e foi reescrito em C#, mantendo as mesmas tabelas, o formato de criptografia dos tokens e o das passkeys. Para trazer os dados, basta copiar o `.env` (com a mesma `APP_KEY`), o `database/database.sqlite` e a pasta `storage/app/private` para dentro de `src/Gsti`.
-
 ## Licença
 
 [AGPLv3](LICENSE)
