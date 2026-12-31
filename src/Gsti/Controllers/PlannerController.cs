@@ -60,12 +60,31 @@ public class PlannerController : ControladorBase
     {
         var bloco = new BlocoDoPlanner { PessoaId = Eu.Id };
         await Validar(bloco);
-        Banco.BlocosDoPlanner.Add(bloco);
-        Banco.AjustarLembreteDoBloco(bloco);
+        var entrada = await LerEntrada();
+        new Validador(entrada).Campo("aplicar_em", Validador.Em(["dias_uteis", "semana"])).Validar();
+
+        List<BlocoDoPlanner> blocos = [bloco];
+        if (entrada.Texto("aplicar_em") is { } dias)
+        {
+            // Um bloco por dia, a partir da segunda: cada um é feito, movido e excluído sozinho.
+            bloco.Data = Relogio.Segunda(bloco.Data);
+            for (var i = 1; i < (dias == "semana" ? 7 : 5); i++)
+            {
+                var outro = new BlocoDoPlanner { PessoaId = Eu.Id };
+                await Validar(outro);
+                outro.Data = bloco.Data.AddDays(i);
+                blocos.Add(outro);
+            }
+        }
+        foreach (var novo in blocos)
+        {
+            Banco.BlocosDoPlanner.Add(novo);
+            Banco.AjustarLembreteDoBloco(novo);
+        }
         Banco.SaveChanges();
         // Volta para a semana do bloco, que pode não ser a que estava na tela: só lá ele abre.
-        (await LerEntrada()).Mesclar("_semana", BlocoDoPlanner.Dia(bloco.Data));
-        return await Responder("Bloco adicionado.", new { id = bloco.Id }, $"#editar-{bloco.Id}");
+        entrada.Mesclar("_semana", BlocoDoPlanner.Dia(bloco.Data));
+        return await Responder(blocos.Count == 1 ? "Bloco adicionado." : $"{blocos.Count} blocos adicionados.", new { id = bloco.Id }, $"#editar-{bloco.Id}");
     }
 
     /// <summary>

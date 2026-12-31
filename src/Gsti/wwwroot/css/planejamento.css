@@ -46,9 +46,7 @@
 
 /* ------------------------------------------------------------ quadro e colunas */
 .quadro {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(168px, 1fr);
+  display: flex;
   gap: 12px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
@@ -66,6 +64,10 @@
   background: var(--fundo-alt);
   scroll-snap-align: start;
   scroll-margin-top: 56px;
+}
+
+.quadro > .quadro-coluna {
+  flex: 1 0 168px;
 }
 
 /* Reseta o header da página (app.css), que vale para todo <header> */
@@ -89,6 +91,62 @@
 .quadro-contador {
   font-size: 12px;
   color: var(--texto-fraco);
+}
+
+.quadro-recolher {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--raio);
+  background: transparent;
+  color: var(--texto-fraco);
+  cursor: pointer;
+}
+
+.quadro-recolher:hover {
+  color: var(--texto);
+}
+
+.quadro-coluna > header:has(.quadro-recolher) {
+  gap: 4px;
+}
+
+.quadro-coluna:not(.recolhida) > header:has(.quadro-recolher) h3 {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Recolhida: só a faixa com o botão, o total e o título em pé; continua aceitando cards soltos nela. */
+.quadro > .quadro-coluna.recolhida {
+  flex: 0 0 44px;
+}
+
+.quadro-coluna.recolhida > :not(header) {
+  display: none;
+}
+
+.quadro-coluna.recolhida > header {
+  flex-direction: column;
+  padding-inline: 0;
+}
+
+.quadro-coluna.recolhida h3 {
+  order: 1;
+  max-height: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+
+.quadro-coluna.recolhida .quadro-recolher {
+  order: -1;
+  transform: scaleX(-1);
 }
 
 /* A área de soltar ocupa a coluna inteira, mesmo com poucos cards */
@@ -129,15 +187,19 @@
   display: none !important;
 }
 
-/* Kanban: cabem uns 2 ou 3 cards por coluna; o resto rola dentro dela. O respiro de 3px evita cortar o contorno de foco. */
-.quadro[data-quadro] .quadro-cards {
+/* Kanban, planner e matriz de Eisenhower: cabem uns 2 ou 3 cards por coluna; o resto rola dentro dela. O respiro de 3px evita cortar o contorno de foco. */
+.quadro[data-quadro] .quadro-cards,
+.planner .quadro-cards,
+.matriz .quadro-cards {
   max-height: 400px;
   margin: -3px;
   padding: 3px;
   overflow: hidden auto;
 }
 
-.quadro[data-quadro] .card {
+.quadro[data-quadro] .card,
+.planner .card,
+.matriz .card {
   flex: none;
 }
 
@@ -484,11 +546,23 @@ dialog.folha {
 
   /* Uma coluna por vez, quase na largura toda, passando com o dedo */
   .quadro {
-    grid-auto-columns: calc(100% - 24px);
     scroll-snap-type: x mandatory;
     margin: 0 -16px;
     padding: 0 16px 8px;
     scroll-padding-inline: 16px;
+  }
+
+  .quadro > .quadro-coluna:not(.recolhida) {
+    flex: 0 0 calc(100% - 24px);
+  }
+
+  .quadro > .quadro-coluna.recolhida {
+    flex-basis: 60px;
+  }
+
+  .quadro-recolher {
+    width: 44px;
+    min-height: 44px;
   }
 
   .card {
@@ -742,6 +816,12 @@ dialog.folha.sem-animacao[open] {
 
 .bloco.feito {
   opacity: .6;
+}
+
+/* No fim de semana a coluna é estreita e a lista corta o que vaza: quebra a linha para nenhum botão sumir */
+.bloco .card-topo,
+.bloco .card-rodape {
+  flex-wrap: wrap;
 }
 
 /* Os botões do bloco ficam acima do clique esticado do título */
@@ -1348,10 +1428,11 @@ main.planejamento table {
 .visao-meta.vencendo, .visao-tabela .vencendo, .visao-evento.vencendo { color: var(--texto); font-weight: 700; }
 
 /* Lista no jeito do ClickUp: grupos recolhíveis por status, colunas alinhadas, "+ Nova tarefa" no fim */
-.visao-lista { display: grid; gap: 16px; }
+.visao-lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 
 .lista-projeto {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--borda-fraca);
@@ -1535,7 +1616,7 @@ main.planejamento table {
 .gantt-barra.sem-prazo { border-style: dashed; background: transparent; }
 /* Calendário: as tarefas sem prazo, numa linha embaixo do mês */
 .visao-sem-prazo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
-.visao-sem-prazo .visao-evento { width: auto; }
+.visao-sem-prazo .visao-evento { width: auto; max-width: 100%; }
 .gantt-continua { margin-left: auto; }
 
 .visao-atividade {
@@ -1555,7 +1636,7 @@ main.planejamento table {
 
 .visao-atividade li + li { border-top: 1px solid var(--borda-fraca); }
 .visao-atividade time { font-size: 12px; color: var(--texto-fraco); font-variant-numeric: tabular-nums; }
-.visao-evento-texto { overflow-wrap: anywhere; }
+.visao-atividade li > * { min-width: 0; overflow-wrap: anywhere; }
 
 @media (max-width: 720px) {
   .visao-dia { min-height: 56px; padding: 2px; }
@@ -1810,6 +1891,7 @@ header > #tema { position: absolute; top: 10px; right: 16px; }
   border-radius: var(--raio);
   font-size: 11px;
   line-height: 18px;
+  overflow-wrap: anywhere;
 }
 .card-conta.completa { font-weight: 700; }
 

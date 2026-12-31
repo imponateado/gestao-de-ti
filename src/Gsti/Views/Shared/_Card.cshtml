@@ -18,7 +18,7 @@
     </div>
   }
   @* O título abre a tarefa (o modal com a conversa); o clique vale para o card todo (CSS). *@
-  <button class="card-titulo" type="button" title="@tarefa.Titulo" data-editar="@ParaJson(TarefaController.ParaEditar(tarefa, Model.Visiveis))"><span class="card-titulo-texto">@tarefa.Titulo</span></button>
+  <button class="card-titulo" type="button" title="@tarefa.Titulo" data-editar="@ParaJson(TarefaController.ParaEditar(tarefa, Model.Visiveis, Eu!))"><span class="card-titulo-texto">@tarefa.Titulo</span></button>
   @if (!string.IsNullOrWhiteSpace(tarefa.Descricao))
   {
     <p class="card-descricao">@Texto.Limitar(tarefa.Descricao, 100)</p>

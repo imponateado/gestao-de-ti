@@ -117,7 +117,7 @@ public class KanbanController : ControladorBase
         var entrada = await LerEntrada();
         var filtro = LerFiltro(entrada);
         // Os quadros do projeto filtrado (ou de todos). A aba abre um; sem aba, a visão Quadro mostra todos empilhados.
-        var quadros = Banco.Quadros.Where(q => filtro.ProjetoId == null || q.ProjetoId == filtro.ProjetoId)
+        var quadros = Banco.QuadrosVisiveisPara(Eu).Where(q => filtro.ProjetoId == null || q.ProjetoId == filtro.ProjetoId)
             .Include(q => q.Colunas).Include(q => q.Projeto).ToList()
             .EmOrdemAlfabetica(q => q.Projeto!.Nome + " " + q.Id.ToString("D9"));
         var quadro = quadros.FirstOrDefault(q => q.Id == filtro.QuadroId);

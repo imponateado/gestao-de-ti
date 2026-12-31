@@ -94,6 +94,30 @@ else
   <script src="@Asset("js/checklist.js")"></script>
   <script src="@Asset("js/arrastar.js")"></script>
   <script>
+    // Recolher coluna: fica guardado no navegador, pela coluna do quadro (ou pelo status, em "Sem projeto").
+    (() => {
+      const chave = 'kanban.colunasRecolhidas';
+      const qual = (coluna) => `${coluna.dataset.campo}:${coluna.dataset.valor}`;
+      let recolhidas = [];
+      try { recolhidas = JSON.parse(localStorage.getItem(chave)) ?? []; } catch { }
+      const aplicar = (botao) => {
+        const coluna = botao.closest('.quadro-coluna');
+        const recolhida = recolhidas.includes(qual(coluna));
+        coluna.classList.toggle('recolhida', recolhida);
+        botao.title = recolhida ? 'Abrir coluna' : 'Recolher coluna';
+        botao.setAttribute('aria-label', `${botao.title} ${botao.dataset.recolher}`);
+      };
+      for (const botao of document.querySelectorAll('[data-recolher]')) {
+        aplicar(botao);
+        botao.addEventListener('click', () => {
+          const esta = qual(botao.closest('.quadro-coluna'));
+          recolhidas = recolhidas.includes(esta) ? recolhidas.filter((c) => c !== esta) : [...recolhidas, esta];
+          try { localStorage.setItem(chave, JSON.stringify(recolhidas)); } catch { }
+          aplicar(botao);
+        });
+      }
+    })();
+
     // Celular: o chip da coluna que está na tela fica marcado enquanto se rola o quadro para o lado.
     (() => {
       if (!window.matchMedia('(max-width: 720px)').matches) return;

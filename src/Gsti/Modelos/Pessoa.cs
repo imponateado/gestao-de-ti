@@ -113,6 +113,10 @@ public class Pessoa : Registro, IExclusaoLogica
     /// </summary>
     public bool PodeGerenciar(Pessoa alvo) => Admin || (!alvo.Admin && (alvo.PapelCadastrado is null || PodeAtribuir(alvo.PapelCadastrado)));
 
+    /// <summary>Quem não vê todas as tarefas só exclui as suas (responsável ou quem abriu), não as dos colegas de projeto.</summary>
+    public bool PodeExcluir(Tarefa tarefa) => TemPermissao("tarefas.excluir")
+        && (TemPermissao("tarefas.ver_todas") || tarefa.ResponsavelId == Id || tarefa.CriadorId == Id);
+
     public string ModoDeChat() => ModoChat is not null && ModosDeChat.ContainsKey(ModoChat) ? ModoChat : ModosDeChat.GetAt(0).Key;
 
     /// <summary>Markdown para quem nunca escolheu: é o formato da barra de formatação do chat.</summary>

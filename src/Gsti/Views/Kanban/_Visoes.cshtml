@@ -85,7 +85,7 @@ else
               <li class="lista-linha" data-tarefa-id="@t.Id">
                 <span class="lista-nome">
                   <span class="card-numero">#@t.Numero()</span>
-                  <button class="visao-titulo" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@t.Titulo</button>
+                  <button class="visao-titulo" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis, Eu!))">@t.Titulo</button>
                   @if (t.Importante()) { <span class="card-importante" title="Importante" role="img" aria-label="Importante">@Icone("estrela")</span> }
                   @if (t.ResumoDaChecklist() is { } checklist) { <span class="visao-meta" title="Checklist">☑ @t.ChecklistFeitos()/@t.Checklist.Count</span> }
                 </span>
@@ -161,8 +161,8 @@ else
               <td class="fraco">@(Texto.Data(tarefa.Abertura) ?? "—")</td>
               <td @(Se(!tarefa.Atrasada(), "class=\"fraco\""))>@(Texto.Data(tarefa.Prazo) ?? "—")</td>
               <td>
-                <button title="Interagir" aria-label="Interagir" class="botao so-icone" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(tarefa, Model.Visiveis))">@Icone("lapis")</button>
-                @if (Pode("tarefas.excluir"))
+                <button title="Interagir" aria-label="Interagir" class="botao so-icone" type="button" data-editar="@ParaJson(TarefaController.ParaEditar(tarefa, Model.Visiveis, Eu!))">@Icone("lapis")</button>
+                @if (Eu!.PodeExcluir(tarefa))
                 {
                   <form class="em-linha" method="post" action="/tarefas/@tarefa.Id"
                         data-confirmar="Excluir a tarefa @tarefa.Numero()? Ela sai da lista; a conversa e os anexos ficam guardados." data-confirmar-acao="Excluir">
@@ -219,7 +219,7 @@ else
             {
               foreach (var t in doDia)
               {
-                <button class="visao-evento @(t.Atrasada() ? "vencendo" : "")" type="button" data-tarefa-id="@t.Id" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@CorDaTriagem(t.NivelDaTriagem()) @t.Titulo</button>
+                <button class="visao-evento @(t.Atrasada() ? "vencendo" : "")" type="button" data-tarefa-id="@t.Id" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis, Eu!))">@CorDaTriagem(t.NivelDaTriagem()) @t.Titulo</button>
               }
             }
           </div>
@@ -232,7 +232,7 @@ else
           <span class="visao-nota">Sem prazo:</span>
           @foreach (var t in semPrazo)
           {
-            <button class="visao-evento" type="button" data-tarefa-id="@t.Id" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))">@CorDaTriagem(t.NivelDaTriagem()) @t.Titulo</button>
+            <button class="visao-evento" type="button" data-tarefa-id="@t.Id" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis, Eu!))">@CorDaTriagem(t.NivelDaTriagem()) @t.Titulo</button>
           }
         </div>
       }
@@ -288,7 +288,7 @@ else
               var inicio = cortaInicio ? de : Inicio(t);
               var fim = cortaFim ? ate : Fim(t);
               if (fim < inicio) fim = inicio; // venceu antes da janela: fica um toco no primeiro dia, marcado como atrasado
-              <button class="gantt-tarefa" type="button" style="grid-row: @linha" data-tarefa-id="@t.Id" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis))"
+              <button class="gantt-tarefa" type="button" style="grid-row: @linha" data-tarefa-id="@t.Id" data-editar="@ParaJson(TarefaController.ParaEditar(t, Model.Visiveis, Eu!))"
                       title="#@t.Numero() @t.Titulo">#@t.Numero() @t.Titulo</button>
               <div class="gantt-barra @(t.Atrasada() ? "vencendo" : "") @(t.Status == "Concluída" ? "concluida" : "") @(t.Prazo is null ? "sem-prazo" : "")"
                    data-tarefa-id="@t.Id" style="grid-row: @linha; grid-column: @Coluna(inicio) / span @(fim.DayNumber - inicio.DayNumber + 1)"

@@ -282,7 +282,7 @@
     exportar.hidden = !tarefaId;
     if (tarefaId) exportar.href = `${urlMensagens(tarefaId)}/exportar`;
     if (excluir) {
-      excluir.hidden = !tarefaId;
+      excluir.hidden = !tarefaId || !registro.pode_excluir;
       if (tarefaId) formExcluir.action = `/tarefas/${tarefaId}`;
     }
     if (!tarefaId) {

@@ -82,6 +82,24 @@ public class PlannerTest : TesteBase
     }
 
     [Fact]
+    public void Aplicar_na_semana_cria_um_bloco_por_dia()
+    {
+        EntrarComo();
+
+        // Escolhido na quarta: vale a semana dela, da segunda em diante.
+        Post("/planner/blocos", new { titulo = "Daily", data = "18/11/2026", hora = "09:00", duracao_minutos = 15, avisar_minutos_antes = 5, aplicar_em = "dias_uteis" })
+            .AssertSessionHasNoErrors().AssertRedirect("/planner?semana=2026-11-16#editar-1");
+        Assert.Equal(Enumerable.Range(16, 5).Select(d => new DateOnly(2026, 11, d)), Banco.BlocosDoPlanner.OrderBy(b => b.Id).Select(b => b.Data).ToList());
+        Assert.Equal(5, Banco.Lembretes.Count());
+
+        Post("/planner/blocos", new { titulo = "Ronda", data = "22/11/2026", duracao_minutos = 30, aplicar_em = "semana" }).AssertSessionHasNoErrors();
+        Assert.Equal(Enumerable.Range(16, 7).Select(d => new DateOnly(2026, 11, d)),
+            Banco.BlocosDoPlanner.Where(b => b.Titulo == "Ronda").OrderBy(b => b.Data).Select(b => b.Data).ToList());
+
+        Post("/planner/blocos", new { titulo = "X", data = "18/11/2026", duracao_minutos = 15, aplicar_em = "mes" }).AssertSessionHasErrors("aplicar_em");
+    }
+
+    [Fact]
     public void Cria_e_valida_pelo_formulario()
     {
         var eu = EntrarComo();

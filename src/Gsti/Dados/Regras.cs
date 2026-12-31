@@ -10,21 +10,35 @@ public partial class Banco
 {
     /// <summary>
     /// Só as tarefas que a pessoa enxerga. Quem tem tarefas.ver_todas (e administrador) vê todas; os demais,
-    /// as suas: aquelas de que são responsáveis, em cuja conversa aparecem (inclui as que abriram ou editaram)
-    /// ou em que foram marcadas (@apelido).
+    /// as dos projetos do seu cadastro e as suas: aquelas de que são responsáveis, em cuja conversa aparecem
+    /// (inclui as que abriram ou editaram) ou em que foram marcadas (@apelido).
     /// </summary>
     public IQueryable<Tarefa> TarefasVisiveisPara(Pessoa pessoa) =>
         pessoa.TemPermissao("tarefas.ver_todas")
             ? Tarefas
             : Tarefas.Where(t => t.ResponsavelId == pessoa.Id || t.Mensagens.Any(m => m.AutorId == pessoa.Id)
-                || Notificacoes.Any(n => n.TarefaId == t.Id && n.PessoaId == pessoa.Id));
+                || Notificacoes.Any(n => n.TarefaId == t.Id && n.PessoaId == pessoa.Id)
+                || Projetos.Any(p => p.Id == t.ProjetoId && p.Pessoas.Any(x => x.Id == pessoa.Id)));
 
     /// <summary>A mesma regra, para uma tarefa só (o Gate "acessar-tarefa").</summary>
     public bool TarefaVisivelPara(Tarefa tarefa, Pessoa pessoa) =>
         pessoa.TemPermissao("tarefas.ver_todas")
         || tarefa.ResponsavelId == pessoa.Id
         || Mensagens.Any(m => m.TarefaId == tarefa.Id && m.AutorId == pessoa.Id)
-        || Notificacoes.Any(n => n.TarefaId == tarefa.Id && n.PessoaId == pessoa.Id);
+        || Notificacoes.Any(n => n.TarefaId == tarefa.Id && n.PessoaId == pessoa.Id)
+        || Projetos.Any(p => p.Id == tarefa.ProjetoId && p.Pessoas.Any(x => x.Id == pessoa.Id));
+
+    /// <summary>
+    /// Os quadros que o Kanban mostra: sem tarefas.ver_todas, os dos projetos do cadastro e os que têm alguma tarefa que a
+    /// pessoa enxerga. Quem edita projetos vê todos, porque é no Kanban que se mexe nos quadros.
+    /// </summary>
+    public IQueryable<Quadro> QuadrosVisiveisPara(Pessoa pessoa)
+    {
+        if (pessoa.TemPermissao("tarefas.ver_todas") || pessoa.TemPermissao("projetos.editar")) return Quadros;
+        var tarefas = TarefasVisiveisPara(pessoa);
+        return Quadros.Where(q => tarefas.Any(t => t.QuadroId == q.Id)
+            || Projetos.Any(p => p.Id == q.ProjetoId && p.Pessoas.Any(x => x.Id == pessoa.Id)));
+    }
 
     /// <summary>Pessoas ativas pelo apelido (o que vem antes do @ no e-mail, sem diferenciar maiúsculas); apelido repetido não vale.</summary>
     public Dictionary<string, Pessoa> PessoasPorApelido() =>

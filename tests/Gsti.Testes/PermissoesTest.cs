@@ -164,6 +164,69 @@ public class PermissoesTest : TesteBase
     }
 
     [Fact]
+    public void Analista_ve_as_tarefas_dos_projetos_do_cadastro_dele()
+    {
+        var bruno = Pessoa();
+        var (portal, infra) = (new Projeto { Nome = "Portal" }, new Projeto { Nome = "Infra" });
+        Banco.Projetos.AddRange(portal, infra);
+        Banco.SaveChanges();
+        var ana = EntrarComo("Ana", "ana@teste.com", "Analista", admin: false);
+        Banco.Pessoas.Single(p => p.Id == ana.Id).Projetos.Add(portal);
+        Banco.SaveChanges();
+        var colega = CriarTarefa("Do colega no Portal", extra: t => (t.ResponsavelId, t.ProjetoId) = (bruno.Id, portal.Id));
+        var alheia = CriarTarefa("Do colega na Infra", extra: t => (t.ResponsavelId, t.ProjetoId) = (bruno.Id, infra.Id));
+        CriarTarefa("Do colega sem projeto", extra: t => t.ResponsavelId = bruno.Id);
+        CriarTarefa("Minha na Infra", extra: t => (t.ResponsavelId, t.ProjetoId) = (ana.Id, infra.Id));
+
+        foreach (var visao in new[] { "quadro", "lista", "tabela", "calendario", "gantt" })
+        {
+            Get($"/kanban?visao={visao}").AssertOk().AssertSee("Do colega no Portal").AssertSee("Minha na Infra")
+                .AssertDontSee("Do colega na Infra").AssertDontSee("Do colega sem projeto");
+        }
+        GetJson($"/tarefas/{colega.Id}/mensagens").AssertOk();
+        GetJson($"/tarefas/{alheia.Id}/mensagens").AssertForbidden();
+        Put($"/tarefas/{alheia.Id}", new { titulo = "Mudou", status = "A fazer" }).AssertForbidden();
+
+        // Saiu do projeto no cadastro: deixa de ver.
+        Banco.Pessoas.Include(p => p.Projetos).Single(p => p.Id == ana.Id).Projetos.Clear();
+        Banco.SaveChanges();
+        GetJson($"/tarefas/{colega.Id}/mensagens").AssertForbidden();
+    }
+
+    [Fact]
+    public void Analista_nao_exclui_tarefa_de_colega_nem_ve_quadro_de_outro_projeto()
+    {
+        var bruno = Pessoa();
+        var (portal, infra, rh) = (new Projeto { Nome = "Portal", Quadros = [Quadro.Novo(0, "Principal")] },
+            new Projeto { Nome = "Infra", Quadros = [Quadro.Novo(0, "Principal")] }, new Projeto { Nome = "RH", Quadros = [Quadro.Novo(0, "Principal")] });
+        Banco.Projetos.AddRange(portal, infra, rh);
+        Banco.SaveChanges();
+        var ana = EntrarComo("Ana", "ana@teste.com", "Analista", admin: false);
+        Banco.Pessoas.Single(p => p.Id == ana.Id).Projetos.Add(portal);
+        Banco.SaveChanges();
+        var colega = CriarTarefa("Do colega", extra: t => (t.ResponsavelId, t.CriadorId, t.ProjetoId) = (bruno.Id, bruno.Id, portal.Id));
+        var aberta = CriarTarefa("Abri para o colega", extra: t => (t.ResponsavelId, t.CriadorId, t.ProjetoId) = (bruno.Id, ana.Id, portal.Id));
+        var minha = CriarTarefa("Minha na Infra", extra: t => (t.ResponsavelId, t.CriadorId, t.ProjetoId) = (ana.Id, bruno.Id, infra.Id));
+
+        // O quadro da Infra aparece porque tem uma tarefa dela; o do RH, não, nem pelo endereço.
+        Get("/kanban").AssertOk().AssertSee("aria-label=\"Portal · Principal\"", false).AssertSee("aria-label=\"Infra · Principal\"", false)
+            .AssertDontSee("aria-label=\"RH · Principal\"", false);
+        Get($"/kanban?quadro_id={rh.Quadros[0].Id}").AssertOk().AssertDontSee("Tirar este filtro");
+
+        Get("/kanban?visao=tabela").AssertOk().AssertSee($"action=\"/tarefas/{minha.Id}\"", false).AssertDontSee($"action=\"/tarefas/{colega.Id}\"", false);
+        Put($"/tarefas/{colega.Id}", new { titulo = "Do colega", status = "Em andamento" }).AssertRedirect();
+        Delete($"/tarefas/{colega.Id}").AssertForbidden();
+        Delete($"/tarefas/{aberta.Id}").AssertRedirect();
+        Delete($"/tarefas/{minha.Id}").AssertRedirect();
+
+        // Quem edita projetos vê todos os quadros, para poder mexer neles; quem vê todas as tarefas exclui a de qualquer um.
+        TrocarPermissoes("Analista", ["tarefas.ver", "projetos.editar"]);
+        Get("/kanban").AssertOk().AssertSee("aria-label=\"RH · Principal\"", false);
+        TrocarPermissoes("Analista", ["tarefas.ver", "tarefas.ver_todas", "tarefas.excluir"]);
+        Delete($"/tarefas/{colega.Id}").AssertRedirect();
+    }
+
+    [Fact]
     public void Gestor_presidente_e_administrador_veem_todas_as_tarefas()
     {
         Assert.Contains("tarefas.ver_todas", Banco.Papeis.Single(p => p.Nome == "Gestor").ListaDePermissoes());

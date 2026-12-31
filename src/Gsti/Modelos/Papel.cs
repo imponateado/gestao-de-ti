@@ -16,7 +16,7 @@ public class Papel : Registro, IExclusaoLogica
     [
         new("tarefas", "Tarefas", [
             ("ver", "Ver"),
-            // Sem esta, a pessoa só vê as suas: as de que é responsável ou em que já escreveu ou mexeu.
+            // Sem esta, a pessoa só vê as dos projetos do seu cadastro e as suas: as de que é responsável ou em que já escreveu ou mexeu.
             ("ver_todas", "Ver as de todos"),
             ("criar", "Criar"), ("editar", "Editar"), ("excluir", "Excluir"),
             ("comentar", "Escrever na conversa"),

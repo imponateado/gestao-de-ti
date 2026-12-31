@@ -185,7 +185,7 @@
           data-url="/planner/blocos"
           data-titulo-novo="Novo bloco"
           data-titulo-editar="Editar bloco"
-          data-padrao="@ParaJson(new { titulo = "", data = Texto.Data(escolhido), hora = "", duracao_minutos = 30, repetir_semanalmente = false, tarefa_id = "", observacao = "", avisar_minutos_antes = "" })"
+          data-padrao="@ParaJson(new { titulo = "", data = Texto.Data(escolhido), hora = "", duracao_minutos = 30, repetir_semanalmente = false, tarefa_id = "", observacao = "", avisar_minutos_antes = "", aplicar_em = "" })"
           @Reabrir()>
     <button class="modal-x" type="button" data-cancelar aria-label="Fechar" title="Fechar">×</button>
     <form method="post">
@@ -200,6 +200,14 @@
       <div class="campos">
         <label>Título <input name="titulo" maxlength="200" required autocomplete="off"></label>
         <label>Dia @CampoData("data", obrigatorio: true)</label>
+        @* Só ao criar: um bloco por dia. Depois, cada um é editado sozinho. *@
+        <label data-so-ao-criar>Aplicar em
+          <select name="aplicar_em">
+            <option value="">Só nesse dia</option>
+            <option value="dias_uteis">De segunda a sexta dessa semana</option>
+            <option value="semana">Todos os dias dessa semana</option>
+          </select>
+        </label>
         <label>Hora (opcional) <input name="hora" type="time"></label>
         <label>Duração (minutos) <input name="duracao_minutos" type="number" min="5" max="1440" step="5" required></label>
         <label class="em-linha-campo"><input name="repetir_semanalmente" type="checkbox" value="1"> Repetir toda semana</label>
@@ -240,6 +248,11 @@
   @if (editavel)
   {
     <script src="@Asset("js/arrastar.js")"></script>
+    <script>
+      document.getElementById('modal').addEventListener('modal:aberto', ({ target, detail }) => {
+        target.querySelector('[data-so-ao-criar]').hidden = !!detail.id;
+      });
+    </script>
   }
   <script>
     // Ocultar sábado e domingo: fica guardado no navegador. No celular, se o dia mostrado sumir, vai para a segunda.

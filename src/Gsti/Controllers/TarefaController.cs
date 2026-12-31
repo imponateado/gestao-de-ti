@@ -29,7 +29,7 @@ public class TarefaController : ControladorBase
     /// Os campos da tarefa para o data-editar do botão que abre o modal. relacionadas: só as que a pessoa
     /// enxerga (as outras ficam fora do formulário e não são tocadas ao salvar).
     /// </summary>
-    public static Dictionary<string, object?> ParaEditar(Tarefa tarefa, ISet<int> visiveis) => new()
+    public static Dictionary<string, object?> ParaEditar(Tarefa tarefa, ISet<int> visiveis, Pessoa eu) => new()
     {
         ["id"] = tarefa.Id,
         ["titulo"] = tarefa.Titulo,
@@ -48,6 +48,7 @@ public class TarefaController : ControladorBase
         ["relacionadas"] = tarefa.Relacionadas().Select(r => r.Id).Where(visiveis.Contains).ToList(),
         ["tags"] = string.Join(", ", tarefa.Tags),
         ["checklist"] = tarefa.Checklist,
+        ["pode_excluir"] = eu.PodeExcluir(tarefa),
     };
 
     /// <summary>Para onde voltar depois de salvar ou excluir: a tela de onde o modal foi aberto (_voltar, só endereço local), senão o Kanban.</summary>
@@ -172,7 +173,7 @@ public class TarefaController : ControladorBase
     public async Task<IActionResult> Excluir(int id)
     {
         var tarefa = Banco.Tarefas.AcharOu404(id);
-        if (!Banco.TarefaVisivelPara(tarefa, Eu))
+        if (!Banco.TarefaVisivelPara(tarefa, Eu) || !Eu.PodeExcluir(tarefa))
         {
             return Proibido();
         }

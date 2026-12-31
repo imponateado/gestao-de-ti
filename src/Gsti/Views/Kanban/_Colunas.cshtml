@@ -29,6 +29,7 @@
       <header>
         <h3 id="titulo-@ancora">@g.Titulo</h3>
         <span class="quadro-contador" data-contador="@g.Cards.Count" data-de="@ancora">@g.Cards.Count</span>
+        <button class="so-icone quadro-recolher" type="button" data-recolher="@g.Titulo" title="Recolher coluna" aria-label="Recolher coluna @g.Titulo">@Icone("antes")</button>
       </header>
       <ol class="quadro-cards" data-itens>
         @foreach (var card in g.Cards)
