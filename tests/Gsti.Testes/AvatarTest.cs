@@ -40,4 +40,13 @@ public class AvatarTest : TesteBase
 
         Assert.Equal("notionists", Pessoa.EstiloDoAvatar);
     }
+
+    [Fact]
+    public void A_semente_e_o_nome_sem_escapar_da_url_do_css()
+    {
+        EntrarComo();
+        CriarPessoa("João d'Ávila');}", "joao@exemplo.com");
+
+        Get("/pessoas").AssertOk().AssertSee("&amp;seed=Jo%C3%A3o%20d%27%C3%81vila%27%29%3B%7D')", false);
+    }
 }

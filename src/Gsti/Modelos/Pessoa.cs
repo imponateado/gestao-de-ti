@@ -141,12 +141,12 @@ public class Pessoa : Registro, IExclusaoLogica
     public static string EstiloDoAvatar { get; set; } = "notionists";
 
     /// <summary>
-    /// Foto de perfil gerada pelo DiceBear, a mesma para a mesma pessoa enquanto o estilo não muda. A semente
-    /// deriva do id e da APP_KEY, para nenhum dado pessoal sair do sistema (e é a mesma do sistema em PHP).
+    /// Foto de perfil gerada pelo DiceBear, a mesma para o mesmo nome enquanto o estilo não muda. A semente
+    /// é o nome, que assim vai para o DiceBear: os estilos de iniciais escrevem as letras dela.
     /// </summary>
     public string AvatarUrl() =>
-        $"https://api.dicebear.com/10.x/{EstiloDoAvatar}/svg?backgroundColor=ececed&inkColor=3b3d42&paperColor=fafafa&seed="
-        + Texto.Hmac("avatar-" + Id, CifraLaravel.ChaveTexto)[..16];
+        $"https://api.dicebear.com/10.x/{EstiloDoAvatar}/svg?seed="
+        + Uri.EscapeDataString(Nome);
 
     /// <summary>A primeira aba que a pessoa pode ver, para onde vai quem abre o endereço raiz.</summary>
     public string TelaInicial()
